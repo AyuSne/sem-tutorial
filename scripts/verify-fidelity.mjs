@@ -127,6 +127,23 @@ for (const meta of CHAPTER_CATALOG) {
     continue;
   }
 
+  if (meta.number === 5) {
+    const ignored = '[data-atlas-added][data-pagefind-ignore="all"]';
+    for (const kind of ['transport', 'chamber', 'contrast', 'counting']) {
+      const id = 'ch05-' + kind + '-lab';
+      if (!fs.existsSync(path.join(distDir, 'images', 'ch05', kind + '.png')))
+        failures.push('降级图未打包 ' + kind);
+      if (
+        article.querySelectorAll('#' + id).length !== 1 ||
+        !article.querySelector('#' + id + ignored + ' .l5-fallback img') ||
+        !doc.querySelector('aside a[href="#' + id + '"]')
+      )
+        failures.push('实验或降级入口异常 ' + id);
+    }
+    const actions = article.querySelectorAll('button[data-lab-action]' + ignored);
+    if (actions.length !== 16 || new Set(actions.map((a) => a.getAttribute('data-lab-action'))).size !== 16)
+      failures.push('第五篇短语联动缺失或重复');
+  }
   const authorTree = parse(article.innerHTML);
   authorTree
     .querySelectorAll('[data-atlas-added], .station, .figure, astro-island, script, style, noscript')

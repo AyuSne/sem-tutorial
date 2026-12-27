@@ -312,6 +312,12 @@ export const CH03_SIDEBAR_GROUPS: readonly SidebarGroup[] = [
   },
 ] as const;
 
+const CH05_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
+  'ch05-interaction-volume': [{ id: 'ch05-transport-lab', label: '电子轨迹与信号来源' }],
+  'ch05-detectors': [{ id: 'ch05-chamber-lab', label: '样品室探测几何' }],
+  'ch05-segmented-bse': [{ id: 'ch05-contrast-lab', label: '成分与形貌对照' }],
+  'ch05-snr-four-times': [{ id: 'ch05-counting-lab', label: '电子计数与灰度' }],
+};
 export function getChapterSidebarGroups(slug: string): readonly SidebarGroup[] {
   if (slug === '03-electromagnetic-lens-and-scan') return CH03_SIDEBAR_GROUPS;
   const headings = CHAPTER_HEADINGS[slug] || [];
@@ -325,6 +331,7 @@ export function getChapterSidebarGroups(slug: string): readonly SidebarGroup[] {
     } else if (h.level === 3 && current) {
       current.children.push({ id: h.id, label: h.shortLabel });
     }
+    if (headings === CH05_HEADINGS && current) current.children.push(...(CH05_EXPERIMENTS[h.id] || []));
   }
   return groups;
 }
@@ -356,7 +363,7 @@ export interface ChapterTocEntry {
 
 export function getChapterTocEntries(slug: string): ChapterTocEntry[] {
   const headings = CHAPTER_HEADINGS[slug] || [];
-  const extras = slug === '03-electromagnetic-lens-and-scan' ? CH03_TOC_EXTRAS : {};
+  const extras = slug === '03-electromagnetic-lens-and-scan' ? CH03_TOC_EXTRAS : headings === CH05_HEADINGS ? CH05_EXPERIMENTS : {};
   return headings
     .filter((h) => h.level <= 3)
     .flatMap((h) => {

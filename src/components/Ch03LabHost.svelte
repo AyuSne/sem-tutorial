@@ -1,6 +1,6 @@
 <script lang="ts">
   // 仅在第三篇挂载：承载全屏三维展开弹窗、30 处原文短语联动与第二节宽屏并读协调器，
-  // 让其余 7 篇纯静态阅读页保持零 Three.js 脚本开销。
+  // 按章节独立加载三维实验。
   import { onMount } from 'svelte';
   import ExpandDialog from '@/experiments/ch03/workbench/ExpandDialog.svelte';
   import { chapterBridge } from '@/stores/chapter-bridge';

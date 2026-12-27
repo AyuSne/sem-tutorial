@@ -1,0 +1,28 @@
+---
+import {withBase,getChapterPath,CHAPTER_CATALOG} from '../../data/catalog'
+import './labs.css'
+interface Props { kind: 'transport'|'chamber'|'contrast'|'counting' }
+const {kind}=Astro.props
+const labels={
+ transport:['01','电子在样品里走了多远？','输运模拟 · 信号权重近似','Si · 20 keV · 正入射。橙线为抽样轨迹，青色为能量沉积。名义落点在表面中央。','屏蔽卢瑟福散射与 Joy–Luo 连续慢化，均匀半无限体，50 eV 截止。低能与高 Z 时仅看趋势。SE 用 5 nm 指数逃逸，X 用指定壳层激发与 35° 出射吸收。各层单独归一，不能比较绝对产额。'],
+ chamber:['02','谁能接住出射电子？','参考构型 · 简化场','侧装 ET 正偏压吸引低能电子。主束沿物镜通孔向下，环形探头位于极靴下。','长度用 mm。ET 采用栅前均匀横场，镜筒采用轴向匀强电磁场。轨迹仅说明方向。立体角按中心点源与无遮挡圆环计算，未计缝隙、死层和效率。'],
+ contrast:['03','亮的是材质，还是斜坡？','教学模拟合成 · 样品 01','左为 SE，右为分瓣和。上排从左到右是 C、Si、Cu、Au 嵌片，下排为同材质凸脊、台阶和凹坑。','16 × 12 μm 视野。局部材料响应、表面法线及视线遮挡合成。固定灰阶，L、R 白点 0.32，和为 0.64，差以 0 为中灰。理想模式只保留左右再分配。'],
+ counting:['04','攒电子和调亮度，差在哪里？','教学模拟合成 · 泊松计数','同一视野的计数像与灰度直方图。驻留增至四倍时，理想相对噪声减半。','50 pA，输入为样品 01 的 SE 相对响应，满量程有效收集系数 0.2。快扫累加四次独立计数，按总剂量归一。只计散粒噪声，忽略读出、漂移与带宽。截断按量化前超出 0～255 的比例。']
+}[kind]
+const links:Record<string,[number,string,string][]>={
+transport:[[4,'ch04-beam-deceleration','着陆能量'],[6,'ch06-gate-escape','信号逃逸范围']],
+chamber:[[3,'distance','工作距离']],
+contrast:[[1,'ch01-measure-not-photograph','逐点测量成像']],
+counting:[[6,'ch06-gate-snr','Rose 判据'],[6,'ch06-scan-integration','扫描与积分'],[7,'ch07-specimen-drift','样品漂移']]
+}
+---
+<section id={'ch05-'+kind+'-lab'} class="lab5" data-kind={kind} data-atlas-added data-pagefind-ignore="all" tabindex="-1" aria-label={labels[1]}>
+<div class="l5-head"><b><i>{labels[0]}</i>{labels[1]}</b><small>{labels[2]}</small></div>
+<div class="l5-fallback"><img loading="lazy" width="918" height={{transport:395,chamber:477,contrast:365,counting:365}[kind]} src={withBase('images/ch05/'+kind+'.png',import.meta.env.BASE_URL)} alt={labels[3]}/><small>{labels[3]}</small></div>
+<div class="l5-mount"></div>
+<div class="l5-foot">
+<details><summary>模型与边界</summary>{labels[4]}</details>
+{links[kind].map(([n,id,label])=><a data-cross-chapter-link data-origin-anchor={'ch05-'+kind+'-lab'} href={getChapterPath(CHAPTER_CATALOG[n-1].slug,import.meta.env.BASE_URL)+'#'+id}>{label} ↗</a>)}
+<button class="l5-back" hidden>返回原句</button><button class="l5-expand" hidden>展开</button>
+</div>
+</section>

@@ -1,16 +1,9 @@
-// 首批类型化核心术语库（19 条核心概念，覆盖全书八篇主线与第八篇数学推导）。
+// 首批类型化核心术语库（23 条核心概念，覆盖全书八篇主线与第八篇数学推导）。
 // 主讲位置经人工审定并显式区分身份；所有 (slug, anchor) 与 insideDetails 均由自动化门禁校验真实 DOM。
 import type { ColumnRegionId } from '../instrument/reference-column.ts';
 
 export type TermTopic =
-  | 'imaging'
-  | 'source'
-  | 'optics'
-  | 'aberration'
-  | 'interaction'
-  | 'sampling'
-  | 'vacuum'
-  | 'math';
+  'imaging' | 'source' | 'optics' | 'aberration' | 'interaction' | 'sampling' | 'vacuum' | 'math';
 
 export const TERM_TOPIC_LABELS: Record<TermTopic, string> = {
   imaging: '成像原理',
@@ -71,6 +64,118 @@ export interface GlossaryTerm {
 
 export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
   {
+    id: 'characteristic-x-rays',
+    zhName: '特征 X 射线与能谱',
+    enName: 'Characteristic X-rays',
+    abbr: ['EDS', 'EDX'],
+    pinyin: 'te zheng x she xian',
+    summary: '内壳层电离后跃迁产生特征谱线，激发阈值与吸收共同限制信号。',
+    aliases: [],
+    symbols: [],
+    topic: 'interaction',
+    primary: {
+      chapterNumber: 5,
+      slug: '05-beam-sample-interaction-and-detectors',
+      anchor: 'ch05-eds-xrays',
+      label: '第五篇 · 特征 X 射线与能谱',
+      role: 'primary',
+    },
+    related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-transport-lab',
+        label: '第五篇实验 · 特征 X 射线与能谱',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['interaction-volume'],
+  },
+  {
+    id: 'secondary-origin',
+    zhName: '二次电子来源',
+    enName: 'Secondary electron origins',
+    abbr: ['SE1', 'SE2', 'SE3'],
+    pinyin: 'er ci dian zi lai yuan',
+    summary: '直接激发、背散射激发与腔壁杂散来源对应不同的空间贡献。',
+    aliases: [],
+    symbols: [],
+    topic: 'interaction',
+    primary: {
+      chapterNumber: 5,
+      slug: '05-beam-sample-interaction-and-detectors',
+      anchor: 'ch05-secondary-electrons',
+      label: '第五篇 · 二次电子来源',
+      role: 'primary',
+    },
+    related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-transport-lab',
+        label: '第五篇实验 · 二次电子来源',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['secondary-electrons'],
+  },
+  {
+    id: 'segmented-detector',
+    zhName: '分瓣探测与加减法',
+    enName: 'Segmented BSE',
+    abbr: ['COMPO', 'TOPO'],
+    pinyin: 'fen ban tan ce',
+    summary: '对称探头的左右信号相加突出材质，差分突出方向性形貌。',
+    aliases: [],
+    symbols: [],
+    topic: 'interaction',
+    primary: {
+      chapterNumber: 5,
+      slug: '05-beam-sample-interaction-and-detectors',
+      anchor: 'ch05-segmented-bse',
+      label: '第五篇 · 分瓣探测与加减法',
+      role: 'primary',
+    },
+    related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-contrast-lab',
+        label: '第五篇实验 · 分瓣探测与加减法',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['backscattered-electrons'],
+  },
+  {
+    id: 'gray-clipping',
+    zhName: '增益、偏置与灰度截断',
+    enName: 'Gain and offset',
+    abbr: ['Gain', 'Offset', '直方图', '截断'],
+    pinyin: 'zeng yi pian zhi',
+    summary: '灰度映射改变显示范围，越界截断会丢失局部强度差异。',
+    aliases: [],
+    symbols: [],
+    topic: 'sampling',
+    primary: {
+      chapterNumber: 5,
+      slug: '05-beam-sample-interaction-and-detectors',
+      anchor: 'ch05-brightness-contrast',
+      label: '第五篇 · 增益、偏置与灰度截断',
+      role: 'primary',
+    },
+    related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-counting-lab',
+        label: '第五篇实验 · 增益、偏置与灰度截断',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['dcfi-snr'],
+  },
+  {
     id: 'wd',
     zhName: '工作距离',
     enName: 'Working Distance',
@@ -79,7 +184,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['工作距', '短工作距离', '长工作距离'],
     pinyin: 'gong zuo ju li',
     topic: 'optics',
-    summary: '物镜下极靴底面到样品表面聚焦点的竖直距离；缩短 WD 可压低像差提分辨率，拉长 WD 可减小会聚半角以获得大景深。',
+    summary:
+      '物镜下极靴底面到样品表面聚焦点的竖直距离；缩短 WD 可压低像差提分辨率，拉长 WD 可减小会聚半角以获得大景深。',
     primary: {
       chapterNumber: 3,
       slug: '03-electromagnetic-lens-and-scan',
@@ -88,6 +194,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-chamber-lab',
+        label: '第五篇实验 · 收集立体角',
+        role: 'experiment',
+      },
       {
         chapterNumber: 3,
         slug: '03-electromagnetic-lens-and-scan',
@@ -122,7 +235,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['焦点摆动', '焦点抖动', '摆动对中', '光阑对中', '偏心检测'],
     pinyin: 'jiao dian bai dong dui zhong',
     topic: 'optics',
-    summary: '周期性微调物镜励磁电流使焦距来回呼吸：束轴偏离物镜磁轴时画面横向摆动，精准归轴后画面仅在原地对称胀缩。',
+    summary:
+      '周期性微调物镜励磁电流使焦距来回呼吸：束轴偏离物镜磁轴时画面横向摆动，精准归轴后画面仅在原地对称胀缩。',
     primary: {
       chapterNumber: 3,
       slug: '03-electromagnetic-lens-and-scan',
@@ -173,7 +287,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['球面像差', '最小弥散圆', '舍尔策定理', '外圈过度聚焦'],
     pinyin: 'qiu cha',
     topic: 'aberration',
-    summary: '离轴越远极靴边缘磁场越强，外圈电子比近轴电子更早交汇，按 d_s = (1/2) C_s α³ 形成无法由常规轴对称磁透镜消除的最小弥散圆。',
+    summary:
+      '离轴越远极靴边缘磁场越强，外圈电子比近轴电子更早交汇，按 d_s = (1/2) C_s α³ 形成无法由常规轴对称磁透镜消除的最小弥散圆。',
     primary: {
       chapterNumber: 4,
       slug: '04-aberrations-and-low-voltage',
@@ -223,7 +338,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['布施公式', '布施焦距公式', '布施薄透镜公式', '布施定理', '薄透镜焦距'],
     pinyin: 'bu shi gong shi',
     topic: 'math',
-    summary: '描述轴对称薄磁透镜焦距 1/f ∝ (1/V₀)∫B_z²dz 与角动量守恒 v_θ = (er/2m)B_z 的电子光学基石，解释为何磁透镜恒为凸透镜。',
+    summary:
+      '描述轴对称薄磁透镜焦距 1/f ∝ (1/V₀)∫B_z²dz 与角动量守恒 v_θ = (er/2m)B_z 的电子光学基石，解释为何磁透镜恒为凸透镜。',
     primary: {
       chapterNumber: 3,
       slug: '03-electromagnetic-lens-and-scan',
@@ -267,7 +383,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['图像旋转', '螺旋聚焦', '拉莫尔转角', '旋转制动'],
     pinyin: 'la mo er xuan zhuan',
     topic: 'optics',
-    summary: '电子穿过磁透镜时先由入口径向场 B_r 加速旋转、再由出口反向 B_r 精确刹停，离开透镜时转速归零却留下与励磁成正比的净转角。',
+    summary:
+      '电子穿过磁透镜时先由入口径向场 B_r 加速旋转、再由出口反向 B_r 精确刹停，离开透镜时转速归零却留下与励磁成正比的净转角。',
     primary: {
       chapterNumber: 3,
       slug: '03-electromagnetic-lens-and-scan',
@@ -310,7 +427,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['束斑尺寸', '束径', '总束斑', '探针直径', '聚光镜缩倍'],
     pinyin: 'shu ban',
     topic: 'optics',
-    summary: '落在样品表面的电子束有效直径，由几何缩倍束斑、衍射、球差与色差按方均根（RSS）合成，直接决定画笔最细极限并与束流此消彼长。',
+    summary:
+      '落在样品表面的电子束有效直径，由几何缩倍束斑、衍射、球差与色差按方均根（RSS）合成，直接决定画笔最细极限并与束流此消彼长。',
     primary: {
       chapterNumber: 3,
       slug: '03-electromagnetic-lens-and-scan',
@@ -367,7 +485,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['焦深', '立体景深', '会聚半角'],
     pinyin: 'jing shen',
     topic: 'optics',
-    summary: '样品表面上下起伏仍保持清晰成像的轴向范围，近似满足 DoF = d_允许 / α；缩小光阑或拉长工作距离可显著增大景深。',
+    summary:
+      '样品表面上下起伏仍保持清晰成像的轴向范围，近似满足 DoF = d_允许 / α；缩小光阑或拉长工作距离可显著增大景深。',
     primary: {
       chapterNumber: 3,
       slug: '03-electromagnetic-lens-and-scan',
@@ -409,7 +528,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['二次电子像', '形貌衬度', '边缘效应', 'ET 探测器', '镜筒内探测器', 'In-lens'],
     pinyin: 'er ci dian zi',
     topic: 'interaction',
-    summary: '能量低于 50 eV 的浅表非弹性散射逃逸电子（逃逸深度仅数纳米），对尖端、斜坡和表面微观立体形貌高度敏感，是高分辨形貌成像主力。',
+    summary:
+      '能量低于 50 eV 的浅表非弹性散射逃逸电子（逃逸深度仅数纳米），对尖端、斜坡和表面微观立体形貌高度敏感，是高分辨形貌成像主力。',
     primary: {
       chapterNumber: 5,
       slug: '05-beam-sample-interaction-and-detectors',
@@ -418,6 +538,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-chamber-lab',
+        label: '第五篇实验 · 收集方向',
+        role: 'experiment',
+      },
       {
         chapterNumber: 1,
         slug: '01-imaging-intuition',
@@ -459,7 +586,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['背散射', '原子序数衬度', '成分衬度', '分瓣 BSE'],
     pinyin: 'bei san she dian zi',
     topic: 'interaction',
-    summary: '经原子核大角度弹性散射反弹出的高能电子，产额随原子序数 Z 单调递增，重元素更亮、轻元素更暗，自带成分分布对比。',
+    summary:
+      '经原子核大角度弹性散射反弹出的高能电子，产额随原子序数 Z 单调递增，重元素更亮、轻元素更暗，自带成分分布对比。',
     primary: {
       chapterNumber: 5,
       slug: '05-beam-sample-interaction-and-detectors',
@@ -468,6 +596,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-contrast-lab',
+        label: '第五篇实验 · 分瓣对照',
+        role: 'experiment',
+      },
       {
         chapterNumber: 1,
         slug: '01-imaging-intuition',
@@ -502,7 +637,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['能量展宽', '电流纹波', '低压色差'],
     pinyin: 'se cha',
     topic: 'aberration',
-    summary: '不同速度（能量）电子或励磁电流波动导致焦点沿光轴前后拉散，满足 d_c = C_c (ΔE/E₀) α，是低电压下的头号分辨率瓶颈。',
+    summary:
+      '不同速度（能量）电子或励磁电流波动导致焦点沿光轴前后拉散，满足 d_c = C_c (ΔE/E₀) α，是低电压下的头号分辨率瓶颈。',
     primary: {
       chapterNumber: 4,
       slug: '04-aberrations-and-low-voltage',
@@ -545,7 +681,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['消像散器', '八极消像散器', '焦线翻转', '90°拉伸'],
     pinyin: 'xiang san',
     topic: 'aberration',
-    summary: '极靴圆度误差或孔壁污染破坏磁场轴对称性，使正交两个方向焦距不等；过焦/欠焦时画面出现相互垂直的 90° 拉伸，可由八极消像散器实时调零。',
+    summary:
+      '极靴圆度误差或孔壁污染破坏磁场轴对称性，使正交两个方向焦距不等；过焦/欠焦时画面出现相互垂直的 90° 拉伸，可由八极消像散器实时调零。',
     primary: {
       chapterNumber: 4,
       slug: '04-aberrations-and-low-voltage',
@@ -581,7 +718,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['衍射极限', '艾里斑', '德布罗意波长', '小孔衍射'],
     pinyin: 'yan she ji xian',
     topic: 'optics',
-    summary: '电子具有德布罗意波动性，穿过过小物镜光阑时会发生夫琅禾费衍射形成艾里斑 d_d ≈ 0.61 λ / α，与球差共同构成 U 形最优张角。',
+    summary:
+      '电子具有德布罗意波动性，穿过过小物镜光阑时会发生夫琅禾费衍射形成艾里斑 d_d ≈ 0.61 λ / α，与球差共同构成 U 形最优张角。',
     primary: {
       chapterNumber: 3,
       slug: '03-electromagnetic-lens-and-scan',
@@ -623,7 +761,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['光阑', '喷射光阑', '偏转选孔', '三级偏转', '四级偏转', '加热自清洁光阑'],
     pinyin: 'wu jing guang lan',
     topic: 'optics',
-    summary: '带有 10–120 μm 多档微孔的钼片硬筛，截断外围高球差电子并决定最终会聚半角 α、束流与景深；现代设备支持电子偏转选孔。',
+    summary:
+      '带有 10–120 μm 多档微孔的钼片硬筛，截断外围高球差电子并决定最终会聚半角 α、束流与景深；现代设备支持电子偏转选孔。',
     primary: {
       chapterNumber: 3,
       slug: '03-electromagnetic-lens-and-scan',
@@ -666,7 +805,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['束减速', '着陆能量', '低电压破局', '样品负偏压', '电子斯涅尔定律'],
     pinyin: 'shu liu jian su',
     topic: 'aberration',
-    summary: '让电子在镜筒内保持高能量避开色差，临近样品前再由样品负偏压急刹车降至低着陆能量，同时把磁物镜球差与色差压低 R^(3/2) 倍。',
+    summary:
+      '让电子在镜筒内保持高能量避开色差，临近样品前再由样品负偏压急刹车降至低着陆能量，同时把磁物镜球差与色差压低 R^(3/2) 倍。',
     primary: {
       chapterNumber: 4,
       slug: '04-aberrations-and-low-voltage',
@@ -709,7 +849,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['梨形相互作用区', '水滴作用区', '信号逃逸深度', '弹性散射', '非弹性散射'],
     pinyin: 'xiang hu zuo yong qu',
     topic: 'interaction',
-    summary: '入射电子进入样品经多次散射形成的梨形/水滴状扩散区，尺度随加速电压增大、随样品原子序数减小，直接制约不同信号的真实空间分辨率。',
+    summary:
+      '入射电子进入样品经多次散射形成的梨形/水滴状扩散区，尺度随加速电压增大、随样品原子序数减小，直接制约不同信号的真实空间分辨率。',
     primary: {
       chapterNumber: 5,
       slug: '05-beam-sample-interaction-and-detectors',
@@ -718,6 +859,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-transport-lab',
+        label: '第五篇实验 · 轨迹统计',
+        role: 'experiment',
+      },
       {
         chapterNumber: 5,
         slug: '05-beam-sample-interaction-and-detectors',
@@ -745,7 +893,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['视场宽度', '空放大', '欠采样', '黄金匹配', '奈奎斯特采样', '放大倍率'],
     pinyin: 'shi chang kuan du yu kong fang da',
     topic: 'sampling',
-    summary: '水平视场宽度（HFW）除以横向像素数决定单像素物理尺寸；像素远小于束斑或信号逃逸尺度时再继续放大仅把糊点拉大，称空放大。',
+    summary:
+      '水平视场宽度（HFW）除以横向像素数决定单像素物理尺寸；像素远小于束斑或信号逃逸尺度时再继续放大仅把糊点拉大，称空放大。',
     primary: {
       chapterNumber: 6,
       slug: '06-resolution-sampling-and-scan',
@@ -788,7 +937,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['漂移校正帧积分', '帧平均', '线平均', '慢扫', '驻留时间', 'Rose 判据'],
     pinyin: 'zhu liu shi jian xin zao bi',
     topic: 'sampling',
-    summary: '电子计数服从泊松统计，信噪比按 √N 提升（噪点减半需 4 倍采集时间）；DCFI 通过多帧快扫配准叠加，兼得高信噪比与抗漂移抗荷电。',
+    summary:
+      '电子计数服从泊松统计，信噪比按 √N 提升（噪点减半需 4 倍采集时间）；DCFI 通过多帧快扫配准叠加，兼得高信噪比与抗漂移抗荷电。',
     primary: {
       chapterNumber: 6,
       slug: '06-resolution-sampling-and-scan',
@@ -797,6 +947,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        slug: '05-beam-sample-interaction-and-detectors',
+        chapterNumber: 5,
+        anchor: 'ch05-counting-lab',
+        label: '第五篇实验 · 驻留四倍',
+        role: 'experiment',
+      },
       {
         chapterNumber: 5,
         slug: '05-beam-sample-interaction-and-detectors',
@@ -831,7 +988,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['荷电', '充电伪影', '绝缘样品', '亮斑条纹', '真空伪影'],
     pinyin: 'he dian xiao ying',
     topic: 'vacuum',
-    summary: '绝缘样品入射电子数与逃逸电子数失衡而在表面积聚静电荷，导致异常亮白、扫描线漂移扭曲甚至反射入射束，可通过低电压、快扫叠加或镀膜缓解。',
+    summary:
+      '绝缘样品入射电子数与逃逸电子数失衡而在表面积聚静电荷，导致异常亮白、扫描线漂移扭曲甚至反射入射束，可通过低电压、快扫叠加或镀膜缓解。',
     primary: {
       chapterNumber: 7,
       slug: '07-vacuum-artifacts-and-automation',
@@ -874,7 +1032,8 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     aliases: ['交叉点', '约化亮度', '亮度守恒', '肖特基', '冷场发射', '热电子发射', '拉格朗日不变量'],
     pinyin: 'jiao cha dian yu yue hua liang du',
     topic: 'source',
-    summary: '电子枪形成的第一处最细束腰（虚源/交叉点）及其单位面积单位立体角束流密度，受亮度守恒约束，决定整台镜筒高分辨与大束流上限。',
+    summary:
+      '电子枪形成的第一处最细束腰（虚源/交叉点）及其单位面积单位立体角束流密度，受亮度守恒约束，决定整台镜筒高分辨与大束流上限。',
     primary: {
       chapterNumber: 2,
       slug: '02-electron-source-and-gun',
@@ -921,11 +1080,11 @@ const SUBSCRIPT_MAP: Record<string, string> = {
   '₇': '7',
   '₈': '8',
   '₉': '9',
-  'ₛ': 's',
-  'ₐ': 'a',
-  'ₑ': 'e',
-  'ₒ': 'o',
-  'ₓ': 'x',
+  ₛ: 's',
+  ₐ: 'a',
+  ₑ: 'e',
+  ₒ: 'o',
+  ₓ: 'x',
   '²': '2',
   '³': '3',
 };
@@ -965,12 +1124,7 @@ export function searchGlossaryTerms(rawQuery: string, limit = 8): GlossaryMatch[
     let score = 0;
     let matchedBy: GlossaryMatch['matchedBy'] = 'summary';
 
-    if (
-      zhNorm === norm ||
-      enNorm === norm ||
-      abbrNorms.includes(norm) ||
-      symbolNorms.includes(norm)
-    ) {
+    if (zhNorm === norm || enNorm === norm || abbrNorms.includes(norm) || symbolNorms.includes(norm)) {
       score = 100;
       matchedBy = 'exact';
     } else if (aliasNorms.includes(norm)) {
