@@ -1,0 +1,19 @@
+---
+interface Props {
+  action: string;
+  arg?: string;
+  help: string;
+  deflectStage?: number;
+}
+
+const { action, arg = '', help, deflectStage } = Astro.props;
+const isSwitch = deflectStage !== undefined;
+---
+<button
+  type="button"
+  class:list={['callout', { inlineSwitch: isSwitch }]}
+  data-phrase-action={action}
+  data-phrase-arg={arg}
+  data-deflect-stage={isSwitch ? String(deflectStage) : undefined}
+  title={help}
+><slot /></button>

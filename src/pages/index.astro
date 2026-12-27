@@ -1,0 +1,16 @@
+---
+import HomeExplorer from '@/components/HomeExplorer.svelte';
+import SiteHeader from '@/components/SiteHeader.astro';
+import AtlasLayout from '@/layouts/AtlasLayout.astro';
+import '@/styles/home.css';
+
+const baseUrl = import.meta.env.BASE_URL || '/';
+---
+<AtlasLayout
+  title="SEM Atlas — 扫描电子显微镜交互式专著"
+  description="沿电子束理解扫描电子显微镜：中文交互式专著，涵盖成像直觉、电子源、电磁透镜与扫描系统、像差、相互作用区与完整数学推导。"
+  pageKind="home"
+>
+  <SiteHeader pageKind="home" />
+  <HomeExplorer client:load baseUrl={baseUrl} />
+</AtlasLayout>

@@ -1,0 +1,28 @@
+/* SEM Atlas A 版设计系统令牌（与 docs/DESIGN_SYSTEM.md 及第三篇精修基准对齐） */
+:root {
+  --bg: #faf9f5;
+  --ink: #262824;
+  --dim: #64645d;
+  --muted: #7c867f;
+  --rule: #d6d6cf;
+  --accent: #a34219;
+  --teal: #047e74;
+  --stroke: #667582;
+  --iron: #d1dce0;
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  --sans: "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --motion: cubic-bezier(0.21, 0.67, 0.2, 1);
+  scroll-padding-top: 92px;
+}
+
+body.night {
+  --bg: #171c1e;
+  --ink: #e9e8e4;
+  --accent: #ffb984;
+  --rule: #43484b;
+  --dim: #b2babd;
+  --muted: #abb3b7;
+  --teal: #65c5b7;
+  --iron: #2e4149;
+  --stroke: #b8c6c8;
+}

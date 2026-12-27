@@ -1,0 +1,42 @@
+---
+import { getCollection, render } from 'astro:content';
+import ChapterReaderShell from '@/components/ChapterReaderShell.svelte';
+import SiteHeader from '@/components/SiteHeader.astro';
+import { CH03_SIDEBAR_GROUPS } from '@/data/catalog';
+import AtlasLayout from '@/layouts/AtlasLayout.astro';
+import '@/styles/reader.css';
+
+const chapters = await getCollection('chapters');
+const ch03 = chapters.find((entry) => entry.data.chapterNumber === 3);
+if (!ch03) {
+  throw new Error('缺少第三篇 MDX 内容：src/content/chapters/03-electromagnetic-lens-and-scan.mdx');
+}
+const { Content } = await render(ch03);
+---
+<AtlasLayout title="电磁透镜与扫描系统 — SEM Atlas" pageKind="chapter">
+  <SiteHeader pageKind="chapter" />
+
+  <main class="reader">
+    <aside aria-label="本篇目录">
+      <a href="#ch03-top">第三篇</a>
+      {CH03_SIDEBAR_GROUPS.map((group) => (
+        <>
+          <a href={`#${group.id}`}>{group.label}</a>
+          <div>
+            <section>
+              {group.children.map((child) => (
+                <a href={`#${child.id}`}>{child.label}</a>
+              ))}
+            </section>
+          </div>
+        </>
+      ))}
+    </aside>
+
+    <article>
+      <Content />
+    </article>
+  </main>
+
+  <ChapterReaderShell client:load />
+</AtlasLayout>

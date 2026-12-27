@@ -1,28 +1,41 @@
 # 最近一次交接
 
-**交接主题**　完成第三篇电磁透镜 A/B/C 全面精修，并将后半篇「两级聚光镜（C1+C2）」「物镜光阑与双级电子对中」「三级与四级偏转选孔」全部升级为同源工业质感的高精度三维可视化，与原文深度融合并经浏览器实机验证后提交至本地 Git。项目根目录为 `sem-tutorial`。
+**交接主题**　在保留 [第三篇-电磁透镜精修/](../第三篇-电磁透镜精修/index.html) 与 [第一阶段-视觉样稿/](../第一阶段-视觉样稿/index.html) 原样作为对照基准、且八篇原稿与 [assets/](../assets/) 一字不动的前提下，完成 SEM Atlas 正式静态出版工程骨架搭建（Astro 7 + MDX + Svelte 5 + 严格 TypeScript + 原生 Three.js + Vitest），并跑通「A 版首页（左目录 + 右可交互三维 SEM 整机结构参照）+ 第三篇完整迁入」最小闭环，经自动化门禁与本地浏览器二次实机走查验证通过。
 
 ## 接手后第一件事
 
-直接用浏览器打开[第三篇独立精修版](../第三篇-电磁透镜精修/index.html)，按阅读顺序体验：
-1. 前半篇：看 `#lens1` 窄缝与磁轭闭环箭头及 ±1.2 mm 窄缝曲线带 → `#lens2` 入口/中心/双电子对照/离场（观察中面 ⊗ 符号、`v_θ/v` 归零与 45.4° 拉莫尔转角锁定、离场弱残余力箭头隐去）→ `#lens3` 束斑截面双色交点与显式标尺。
-2. 后半篇：看 `#condense` 强/弱激励截流与「变焦锁焦」开关对比 → `#aperture3d` 五档微孔波纹管推拉与 Shift/Tilt 电子对中 → `#sap` 两/三/四级切换、环形六孔钼盘与厚钼片斜穿椭圆截断。
-3. 也可先浏览 [预览目录](../第三篇-电磁透镜精修/预览/) 中新采集的 `两级聚光镜.png`、`物镜光阑.png`、`偏转选孔.png`、`原文联动.png`、`束斑截面.png`、`暗色模式.png`、`手机.png`。
+在 `sem-tutorial/` 根目录运行预览或开发服务体验最小闭环：
 
-## 本轮改动范围与关键文件
+```sh
+cd sem-tutorial
+npm run preview
+# 或开发热更新：npm run dev
+```
 
-- **新增共享与三维引擎**：[stagehub.js](../第三篇-电磁透镜精修/stagehub.js)（全页唯一 WebGL2 上下文 + 工业车削/拉丝/钼/不锈钢/陶瓷/水冷套/镀金 Shader 材质库 + 管状 3D 矢量构造器）、[column3d.js](../第三篇-电磁透镜精修/column3d.js)（两级聚光镜、物镜光阑、三/四级偏转选孔三大 3D 场景与光学/截断计算）。
-- **核心模块升级**：[physics.js](../第三篇-电磁透镜精修/physics.js)（新增累计转角 `theta` 与安全二分查找 `locate`）、[optics.js](../第三篇-电磁透镜精修/optics.js)（全环磁感线箭头、管状 3D 箭头与 `B/v/F` 标号、双电子对照、离场弱力衰减、双色观察面交点）、[bench.js](../第三篇-电磁透镜精修/bench.js)（统一托管 7 个三维站、主活跃站防画布抢占、轻量指令防空白闪烁、短语弹窗原位保护、双向防重叠标签避让、30 处原文短语联动）、[figures.js](../第三篇-电磁透镜精修/figures.js)（移除旧二维聚光镜，保留 5 个二维图解）、[reader.js](../第三篇-电磁透镜精修/reader.js)（修复查找面板 `Wobble 对中` 重复项，纳入新三维站入口与暗色重绘事件）、[book.css](../第三篇-电磁透镜精修/book.css)（修复单电子两行控件断行、适配 7 站桌面与手机排版）。
-- **构建与静态降级**：更新 [publish.mjs](../第三篇-电磁透镜精修/publish.mjs) 与 [page.template](../第三篇-电磁透镜精修/page.template)，移除已废止的旧 `selector.js`，重新生成 [index.html](../第三篇-电磁透镜精修/index.html)，并更新 7 张无假控件静态降级图 `still0.png`–`still6.png` 及评审截图。
-- **原稿保护**：八篇原稿与 `assets/` 全部保持零修改。
+打开 `http://localhost:4321/` 按以下路径检查：
+1. **A 版首页**：悬停或键盘切换左侧 8 篇目录（一至七主线 + 分隔线 + 第八篇数学专题），观察即时轻量高亮与 180 ms 防抖后的三维整机对应分区高亮及姿态缓动；拖动观察半剖 SEM 整机（双击复位），试切右上角明暗模式；点击未迁入篇目核实无 404 且给出就地定位说明；点击「三 电磁透镜与扫描系统」或整机「聚光镜与光阑」直达第三篇。
+2. **第三篇完整迁入**：依次检查开篇 `#lens0`、磁场探针 `#lens1`、第二节四步宽屏并读 `#lens2`、直点正文「球差」首击展开 `#lens3` 束斑截面（核对全屏下「近轴焦点」与「观察面」引线准确落点及 Esc 恢复原位）、`#busch`、`#condense`、`#aperture3d`、`#wobble`、`#sap`（含 `?deflect=4` URL 同步）、`#distance`、`#raster`、`#pivot`、`⌘K` 查找（无重复项）、原图两段放大（含 `.native` 1:1 像素）及第五节「扫描线圈（Scan Coils）」无残留星号。
+
+## 本轮新建工程结构与关键模块
+
+- **构建与出版管线**：[package.json](../package.json)、[astro.config.mjs](../astro.config.mjs)（`@astrojs/markdown-remark` `unified` 处理器 + 只读 `assets/` 开发/构建桥接 + `ATLAS_BASE` 子路径支持）、[src/content.config.ts](../src/content.config.ts)、[src/publishing/remark-cjk-strong.ts](../src/publishing/remark-cjk-strong.ts)（修复 CommonMark 中文标点相邻 `**`/`*` 漏解析）、[src/publishing/remark-math-blocks.ts](../src/publishing/remark-math-blocks.ts)、[src/publishing/rehype-chapter-assets.ts](../src/publishing/rehype-chapter-assets.ts)（注入 PNG 真实宽高）、[src/publishing/rehype-semantic-headings.ts](../src/publishing/rehype-semantic-headings.ts)（升级为稳定语义标题 ID）、[scripts/convert-chapter.mjs](../scripts/convert-chapter.mjs)、[scripts/verify-fidelity.mjs](../scripts/verify-fidelity.mjs)。
+- **纯物理数值层与回归测试**：[src/physics/lens-field.ts](../src/physics/lens-field.ts)、[src/physics/lens-ray.ts](../src/physics/lens-ray.ts)、[src/physics/condenser-optics.ts](../src/physics/condenser-optics.ts)、[src/physics/aperture-optics.ts](../src/physics/aperture-optics.ts)、[src/physics/deflector-selector.ts](../src/physics/deflector-selector.ts)、[simulation/lens/solve.mjs](../simulation/lens/solve.mjs)、[public/data/lens-field.json](../public/data/lens-field.json)，以及 Vitest 测试 [lens-ray.test.ts](../src/physics/__tests__/lens-ray.test.ts) 与 [column-optics.test.ts](../src/physics/__tests__/column-optics.test.ts)。
+- **共享渲染与三维场景**：[src/visualization/renderer/stage-hub.ts](../src/visualization/renderer/stage-hub.ts)（全页单一 WebGL 2 上下文）、[alloy-materials.ts](../src/visualization/renderer/alloy-materials.ts)（同源车削/拉丝 Shader 材质库，经 Three.js r188 色空间核对一致）、[geometry-helpers.ts](../src/visualization/renderer/geometry-helpers.ts)；首页整机 [reference-column.ts](../src/instrument/reference-column.ts) 与 [sem-column-scene.ts](../src/instrument/sem-column-scene.ts)；第三篇 4 场景 [lens-scene.ts](../src/experiments/ch03/scenes/lens-scene.ts)、[condenser-scene.ts](../src/experiments/ch03/scenes/condenser-scene.ts)、[aperture-scene.ts](../src/experiments/ch03/scenes/aperture-scene.ts)、[selector-scene.ts](../src/experiments/ch03/scenes/selector-scene.ts)。
+- **界面与第三篇迁入**：[AtlasLayout.astro](../src/layouts/AtlasLayout.astro)、[SiteHeader.astro](../src/components/SiteHeader.astro)、[HomeExplorer.svelte](../src/components/HomeExplorer.svelte)、[ChapterReaderShell.svelte](../src/components/ChapterReaderShell.svelte)、[PhraseAction.astro](../src/components/PhraseAction.astro)、[SingleElectronNarrative.astro](../src/components/SingleElectronNarrative.astro)、[chapter-bridge.ts](../src/stores/chapter-bridge.ts)、[StationWorkbench.svelte](../src/experiments/ch03/workbench/StationWorkbench.svelte)、[ExpandDialog.svelte](../src/experiments/ch03/workbench/ExpandDialog.svelte)、4 个响应式 Svelte 检视区、5 个二维 Svelte 图解与 MDX 工作稿 [03-electromagnetic-lens-and-scan.mdx](../src/content/chapters/03-electromagnetic-lens-and-scan.mdx)。
+- **只读基线保护**：八篇原稿、`assets/`、`第一阶段-视觉样稿/`、`第三篇-电磁透镜精修/` 全部零修改。
 
 ## 验证依据与局限
 
-- **构建与内容保真**：Node `v26.14.0` 运行 `node publish.mjs` 输出 `19 374 34`；7 个 JS 语法检查全通过；27 张作者原图顺序、374 个 KaTeX 表达式源与 30 处原文短语 DOM 匹配 100% 通过。
-- **数值自检**：重跑 196 组（7 半径 × 7 电流 × 4 电压）电磁透镜检验：默认近轴 `9.6218 mm`、外圈 `7.2330 mm`，正反向镜像误差（含转角）`0.00e+0`，方向模长漂移 `5.60e-9`，步长减半焦点误差 `1.05e-6 mm`。
-- **浏览器实机走查**：在本地静态服务下以 1440×900（浅色/暗色）与 390×844（手机）实测全部 7 个三维工作台、原文短语展开/返回、查找面板（无重复项），零控制台报错、27 张原图全加载、手机端零水平溢出；首轮肉眼审片发现的 6 项视觉/交互细节（`#lens2` 首次滚入空白帧、`#condense` 默认透过率与核心穿孔、`#sap` 标签避让、`#aperture3d` 波纹管画幅、`#lens3` 截面刻度位置、`#lens2` 离场弱残余力箭头）已全部修正并二次实机复核通过。
-- **未测项与待用户裁决**：真实触屏手机手感、1156px / 960px 临界宽度细调、无 WebGL 降级实测、以及用户对本轮三维建模细节、参数预设与交互节奏的最终签收。
+- **自动化门禁（`npm run verify:all`）**：
+  - `vitest run`：2 个测试文件 6 项全通过（含 196 组相对论 RK4 电磁透镜自检 + 镜筒三项解析单测）。
+  - `astro check`：35 个文件 **0 errors / 0 warnings / 0 hints**。
+  - `astro build`：默认 `/` 与 `ATLAS_BASE=/sem-atlas/` 子路径双构建均成功，`dist/assets/` 精准仅输出第三篇引用的 27 张 PNG（不拷贝 `.excalidraw.md`）。
+  - `verify-fidelity.mjs`：对照只读原稿核验 19 标题、374 公式源（含 27 块级）、27 张原图顺序与宽高、30 处短语锚点、21,728 字作者纯文本 100% 一致，0 处残留 `**` 星号。
+- **本地浏览器实机走查（首轮审片 + 修正后二次复核）**：
+  - 覆盖 `1440×900`（浅/暗色）、`1156×800`、`390×844`：首页 8 篇目录与三维整机、未迁入点击提示、第三篇 918px 版心、27/27 作者原图加载、7 站三维与 5 项二维图解、第二节双栏并读、`?deflect=4` 同步、`#find` 无重复项与搜索、原图两段缩放、零控制台报错、零失败网络请求、全视口零水平溢出。
+  - 首轮审片发现并已修复：全屏弹窗内 `ResizeObserver` 绑定时机导致引线未随全屏尺寸重算（改用 Svelte `$effect` 响应式观察 + 弹窗展开/关闭下一帧重绘，二次截图复核引线精准落点）；未滚动前直点“球差”短语受 `client:visible` 延迟影响（7 站改为 `client:idle` 轻量注册 + `chapterBridge` 排队兜底，二次复核首击即开）；390px 首页整机底部底座略贴边（窄屏视场微调至 `31.5`，二次截图复核完整居中）。
+- **未测项与待用户裁决**：真实触控手机手感、禁用 JS / 禁用 WebGL 2 浏览器实测、长时间交互帧率与显存曲线、`public/images/home/sem-column-still.png` 替换为同构图纯三维渲染静态首帧，以及用户对首页三维整机细节与下一阶段优先级的选择。
 
 ## 下一次如何更新
 
-收集用户对第三篇 7 个三维站的体验反馈后，按具体反馈继续微调或进入下一章节/全站工程迁移。更新本页与受影响的 [STATUS](STATUS.md) 行。
+进入下一阶段（全书其余 7 篇静态迁入 + 全站索引，或新章节交互精修）后，按验证结果同步更新本页与 [STATUS](STATUS.md)；每迁入一章须把该章纳入自动化保真门禁。

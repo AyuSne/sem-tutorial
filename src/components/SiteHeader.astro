@@ -1,0 +1,62 @@
+---
+import { getChapterPath } from '@/data/catalog';
+
+interface Props {
+  pageKind: 'home' | 'chapter';
+}
+
+const { pageKind } = Astro.props;
+const baseUrl = import.meta.env.BASE_URL || '/';
+const homeHref = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+const ch03Href = getChapterPath('03-electromagnetic-lens-and-scan', baseUrl);
+---
+<header class:list={['site-header', { 'home-header': pageKind === 'home' }]}>
+  <div>
+    <a class="logo" href={homeHref}>
+      <svg
+        width="29"
+        height="32"
+        viewBox="0 0 38 38"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.65"
+        aria-hidden="true"
+      >
+        <ellipse cx="19" cy="10" rx="16" ry="6" />
+        <ellipse cx="19" cy="17" rx="16" ry="6" />
+        <ellipse cx="19" cy="24" rx="16" ry="6" />
+        <path d="M19 1v35" />
+      </svg>
+      <span>SEM Atlas</span>
+    </a>
+
+    <nav aria-label="主导航">
+      {pageKind === 'home' ? (
+        <>
+          <a href={ch03Href}>教程</a>
+          <a href={`${ch03Href}#lens0`}>仪器实验</a>
+          <button type="button" id="home-night" aria-label="切换明暗" title="切换明暗">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 6a6 6 0 1 0 .01 0M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M20 20l-1.5-1.5M4 20l1.5-1.5M20 4l-1.5 1.5" />
+            </svg>
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" id="toc">本篇目录</button>
+          <button type="button" id="lablink">透镜实验</button>
+          <button type="button" id="find" aria-label="查找本篇" title="查找本篇">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 16l5 5M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 1 1 0 15" />
+            </svg>
+          </button>
+          <button type="button" id="night" aria-label="切换明暗" title="切换明暗">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 6a6 6 0 1 0 .01 0M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M20 20l-1.5-1.5M4 20l1.5-1.5M20 4l-1.5 1.5" />
+            </svg>
+          </button>
+        </>
+      )}
+    </nav>
+  </div>
+</header>

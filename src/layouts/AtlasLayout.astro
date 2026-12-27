@@ -1,0 +1,37 @@
+---
+import '@/styles/tokens.css';
+import '@/styles/base.css';
+import 'katex/dist/katex.min.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  pageKind: 'home' | 'chapter';
+}
+
+const { title, description = '中文扫描电子显微镜交互式专著', pageKind } = Astro.props;
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('sem-atlas-theme') === 'night') {
+          document.documentElement.dataset.theme = 'night';
+        }
+      } catch {}
+    </script>
+  </head>
+  <body data-page={pageKind}>
+    <script is:inline>
+      if (document.documentElement.dataset.theme === 'night') {
+        document.body.classList.add('night');
+      }
+    </script>
+    <slot />
+  </body>
+</html>
