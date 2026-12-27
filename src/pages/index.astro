@@ -1,16 +1,31 @@
 ---
+import GlobalSearchDialog from '@/components/GlobalSearchDialog.svelte';
 import HomeExplorer from '@/components/HomeExplorer.svelte';
 import SiteHeader from '@/components/SiteHeader.astro';
+import { CHAPTER_CATALOG, getChapterPath, withBase } from '@/data/catalog';
 import AtlasLayout from '@/layouts/AtlasLayout.astro';
 import '@/styles/home.css';
 
 const baseUrl = import.meta.env.BASE_URL || '/';
+const homeQuickLinks = [
+  ...CHAPTER_CATALOG.map((ch) => ({
+    href: getChapterPath(ch.slug, baseUrl),
+    label: `第${ch.zhNum}篇　${ch.shortTitle}`,
+  })),
+  { href: withBase('glossary/', baseUrl), label: '核心术语总索引（19 项）' },
+];
 ---
 <AtlasLayout
   title="SEM Atlas — 扫描电子显微镜交互式专著"
-  description="沿电子束理解扫描电子显微镜：中文交互式专著，涵盖成像直觉、电子源、电磁透镜与扫描系统、像差、相互作用区与完整数学推导。"
+  description="沿电子束理解扫描电子显微镜：中文交互式专著，涵盖成像直觉、电子源、电磁透镜与扫描系统、像差、相互作用区、采样策略、真空伪影与完整数学推导。"
   pageKind="home"
 >
   <SiteHeader pageKind="home" />
   <HomeExplorer client:load baseUrl={baseUrl} />
+  <GlobalSearchDialog
+    client:idle
+    baseUrl={baseUrl}
+    currentChapterLabel="首页"
+    quickLinks={homeQuickLinks}
+  />
 </AtlasLayout>

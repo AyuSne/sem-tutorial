@@ -123,6 +123,112 @@ article h4 {
   margin: 2.1em 0 0.6em;
 }
 
+article h5 {
+  font-size: 0.98em;
+  font-weight: 600;
+  margin: 1.65em 0 0.45em;
+  color: var(--ink);
+}
+
+article blockquote {
+  margin: 1.5em 0;
+  padding: 0.15em 0 0.15em 1.25em;
+  border-left: 2px solid var(--rule);
+  color: color-mix(in srgb, var(--ink) 86%, var(--dim));
+}
+
+article blockquote > :first-child {
+  margin-top: 0;
+}
+
+article blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+article hr {
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+  margin: 2.8em 0;
+}
+
+article details {
+  margin: 1.8em 0;
+  padding: 0.7em 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+article details > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+  min-height: 40px;
+  display: list-item;
+  padding: 6px 0;
+}
+
+article details[open] > summary {
+  margin-bottom: 0.9em;
+}
+
+article :not(pre) > code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.86em;
+  padding: 0.1em 0.34em;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.derivation-link {
+  display: inline-block;
+  margin-left: 10px;
+  color: var(--accent);
+  text-decoration: underline dotted var(--accent);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.chapter-pager {
+  margin-top: 4.5em;
+  padding-top: 1.8em;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.chapter-pager .pager-slot a {
+  display: block;
+  padding: 10px 0;
+}
+
+.chapter-pager .pager-slot.next {
+  text-align: right;
+}
+
+.chapter-pager small {
+  display: block;
+  font-size: 13px;
+  color: var(--dim);
+  margin-bottom: 4px;
+}
+
+.chapter-pager strong {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .chapter-pager {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .chapter-pager .pager-slot.next {
+    text-align: left;
+  }
+}
+
 article p,
 article ul,
 article ol {

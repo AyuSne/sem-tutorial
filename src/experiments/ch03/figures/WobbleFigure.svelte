@@ -1,5 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { getChapterPath } from '@/data/catalog';
+
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const ch08WobbleHref = `${getChapterPath('08-lens-mathematics', baseUrl)}#ch08-wobble-derivation`;
 
   let offset = $state(20);
   let drive = $state(4);
@@ -127,7 +131,7 @@
   });
 </script>
 
-<section id="wobble" class="figure" data-atlas-added="figure" aria-label="Wobble 焦点摆动与对中示意" bind:this={sectionEl}>
+<section id="wobble" class="figure" data-atlas-added="figure" data-pagefind-ignore="all" aria-label="Wobble 焦点摆动与对中示意" bind:this={sectionEl}>
   <div class="wgrid">
     <div class="pathview">
       <svg class="illustration" viewBox="0 0 330 316" role="img" aria-label="物镜单轴偏心薄透镜光路示意">
@@ -183,5 +187,16 @@
   <div class="answer">
     主射线落点偏移 {Math.abs(optics.dx) < 0.005 ? '0.00' : optics.dx.toFixed(2)} μm
   </div>
-  <small>单轴薄透镜示意，偏移量横向放大。图像由教学颗粒和随离焦变化的高斯模糊合成，白色十字固定在屏幕中心。</small>
+  <small>
+    单轴薄透镜示意，偏移量横向放大。图像由教学颗粒和随离焦变化的高斯模糊合成，白色十字固定在屏幕中心。
+    <a
+      class="derivation-link"
+      href={ch08WobbleHref}
+      data-cross-chapter-link
+      data-origin-anchor="wobble"
+      data-origin-snippet="Wobble 对中"
+    >
+      查看第八篇 2.4 Wobble 几何推导 →
+    </a>
+  </small>
 </section>

@@ -1,0 +1,28 @@
+---
+import GlobalSearchDialog from '@/components/GlobalSearchDialog.svelte';
+import GlossaryDirectory from '@/components/GlossaryDirectory.svelte';
+import SiteHeader from '@/components/SiteHeader.astro';
+import { CHAPTER_CATALOG, getChapterPath } from '@/data/catalog';
+import AtlasLayout from '@/layouts/AtlasLayout.astro';
+import '@/styles/glossary.css';
+
+const baseUrl = import.meta.env.BASE_URL || '/';
+const quickLinks = CHAPTER_CATALOG.map((ch) => ({
+  href: getChapterPath(ch.slug, baseUrl),
+  label: `第${ch.zhNum}篇　${ch.shortTitle}`,
+}));
+---
+<AtlasLayout
+  title="核心术语索引 — SEM Atlas"
+  description="扫描电子显微镜核心术语索引：覆盖工作距离 WD、Wobble、球差、布施公式、拉莫尔旋转、束斑、景深、二次电子与背散射等，精准直达主讲段落、交互实验与第八篇数学推导。"
+  pageKind="glossary"
+>
+  <SiteHeader pageKind="glossary" />
+  <GlossaryDirectory client:load baseUrl={baseUrl} />
+  <GlobalSearchDialog
+    client:idle
+    baseUrl={baseUrl}
+    currentChapterLabel="术语索引"
+    quickLinks={quickLinks}
+  />
+</AtlasLayout>

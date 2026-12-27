@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { CHAPTER_CATALOG, type ChapterMeta, getChapterPath } from '@/data/catalog';
+  import { CHAPTER_CATALOG, getChapterPath } from '@/data/catalog';
   import {
     COLUMN_REGION_CAMERA,
     type ColumnRegionId,
@@ -19,13 +19,11 @@
   let { baseUrl }: Props = $props();
 
   const normBase = $derived(baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
-  const ch03Href = $derived(getChapterPath('03-electromagnetic-lens-and-scan', normBase));
   const stillSrc = $derived(`${normBase}images/home/sem-column-still.png`);
 
-  // 默认高亮第三篇（与 A 版设计稿及当前最小闭环主入口对齐）
+  // 默认高亮第三篇（保留 A 版视觉焦点，全部 8 篇目录与 5 组引线均直达真实路由）
   let highlightedChapter = $state<number>(3);
   let settledChapter = $state<number>(3);
-  let pendingNotice = $state<ChapterMeta | null>(null);
   let hydrated = $state(false);
   let webglReady = $state(false);
 
@@ -38,6 +36,7 @@
   let activeMeta = $derived(
     CHAPTER_CATALOG.find((c) => c.number === highlightedChapter) || CHAPTER_CATALOG[2]
   );
+  let activeHref = $derived(getChapterPath(activeMeta.slug, normBase));
 
   // 防抖：经过目录先轻量高亮，停留 180ms 后再缓动驱动三维视角，连续掠过取消旧目标
   let dwellTimer: ReturnType<typeof setTimeout> | null = null;
@@ -65,23 +64,11 @@
     else dwellTimer = setTimeout(apply, 180);
   }
 
-  function handleChapterClick(chapter: ChapterMeta, e: MouseEvent) {
-    if (chapter.migrated) return;
-    e.preventDefault();
-    pendingNotice = chapter;
-    previewChapter(chapter.number, true);
-  }
-
-  function handlePinClick(pin: HomePinProjection) {
+  function resolvePinHref(pin: { chapterNumber: number; targetAnchor?: string }): string {
     const ch = CHAPTER_CATALOG.find((c) => c.number === pin.chapterNumber);
-    if (!ch) return;
-    if (ch.migrated) {
-      const targetUrl = pin.targetAnchor ? `${ch03Href}#${pin.targetAnchor}` : ch03Href;
-      window.location.href = targetUrl;
-      return;
-    }
-    pendingNotice = ch;
-    previewChapter(ch.number, true);
+    if (!ch) return normBase;
+    const baseHref = getChapterPath(ch.slug, normBase);
+    return pin.targetAnchor ? `${baseHref}#${pin.targetAnchor}` : baseHref;
   }
 
   let ctrl: SemColumnController | null = null;
@@ -137,6 +124,7 @@
 
   function handlePointerDown(e: PointerEvent) {
     if (!ctrl || !stageEl) return;
+    if ((e.target as HTMLElement).closest('a, button')) return;
     if (e.pointerType === 'touch' && !e.isPrimary) return;
     userDragged = true;
     stageEl.setPointerCapture(e.pointerId);
@@ -169,7 +157,7 @@
   onMount(() => {
     hydrated = true;
 
-    const nightBtn = document.getElementById('home-night');
+    const nightBtn = document.getElementById('night');
     const onNight = () => {
       const isNight = document.body.classList.toggle('night');
       try {
@@ -223,38 +211,20 @@
 
     <nav class="chapter-list" aria-label="章节顺序">
       {#each CHAPTER_CATALOG as chapter}
-        {#if chapter.migrated}
-          <a
-            href={getChapterPath(chapter.slug, normBase)}
-            class="chapter-row"
-            class:chosen={highlightedChapter === chapter.number}
-            class:appendix={chapter.group === 'appendix'}
-            onpointerenter={(e) => e.pointerType === 'mouse' && previewChapter(chapter.number)}
-            onfocus={() => previewChapter(chapter.number)}
-          >
-            <i>{chapter.zhNum}</i>
-            <span>{chapter.shortTitle}</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 12h16m-7-7 7 7-7 7" />
-            </svg>
-          </a>
-        {:else}
-          <button
-            type="button"
-            class="chapter-row pending"
-            class:chosen={highlightedChapter === chapter.number}
-            class:appendix={chapter.group === 'appendix'}
-            onpointerenter={(e) => e.pointerType === 'mouse' && previewChapter(chapter.number)}
-            onfocus={() => previewChapter(chapter.number)}
-            onclick={(e) => handleChapterClick(chapter, e)}
-          >
-            <i>{chapter.zhNum}</i>
-            <span>{chapter.shortTitle}</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 12h16m-7-7 7 7-7 7" />
-            </svg>
-          </button>
-        {/if}
+        <a
+          href={getChapterPath(chapter.slug, normBase)}
+          class="chapter-row"
+          class:chosen={highlightedChapter === chapter.number}
+          class:appendix={chapter.group === 'appendix'}
+          onpointerenter={(e) => e.pointerType === 'mouse' && previewChapter(chapter.number)}
+          onfocus={() => previewChapter(chapter.number)}
+        >
+          <i>{chapter.zhNum}</i>
+          <span>{chapter.shortTitle}</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12h16m-7-7 7 7-7 7" />
+          </svg>
+        </a>
       {/each}
     </nav>
   </section>
@@ -325,48 +295,39 @@
         <div class="column-pins">
           {#each pins as pin}
             {@const active = activeMeta.columnRegionId === pin.region || highlightedChapter === pin.chapterNumber}
-            <button
-              type="button"
+            <a
+              href={resolvePinHref(pin)}
               class="column-pin"
               class:chosen={active}
               style={`top:${(pin.xy[1] - 14).toFixed(1)}px;${pin.side > 0 ? 'right:14px' : 'left:14px'}`}
               onpointerenter={(e) => e.pointerType === 'mouse' && previewChapter(pin.chapterNumber)}
               onfocus={() => previewChapter(pin.chapterNumber)}
-              onclick={() => handlePinClick(pin)}
             >
               {pin.label}
-            </button>
+            </a>
           {/each}
         </div>
       {:else if !webglReady}
-        <!-- 静态降级下的精简部件锚点（按固定视觉比例定位，零无效三维按钮） -->
+        <!-- 静态降级下的精简部件直达锚点（纯 <a> 链接，无脚本与无 WebGL 均可直达） -->
         <div class="column-pins">
           {#each HOME_COLUMN_PINS as pin, idx}
             {@const yPct = [19, 36, 56, 68, 79][idx]}
-            <button
-              type="button"
+            <a
+              href={resolvePinHref(pin)}
               class="column-pin"
               class:chosen={highlightedChapter === pin.chapterNumber}
               style={`top:${yPct}%;${pin.side > 0 ? 'right:14px' : 'left:14px'}`}
-              onclick={() => handlePinClick({ ...pin, xy: [0, 0] })}
             >
               {pin.label}
-            </button>
+            </a>
           {/each}
         </div>
       {/if}
     </div>
 
     <div class="column-caption" aria-live="polite">
-      {#if pendingNotice && !pendingNotice.migrated && pendingNotice.number === highlightedChapter}
-        <strong>第{pendingNotice.zhNum}篇　{pendingNotice.shortTitle}</strong>（本轮闭环尚未迁入）—— {pendingNotice.columnHint}。
-        <a href={ch03Href}>先阅读已迁入的第三篇 →</a>
-      {:else}
-        <strong>第{activeMeta.zhNum}篇</strong>　{activeMeta.columnHint}
-        {#if activeMeta.migrated}
-          <a href={ch03Href}>进入阅读 →</a>
-        {/if}
-      {/if}
+      <strong>第{activeMeta.zhNum}篇　{activeMeta.shortTitle}</strong>　{activeMeta.columnHint}
+      <a href={activeHref}>进入阅读 →</a>
     </div>
     <div class="column-meta-note">
       教学参考构型半剖示意（可拖动观察，双击复位；非特定商用机型实测 CAD）

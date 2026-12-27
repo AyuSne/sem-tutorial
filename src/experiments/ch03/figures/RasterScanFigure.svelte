@@ -95,7 +95,7 @@
   });
 </script>
 
-<section id="raster" class="figure" data-atlas-added="figure" aria-label="逐点光栅扫描与双路驱动同步示意" bind:this={sectionEl}>
+<section id="raster" class="figure" data-atlas-added="figure" data-pagefind-ignore="all" aria-label="逐点光栅扫描与双路驱动同步示意" bind:this={sectionEl}>
   <div class="chart">
     <svg class="illustration" viewBox="0 0 740 340" role="img" aria-label="24×16 像素采样、写入画面与 XY 偏转波形">
       <text x="176" y="25" fill="currentColor" text-anchor="middle">扫描位置</text>

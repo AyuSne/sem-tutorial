@@ -1,0 +1,199 @@
+/* 核心术语索引页：紧凑、可扫描的 A 版工具书版式 */
+.glossary-page {
+  width: min(92%, 980px);
+  margin: 0 auto;
+  padding: 44px 0 14vh;
+}
+
+.glossary-intro h1 {
+  font: 700 clamp(28px, 3vw, 40px)/1.28 var(--serif);
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+
+.glossary-intro p {
+  margin: 0;
+  color: var(--dim);
+  font-size: 15.5px;
+  line-height: 1.8;
+  max-width: 62ch;
+}
+
+.glossary-intro kbd {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+.glossary-toolbar {
+  margin-top: 28px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.glossary-filter {
+  width: 100%;
+  padding: 11px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  outline: 0;
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+
+.glossary-filter:focus {
+  border-bottom-color: var(--accent);
+}
+
+.glossary-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+
+.topic-tabs,
+.sort-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.topic-tabs button,
+.sort-tabs button {
+  font-size: 13.5px;
+  color: var(--dim);
+  min-height: 34px;
+  border-bottom: 2px solid transparent;
+  padding: 2px 0;
+}
+
+.topic-tabs button[aria-pressed="true"],
+.sort-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.glossary-list {
+  margin-top: 6px;
+}
+
+.glossary-empty {
+  color: var(--dim);
+  padding: 28px 0;
+}
+
+.glossary-row {
+  padding: 20px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+}
+
+.glossary-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+}
+
+.glossary-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.glossary-name strong {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.glossary-en {
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.glossary-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.badge-code {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-sym {
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-topic {
+  color: var(--muted);
+}
+
+.glossary-summary {
+  margin: 8px 0 12px;
+  font-size: 15px;
+  line-height: 1.78;
+  color: color-mix(in srgb, var(--ink) 88%, var(--dim));
+}
+
+.glossary-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.glink {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink);
+  text-decoration: underline dotted color-mix(in srgb, var(--ink) 35%, transparent);
+  text-underline-offset: 4px;
+  padding: 3px 0;
+}
+
+.glink em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+
+.glink.is-primary {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.glink.is-proof {
+  color: var(--teal);
+  text-decoration-color: var(--teal);
+}
+
+.glink:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 735px) {
+  .glossary-page {
+    padding-top: 26px;
+  }
+  .glossary-name strong {
+    font-size: 18px;
+  }
+  .glossary-summary {
+    font-size: 14.5px;
+  }
+}

@@ -1,6 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { getChapterPath } from '@/data/catalog';
   import { chapterBridge } from '@/stores/chapter-bridge';
+
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const ch08DofHref = `${getChapterPath('08-lens-mathematics', baseUrl)}#ch08-dof-derivation`;
 
   let wd = $state(4);
   let aperture = $state(30);
@@ -24,7 +28,7 @@
   });
 </script>
 
-<section id="distance" class="figure" data-atlas-added="figure" aria-label="工作距离与景深权衡交互图">
+<section id="distance" class="figure" data-atlas-added="figure" data-pagefind-ignore="all" aria-label="工作距离与景深权衡交互图">
   <div class="chart">
     <svg class="illustration" viewBox="0 0 640 312" role="img" aria-label="工作距离、会聚半角与景深几何关系">
       <text x="155" y="22" fill="currentColor" text-anchor="middle">物镜光阑</text>
@@ -72,5 +76,16 @@
     </label>
   </div>
   <div class="answer">会聚半角约 {geom.alpha.toFixed(2)} mrad</div>
-  <small>简化几何，光阑紧邻物镜主面，允许模糊直径 50 nm。每次改变工作距离后保持对焦。图中横向及焦区分别放大，浅色带标出容许范围。</small>
+  <small>
+    简化几何，光阑紧邻物镜主面，允许模糊直径 50 nm。每次改变工作距离后保持对焦。图中横向及焦区分别放大，浅色带标出容许范围。
+    <a
+      class="derivation-link"
+      href={ch08DofHref}
+      data-cross-chapter-link
+      data-origin-anchor="distance"
+      data-origin-snippet="工作距离与景深"
+    >
+      第八篇 2.3 景深公式推导 →
+    </a>
+  </small>
 </section>

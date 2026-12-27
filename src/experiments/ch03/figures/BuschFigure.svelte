@@ -1,7 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { getChapterPath } from '@/data/catalog';
   import { type LensFieldDataset, sampleLensField } from '@/physics/lens-field';
   import { ensureFieldDataset } from '../scenes/scene-registry';
+
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const ch08BuschHref = `${getChapterPath('08-lens-mathematics', baseUrl)}#ch08-busch-formula`;
+  const ch08ProofHref = `${getChapterPath('08-lens-mathematics', baseUrl)}#ch08-proof-busch-theorem`;
 
   let mode = $state<0 | 1 | 2>(1);
   let currentA = $state(1.8);
@@ -45,7 +50,7 @@
   });
 </script>
 
-<section id="busch" class="figure" data-atlas-added="figure" aria-label="布施薄透镜公式轴上磁场与积分交互图">
+<section id="busch" class="figure" data-atlas-added="figure" data-pagefind-ignore="all" aria-label="布施薄透镜公式轴上磁场与积分交互图">
   <div class="compare">
     {#each ['轴向磁场', '磁场平方', '累计积分'] as title, i}
       <button type="button" aria-pressed={mode === i} onclick={() => (mode = i as 0 | 1 | 2)}>
@@ -97,5 +102,25 @@
     </label>
   </div>
   <div class="answer">{curve.focalText}</div>
-  <small>教学透镜的轴上场。薄透镜、近轴、非相对论近似，焦距从等效主面起算。三维实验的最近轴坐标从极靴中面起算。</small>
+  <small>
+    教学透镜的轴上场。薄透镜、近轴、非相对论近似，焦距从等效主面起算。三维实验的最近轴坐标从极靴中面起算。
+    <a
+      class="derivation-link"
+      href={ch08BuschHref}
+      data-cross-chapter-link
+      data-origin-anchor="busch"
+      data-origin-snippet="布施薄透镜焦距公式"
+    >
+      第八篇 1.4 完整推导 →
+    </a>
+    <a
+      class="derivation-link"
+      href={ch08ProofHref}
+      data-cross-chapter-link
+      data-origin-anchor="busch"
+      data-origin-snippet="布施定理与柱坐标严格证明"
+    >
+      2.1 柱坐标折叠证明 →
+    </a>
+  </small>
 </section>

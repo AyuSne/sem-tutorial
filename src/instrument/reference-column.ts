@@ -59,6 +59,7 @@ export const HOME_COLUMN_PINS: readonly ColumnPinSpec[] = [
     label: '探测器',
     region: 'detectors',
     chapterNumber: 5,
+    targetAnchor: 'ch05-detectors',
     anchor3d: [-4.6, -5.8, 0.2],
     side: -1,
   },

@@ -1,91 +1,56 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { CH03_HEADINGS, CH03_QUICK_JUMPS } from '@/data/catalog';
-  import ExpandDialog from '@/experiments/ch03/workbench/ExpandDialog.svelte';
-  import { chapterBridge } from '@/stores/chapter-bridge';
+  import type { ChapterTocEntry } from '@/data/catalog';
+  import {
+    type ReadingOrigin,
+    consumePendingScrollRestore,
+    dismissReturnOrigin,
+    navigateBackToOrigin,
+    peekReturnOrigin,
+    recordCrossChapterJump,
+    revealAndScrollToAnchor,
+  } from '@/stores/reading-return';
+  import GlobalSearchDialog from './GlobalSearchDialog.svelte';
 
-  type SheetType = 'toc' | 'find' | 'zoom' | null;
+  interface Props {
+    baseUrl: string;
+    slug: string;
+    chapterNumber: number;
+    chapterZhNum: string;
+    shortTitle: string;
+    tocEntries: readonly ChapterTocEntry[];
+    quickAnchors: readonly { id: string; label: string }[];
+  }
+
+  let {
+    baseUrl,
+    slug,
+    chapterNumber,
+    chapterZhNum,
+    shortTitle,
+    tocEntries,
+    quickAnchors,
+  }: Props = $props();
+
+  type SheetType = 'toc' | 'zoom' | null;
 
   let panelEl = $state<HTMLDialogElement | null>(null);
-  let searchInputEl = $state<HTMLInputElement | null>(null);
   let sheetType = $state<SheetType>(null);
-  let query = $state('');
   let zoomImgSrc = $state('');
   let zoomImgAlt = $state('');
   let zoomNative = $state(false);
+  let returnOrigin = $state<ReadingOrigin | null>(null);
   let returnFocusEl: HTMLElement | null = null;
 
-  interface FindEntry {
-    id: string;
-    label: string;
-  }
-
-  let searchResults = $state<FindEntry[]>([]);
-
-  const TOC_EXTRAS: Record<string, { id: string; label: string }[]> = {
-    'lens-structure': [{ id: 'lens0', label: '三维剖切与拆解' }],
-    'flux-and-reluctance': [{ id: 'lens1', label: '轴上磁场探针' }],
-    'magnetic-focusing': [
-      { id: 'lens2', label: '单电子受力' },
-      { id: 'lens3', label: '聚焦与球差' },
-    ],
-    'paraxial-focus-lock': [{ id: 'busch', label: '布施公式验算' }],
-    'condenser-lens': [{ id: 'condense', label: '三维两级聚光镜' }],
-    'objective-aperture': [
-      { id: 'aperture3d', label: '三维物镜光阑与对中' },
-      { id: 'wobble', label: 'Wobble 对中' },
-      { id: 'sap', label: '三维三级与四级选孔' },
-    ],
-    'working-distance': [{ id: 'distance', label: '工作距离与景深' }],
-    'xy-scan-coils': [{ id: 'raster', label: '光栅扫描' }],
-    'dual-deflection': [{ id: 'pivot', label: '单偏转与双偏转' }],
-  };
-
-  const tocEntries = CH03_HEADINGS.filter((h) => h.level <= 3).flatMap((h) => {
-    const items: { id: string; label: string; indent: boolean }[] = [
-      { id: h.id, label: h.shortLabel, indent: h.level === 3 },
-    ];
-    for (const extra of TOC_EXTRAS[h.id] || []) {
-      items.push({ id: extra.id, label: extra.label, indent: true });
-    }
-    return items;
-  });
-
-  function updateSearch(qStr: string) {
-    query = qStr;
-    const key = qStr.trim().toLowerCase();
-    if (!key) {
-      searchResults = CH03_QUICK_JUMPS.map((j) => ({ id: j.id, label: j.label }));
-      return;
-    }
-    const matches: FindEntry[] = [];
-    const nodes = [...document.querySelectorAll<HTMLElement>('article :is(h1,h2,h3,h4,p,li)')].filter(
-      (el) => !el.closest('section') && !el.querySelector('ol,ul')
-    );
-    nodes.forEach((node, idx) => {
-      const text = node.innerText || node.textContent || '';
-      const pos = text.toLowerCase().indexOf(key);
-      if (pos < 0) return;
-      if (!node.id) node.id = `line-${idx}`;
-      const snippet = (pos > 18 ? '…' : '') + text.slice(Math.max(0, pos - 18), pos + 45);
-      matches.push({ id: node.id, label: snippet });
-    });
-    searchResults = matches;
-  }
+  const currentChapterLabel = $derived(`第${chapterZhNum}篇 · ${shortTitle}`);
 
   function openSheet(type: Exclude<SheetType, null>) {
     if (!panelEl) return;
     returnFocusEl = document.activeElement as HTMLElement | null;
     sheetType = type;
     zoomNative = false;
-    if (type === 'find') {
-      updateSearch('');
-    }
     if (!panelEl.open) panelEl.showModal();
     panelEl.scrollTop = 0;
-    if (type === 'find') {
-      requestAnimationFrame(() => searchInputEl?.focus());
-    }
   }
 
   function closeSheet() {
@@ -103,24 +68,23 @@
 
   function jumpTo(id: string) {
     closeSheet();
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.closest('details')?.setAttribute('open', '');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+    revealAndScrollToAnchor(id, { smooth: true, highlight: true });
+  }
+
+  function handleReturnBack() {
+    navigateBackToOrigin();
+  }
+
+  function handleDismissReturn() {
+    dismissReturnOrigin();
+    returnOrigin = null;
   }
 
   onMount(() => {
-    chapterBridge.setDialogOpenProbe(() => !!panelEl?.open);
-
     const tocBtn = document.getElementById('toc');
-    const labBtn = document.getElementById('lablink');
-    const findBtn = document.getElementById('find');
     const nightBtn = document.getElementById('night');
 
     const onToc = () => openSheet('toc');
-    const onLab = () => chapterBridge.openFirstVisibleLab();
-    const onFind = () => openSheet('find');
     const onNight = () => {
       const isNight = document.body.classList.toggle('night');
       try {
@@ -132,32 +96,87 @@
     };
 
     tocBtn?.addEventListener('click', onToc);
-    labBtn?.addEventListener('click', onLab);
-    findBtn?.addEventListener('click', onFind);
     nightBtn?.addEventListener('click', onNight);
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      const bigOpen = !!document.querySelector('dialog#big[open]');
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !bigOpen) {
-        e.preventDefault();
-        if (panelEl?.open) closeSheet();
-        else openSheet('find');
-      }
+    // 跨章返回原句浮条与按原句偏移的布局稳定后校正恢复
+    returnOrigin = peekReturnOrigin();
+    const pendingRestore = consumePendingScrollRestore();
+    const restoreTimers: number[] = [];
+    let userInterruptedRestore = false;
+    const cancelRestore = () => {
+      userInterruptedRestore = true;
+      for (const tid of restoreTimers) window.clearTimeout(tid);
+      restoreTimers.length = 0;
     };
-    document.addEventListener('keydown', onKeyDown);
 
-    // 原图两段放大 + 30 处原文短语委托触发
+    if (pendingRestore) {
+      const applyRestore = (flash: boolean) => {
+        if (userInterruptedRestore) return;
+        const anchorEl = pendingRestore.anchor ? document.getElementById(pendingRestore.anchor) : null;
+        if (anchorEl) {
+          let cur: HTMLElement | null = anchorEl;
+          while (cur) {
+            if (cur.tagName === 'DETAILS') (cur as HTMLDetailsElement).open = true;
+            cur = cur.parentElement;
+          }
+          const desiredOffset = pendingRestore.anchorOffsetTop ?? 92;
+          const targetTop = Math.max(
+            0,
+            Math.round(window.scrollY + anchorEl.getBoundingClientRect().top - desiredOffset)
+          );
+          window.scrollTo({ top: targetTop, behavior: 'instant' });
+          if (flash) {
+            anchorEl.classList.add('anchor-flash');
+            window.setTimeout(() => anchorEl.classList.remove('anchor-flash'), 1800);
+          }
+        } else {
+          window.scrollTo({ top: pendingRestore.scrollY, behavior: 'instant' });
+        }
+      };
+
+      window.addEventListener('wheel', cancelRestore, { passive: true, once: true });
+      window.addEventListener('touchstart', cancelRestore, { passive: true, once: true });
+      window.addEventListener('pointerdown', cancelRestore, { passive: true, once: true });
+      window.addEventListener('keydown', cancelRestore, { once: true });
+
+      requestAnimationFrame(() => applyRestore(true));
+      // 在 client:idle 三维站与懒加载原图完成首轮布局后静默校准，用户主动交互即让权
+      for (const delay of [120, 320, 680]) {
+        restoreTimers.push(window.setTimeout(() => applyRestore(false), delay));
+      }
+      if (document.readyState !== 'complete') {
+        window.addEventListener('load', () => applyRestore(false), { once: true });
+      }
+    } else if (window.location.hash) {
+      // 页面携带 #hash 进入时，若落点位于 <details> 折叠证明内则自动展开并定位
+      const targetId = window.location.hash.slice(1);
+      requestAnimationFrame(() => {
+        revealAndScrollToAnchor(targetId, { smooth: false, highlight: true });
+      });
+    }
+
+    const onHashChange = () => {
+      if (!window.location.hash) return;
+      revealAndScrollToAnchor(window.location.hash.slice(1), { smooth: true, highlight: true });
+    };
+    window.addEventListener('hashchange', onHashChange);
+
+    // 作者原图两段缩放（适应视口 ↔ 1:1 原始像素）+ 跨章推导入口自动记录返回现场
     const article = document.querySelector('article');
     const onArticleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      const phraseBtn = target.closest<HTMLButtonElement>('button[data-phrase-action]');
-      if (phraseBtn) {
-        chapterBridge.handlePhraseAction(
-          phraseBtn.dataset.phraseAction || '',
-          phraseBtn.dataset.phraseArg || ''
-        );
+
+      const crossLink = target.closest<HTMLAnchorElement>('a[data-cross-chapter-link]');
+      if (crossLink && crossLink.href) {
+        recordCrossChapterJump({
+          targetUrl: crossLink.href,
+          fromChapterLabel: currentChapterLabel,
+          fromAnchor: crossLink.dataset.originAnchor || undefined,
+          fromSnippet: crossLink.dataset.originSnippet || undefined,
+        });
         return;
       }
+
       const authorImg = target.closest<HTMLImageElement>('img[data-author-figure]');
       if (authorImg) {
         zoomImgSrc = authorImg.currentSrc || authorImg.src;
@@ -165,6 +184,7 @@
         openSheet('zoom');
       }
     };
+
     const onArticleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Enter') return;
       const target = e.target as HTMLElement;
@@ -175,6 +195,7 @@
         openSheet('zoom');
       }
     };
+
     article?.addEventListener('click', onArticleClick);
     article?.addEventListener('keydown', onArticleKeyDown);
 
@@ -199,69 +220,47 @@
     window.addEventListener('scroll', followToc, { passive: true });
     followToc();
 
-    // 第二节单电子四步列表宽屏并读协调器
-    const narrative = document.querySelector<HTMLElement>('[data-narrative="single-electron"]');
-    const passage = narrative?.querySelector('ol');
-    const items = passage ? ([...passage.children] as HTMLElement[]) : [];
-    const lgQuery = window.matchMedia('(min-width:961px) and (min-height:666px)');
-    let currentNarrativeStep = -1;
-
-    const selectNarrativeStep = (idx: number, force: boolean) => {
-      const st = chapterBridge.getStation('lens2');
-      if (!st || !lgQuery.matches) return;
-      if (panelEl?.open || document.querySelector('dialog#big[open]')) return;
-      if (!force && (st.getCurrentMode() !== 2 || st.isPlaying() || currentNarrativeStep === idx)) return;
-      if (!force && st.isUserPinned() && currentNarrativeStep === idx) return;
-      if (st.getCurrentMode() !== 2) st.chooseMode(2);
-      currentNarrativeStep = idx;
-      st.setUserPinned(false);
-      items.forEach((li, j) => li.classList.toggle('inview', j === idx));
-      chapterBridge.applySingleElectronStep(st, idx);
-    };
-
-    const updateStory = () => {
-      const st = chapterBridge.getStation('lens2');
-      if (!lgQuery.matches || !passage || !passage.isConnected || !st?.isVisible()) return;
-      const center = window.innerHeight * 0.46;
-      let idx = -1;
-      for (let i = items.length - 1; i >= 0; i--) {
-        if (items[i].getBoundingClientRect().top <= center) {
-          idx = i;
-          break;
-        }
-      }
-      if (idx >= 0 && passage.getBoundingClientRect().bottom > center) {
-        selectNarrativeStep(idx, false);
-      }
-    };
-
-    window.addEventListener('scroll', updateStory, { passive: true });
-    window.addEventListener('resize', updateStory);
-    const storyObserver = new IntersectionObserver(() => requestAnimationFrame(updateStory));
-    if (passage) storyObserver.observe(passage);
-
     return () => {
-      chapterBridge.setDialogOpenProbe(() => false);
+      cancelRestore();
       tocBtn?.removeEventListener('click', onToc);
-      labBtn?.removeEventListener('click', onLab);
-      findBtn?.removeEventListener('click', onFind);
       nightBtn?.removeEventListener('click', onNight);
-      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('hashchange', onHashChange);
       article?.removeEventListener('click', onArticleClick);
       article?.removeEventListener('keydown', onArticleKeyDown);
       window.removeEventListener('scroll', followToc);
-      window.removeEventListener('scroll', updateStory);
-      window.removeEventListener('resize', updateStory);
-      storyObserver.disconnect();
     };
   });
 </script>
+
+{#if returnOrigin}
+  <div class="return-pill" data-atlas-added="return-bar" data-pagefind-ignore="all" role="region" aria-label="返回原句">
+    <button type="button" class="return-pill-btn" onclick={handleReturnBack}>
+      <span aria-hidden="true">←</span>
+      <span>
+        返回原句：{returnOrigin.fromChapterLabel}
+        {#if returnOrigin.fromSnippet}
+          <em>「{returnOrigin.fromSnippet}」</em>
+        {/if}
+      </span>
+    </button>
+    <button
+      type="button"
+      class="return-pill-close"
+      aria-label="隐藏返回提示"
+      title="隐藏返回提示"
+      onclick={handleDismissReturn}
+    >
+      ×
+    </button>
+  </div>
+{/if}
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <dialog
   id="panel"
   class={sheetType || ''}
+  data-pagefind-ignore="all"
   bind:this={panelEl}
   onclose={handleSheetClose}
   onclick={(e) => {
@@ -276,7 +275,7 @@
 
   <div class="sheet">
     {#if sheetType === 'toc'}
-      <h2>第三篇</h2>
+      <h2>第{chapterZhNum}篇 · {shortTitle}</h2>
       <div>
         {#each tocEntries as entry}
           <a
@@ -291,33 +290,6 @@
           </a>
         {/each}
       </div>
-    {:else if sheetType === 'find'}
-      <h2>查找本篇</h2>
-      <input
-        type="search"
-        placeholder="搜索原文、公式或术语"
-        aria-label="搜索原文、公式或术语"
-        value={query}
-        bind:this={searchInputEl}
-        oninput={(e) => updateSearch(e.currentTarget.value)}
-      />
-      <div>
-        {#if searchResults.length}
-          {#each searchResults as item}
-            <a
-              href={`#${item.id}`}
-              onclick={(e) => {
-                e.preventDefault();
-                jumpTo(item.id);
-              }}
-            >
-              {item.label}
-            </a>
-          {/each}
-        {:else}
-          <p class="empty-note">未找到匹配内容</p>
-        {/if}
-      </div>
     {:else if sheetType === 'zoom' && zoomImgSrc}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -331,4 +303,9 @@
   </div>
 </dialog>
 
-<ExpandDialog />
+<GlobalSearchDialog
+  {baseUrl}
+  currentSlug={slug}
+  {currentChapterLabel}
+  {quickAnchors}
+/>

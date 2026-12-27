@@ -160,6 +160,274 @@ dialog::backdrop {
   font-size: 14px;
 }
 
+/* 全站术语与中文全文检索弹窗（⌘K / Ctrl+K） */
+dialog.search-dialog {
+  width: min(92vw, 740px);
+  padding: 28px 36px 32px;
+}
+
+.search-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-right: 44px;
+  margin-bottom: 10px;
+}
+
+.search-head h2 {
+  margin: 0;
+}
+
+.search-glossary-link {
+  display: inline-flex;
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--accent);
+  text-decoration: underline dotted var(--accent);
+  text-underline-offset: 4px;
+}
+
+.search-section {
+  margin-top: 18px;
+}
+
+.search-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+}
+
+.search-status {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-chip {
+  padding: 5px 11px;
+  font-size: 13.5px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  color: var(--ink);
+  min-height: 34px;
+}
+
+.search-chip span {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.search-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.search-list a {
+  display: block;
+  padding: 7px 0;
+  font-size: 15px;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 45%, transparent);
+}
+
+.term-hit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.term-hit {
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.term-hit-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.term-hit-primary {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0;
+}
+
+.term-hit-primary strong {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.term-en {
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.term-code {
+  font-size: 12px;
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+
+.term-role {
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.term-hit-summary {
+  margin: 6px 0 9px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.term-hit-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.term-hit-links a.term-jump {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 0;
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: underline dotted color-mix(in srgb, var(--ink) 35%, transparent);
+  text-underline-offset: 4px;
+}
+
+.term-hit-links a.term-jump.is-primary {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.term-hit-links a.term-jump.is-proof {
+  color: var(--teal);
+  text-decoration-color: var(--teal);
+}
+
+.term-hit-links a.term-jump em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+
+.term-hit-links a.term-jump:hover {
+  color: var(--accent);
+}
+
+.fulltext-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.fulltext-hit {
+  display: block;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
+}
+
+.fulltext-hit-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14.5px;
+}
+
+.hit-badge {
+  font-size: 12px;
+  color: var(--accent);
+  font-family: var(--serif);
+  white-space: nowrap;
+}
+
+.hit-fold {
+  font-size: 11.5px;
+  color: var(--teal);
+  border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent);
+  padding: 0 5px;
+  border-radius: 2px;
+}
+
+.fulltext-excerpt {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--dim);
+}
+
+.fulltext-excerpt mark {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--ink);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* 跨章返回原句浮条 */
+.return-pill {
+  position: fixed;
+  right: max(18px, 2.4vw);
+  bottom: max(18px, 2.4svh);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(92vw, 440px);
+  padding: 4px 8px 4px 14px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  box-shadow: 0 8px 30px #1112;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.return-pill-btn {
+  text-align: left;
+  min-height: 36px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.return-pill-btn em {
+  font-style: normal;
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.return-pill-close {
+  width: 28px;
+  height: 28px;
+  font-size: 17px;
+  color: var(--dim);
+}
+
+/* 跨页落点短暂高亮 */
+.anchor-flash {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  transition: background-color 1.4s ease-out;
+  border-radius: 2px;
+}
+
 dialog.zoom {
   padding: 0;
   width: 95vw;

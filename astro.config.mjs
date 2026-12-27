@@ -14,10 +14,22 @@ import { remarkMathBlocks } from './src/publishing/remark-math-blocks.ts';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 const assetsDir = path.resolve(rootDir, 'assets');
+const distPagefindDir = path.resolve(rootDir, 'dist/pagefind');
 const rawBase = process.env.ATLAS_BASE || '/';
 const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-// 显式收集已迁入章节引用的只读作者原图，避免复制 48.8 MiB assets/ 或泄露 .excalidraw.md 源文件
+const PAGEFIND_MIME = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.pf_meta': 'application/octet-stream',
+  '.pf_fragment': 'application/octet-stream',
+  '.pf_index': 'application/octet-stream',
+  '.pagefind': 'application/octet-stream',
+};
+
+// 显式收集已迁入章节引用的只读作者原图，避免复制多余未引用图或泄露 .excalidraw.md 源文件
 function collectReferencedAuthorPngs() {
   const chaptersDir = path.resolve(rootDir, 'src/content/chapters');
   if (!fs.existsSync(chaptersDir)) return [];
@@ -45,15 +57,34 @@ function readonlyAssetsBridge() {
                 configureServer(server) {
                   server.middlewares.use((req, res, next) => {
                     const urlPath = (req.url || '').split('?')[0];
-                    const prefix = `${normalizedBase}assets/`;
-                    if (!urlPath.startsWith(prefix)) return next();
-                    const rel = decodeURIComponent(urlPath.slice(prefix.length));
-                    if (!rel.endsWith('.png') || rel.includes('..') || rel.includes('/')) return next();
-                    const abs = path.join(assetsDir, rel);
-                    if (!fs.existsSync(abs)) return next();
-                    res.setHeader('Content-Type', 'image/png');
-                    res.setHeader('Cache-Control', 'public, max-age=3600');
-                    res.end(fs.readFileSync(abs));
+                    const assetsPrefix = `${normalizedBase}assets/`;
+                    if (urlPath.startsWith(assetsPrefix)) {
+                      const rel = decodeURIComponent(urlPath.slice(assetsPrefix.length));
+                      if (!rel.endsWith('.png') || rel.includes('..') || rel.includes('/')) return next();
+                      const abs = path.join(assetsDir, rel);
+                      if (!fs.existsSync(abs)) return next();
+                      res.setHeader('Content-Type', 'image/png');
+                      res.setHeader('Cache-Control', 'public, max-age=3600');
+                      res.end(fs.readFileSync(abs));
+                      return;
+                    }
+
+                    // 开发态桥接已生成的 dist/pagefind 静态索引，便于本地 dev 直接联调全站中文检索
+                    const pfPrefix = `${normalizedBase}pagefind/`;
+                    if (urlPath.startsWith(pfPrefix)) {
+                      const rel = decodeURIComponent(urlPath.slice(pfPrefix.length));
+                      if (!rel || rel.includes('..')) return next();
+                      const abs = path.resolve(distPagefindDir, rel);
+                      if (!abs.startsWith(distPagefindDir) || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+                        return next();
+                      }
+                      const ext = path.extname(abs);
+                      res.setHeader('Content-Type', PAGEFIND_MIME[ext] || 'application/octet-stream');
+                      res.end(fs.readFileSync(abs));
+                      return;
+                    }
+
+                    return next();
                   });
                 },
               },

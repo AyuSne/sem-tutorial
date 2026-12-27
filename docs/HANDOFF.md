@@ -1,41 +1,46 @@
 # 最近一次交接
 
-**交接主题**　在保留 [第三篇-电磁透镜精修/](../第三篇-电磁透镜精修/index.html) 与 [第一阶段-视觉样稿/](../第一阶段-视觉样稿/index.html) 原样作为对照基准、且八篇原稿与 [assets/](../assets/) 一字不动的前提下，完成 SEM Atlas 正式静态出版工程骨架搭建（Astro 7 + MDX + Svelte 5 + 严格 TypeScript + 原生 Three.js + Vitest），并跑通「A 版首页（左目录 + 右可交互三维 SEM 整机结构参照）+ 第三篇完整迁入」最小闭环，经自动化门禁与本地浏览器二次实机走查验证通过。
+**交接主题**　在保持八篇只读原稿、[assets/](../assets/)、[第一阶段-视觉样稿/](../第一阶段-视觉样稿/index.html) 与 [第三篇-电磁透镜精修/](../第三篇-电磁透镜精修/index.html) 一字不动的前提下，完成其余 7 篇原稿（01、02、04、05、06、07、08）迁入为带稳定语义锚点的静态 MDX 章节页、全书 8 篇与 124 张作者原图自动化保真门禁、A 版首页 8 篇目录与 5 组整机引线真实直达、统一侧栏目录/上下篇导航/原图两段缩放、19 条类型化核心术语库与 `/glossary/` 索引页、Pagefind Extended 全站中文全文检索（`⌘K / Ctrl+K`），以及「第三篇 ↔ 第八篇推导（自动展开 `<details>` 折叠证明）↔ 返回原句」完整往返闭环。
 
 ## 接手后第一件事
 
-在 `sem-tutorial/` 根目录运行预览或开发服务体验最小闭环：
+在 `sem-tutorial/` 根目录运行预览并打开 `http://127.0.0.1:4321/` 体验完整八篇闭环：
 
 ```sh
 cd sem-tutorial
 npm run preview
-# 或开发热更新：npm run dev
+# 或开发热更新（自动桥接已构建的 dist/pagefind 索引）：npm run dev
 ```
 
-打开 `http://localhost:4321/` 按以下路径检查：
-1. **A 版首页**：悬停或键盘切换左侧 8 篇目录（一至七主线 + 分隔线 + 第八篇数学专题），观察即时轻量高亮与 180 ms 防抖后的三维整机对应分区高亮及姿态缓动；拖动观察半剖 SEM 整机（双击复位），试切右上角明暗模式；点击未迁入篇目核实无 404 且给出就地定位说明；点击「三 电磁透镜与扫描系统」或整机「聚光镜与光阑」直达第三篇。
-2. **第三篇完整迁入**：依次检查开篇 `#lens0`、磁场探针 `#lens1`、第二节四步宽屏并读 `#lens2`、直点正文「球差」首击展开 `#lens3` 束斑截面（核对全屏下「近轴焦点」与「观察面」引线准确落点及 Esc 恢复原位）、`#busch`、`#condense`、`#aperture3d`、`#wobble`、`#sap`（含 `?deflect=4` URL 同步）、`#distance`、`#raster`、`#pivot`、`⌘K` 查找（无重复项）、原图两段放大（含 `.native` 1:1 像素）及第五节「扫描线圈（Scan Coils）」无残留星号。
+建议按以下路径复核：
+1. **A 版首页与整机直达**：点击左侧 8 篇任意目录项或右侧三维 SEM 整机 5 组引线（`电子枪`→第二篇、`聚光镜与光阑`→第三篇 `#condense`、`物镜`→第四篇、`探测器`→第五篇 `#ch05-detectors`、`样品台`→第六篇），验证首击直达无 404。
+2. **各章统一阅读体验**：抽查第一、四、八篇的左侧粘性目录、底部上一篇/下一篇导航、原图两段放大（点击适应视口 → 再点 `.native` 1:1 像素 → Esc 恢复焦点）、第四篇两处引用块公式与第八篇 `<details>` 折叠证明 / L578 带圈序号公式 / 表格与分隔线。
+3. **术语索引与 `⌘K` 全站检索**：访问 `/glossary/` 试用主题筛选、按拼音/英文/章节排序与 `Cₛ` / `Wobble` 筛选；在任意页按 `⌘K / Ctrl+K` 搜 `WD`、`Wobble`、`球差`、`Cₛ`、`布施公式`、`拉莫尔旋转`、`束斑`、`景深`、`二次电子`、`背散射`，核对上方类型化术语主讲/关联入口与下方 Pagefind 中文全文高亮摘要。
+4. **三条跨章往返实测**：
+   - 第三篇 `#wobble` → 第八篇 2.4 Wobble 推导 → 点右下「← 返回原句」精准回原位；
+   - 第三篇 `#lens3` → `⌘K` 搜 `球差` 进第八篇 3.3 → 点「← 返回原句」精准回原位；
+   - 第三篇 `#busch` → 点「2.1 柱坐标折叠证明 →」进第八篇 `#ch08-proof-busch-theorem`（自动展开 `<details id="ch08-proof-oblique-incidence">`）→ 点「← 返回原句」精准回原位。
 
-## 本轮新建工程结构与关键模块
+## 本轮新增与演进的关键模块
 
-- **构建与出版管线**：[package.json](../package.json)、[astro.config.mjs](../astro.config.mjs)（`@astrojs/markdown-remark` `unified` 处理器 + 只读 `assets/` 开发/构建桥接 + `ATLAS_BASE` 子路径支持）、[src/content.config.ts](../src/content.config.ts)、[src/publishing/remark-cjk-strong.ts](../src/publishing/remark-cjk-strong.ts)（修复 CommonMark 中文标点相邻 `**`/`*` 漏解析）、[src/publishing/remark-math-blocks.ts](../src/publishing/remark-math-blocks.ts)、[src/publishing/rehype-chapter-assets.ts](../src/publishing/rehype-chapter-assets.ts)（注入 PNG 真实宽高）、[src/publishing/rehype-semantic-headings.ts](../src/publishing/rehype-semantic-headings.ts)（升级为稳定语义标题 ID）、[scripts/convert-chapter.mjs](../scripts/convert-chapter.mjs)、[scripts/verify-fidelity.mjs](../scripts/verify-fidelity.mjs)。
-- **纯物理数值层与回归测试**：[src/physics/lens-field.ts](../src/physics/lens-field.ts)、[src/physics/lens-ray.ts](../src/physics/lens-ray.ts)、[src/physics/condenser-optics.ts](../src/physics/condenser-optics.ts)、[src/physics/aperture-optics.ts](../src/physics/aperture-optics.ts)、[src/physics/deflector-selector.ts](../src/physics/deflector-selector.ts)、[simulation/lens/solve.mjs](../simulation/lens/solve.mjs)、[public/data/lens-field.json](../public/data/lens-field.json)，以及 Vitest 测试 [lens-ray.test.ts](../src/physics/__tests__/lens-ray.test.ts) 与 [column-optics.test.ts](../src/physics/__tests__/column-optics.test.ts)。
-- **共享渲染与三维场景**：[src/visualization/renderer/stage-hub.ts](../src/visualization/renderer/stage-hub.ts)（全页单一 WebGL 2 上下文）、[alloy-materials.ts](../src/visualization/renderer/alloy-materials.ts)（同源车削/拉丝 Shader 材质库，经 Three.js r188 色空间核对一致）、[geometry-helpers.ts](../src/visualization/renderer/geometry-helpers.ts)；首页整机 [reference-column.ts](../src/instrument/reference-column.ts) 与 [sem-column-scene.ts](../src/instrument/sem-column-scene.ts)；第三篇 4 场景 [lens-scene.ts](../src/experiments/ch03/scenes/lens-scene.ts)、[condenser-scene.ts](../src/experiments/ch03/scenes/condenser-scene.ts)、[aperture-scene.ts](../src/experiments/ch03/scenes/aperture-scene.ts)、[selector-scene.ts](../src/experiments/ch03/scenes/selector-scene.ts)。
-- **界面与第三篇迁入**：[AtlasLayout.astro](../src/layouts/AtlasLayout.astro)、[SiteHeader.astro](../src/components/SiteHeader.astro)、[HomeExplorer.svelte](../src/components/HomeExplorer.svelte)、[ChapterReaderShell.svelte](../src/components/ChapterReaderShell.svelte)、[PhraseAction.astro](../src/components/PhraseAction.astro)、[SingleElectronNarrative.astro](../src/components/SingleElectronNarrative.astro)、[chapter-bridge.ts](../src/stores/chapter-bridge.ts)、[StationWorkbench.svelte](../src/experiments/ch03/workbench/StationWorkbench.svelte)、[ExpandDialog.svelte](../src/experiments/ch03/workbench/ExpandDialog.svelte)、4 个响应式 Svelte 检视区、5 个二维 Svelte 图解与 MDX 工作稿 [03-electromagnetic-lens-and-scan.mdx](../src/content/chapters/03-electromagnetic-lens-and-scan.mdx)。
+- **出版与转换管线**：[normalize-math.ts](../src/publishing/normalize-math.ts)（统一展开普通、列表缩进与第四篇引用块 `> $$...$$` 单行块级公式）、[chapter-headings.ts](../src/data/chapter-headings.ts)（全书 188 个 `h1–h5` 稳定语义锚点与侧栏目录构建）、[rehype-semantic-headings.ts](../src/publishing/rehype-semantic-headings.ts)（按章节隔离匹配 `h1–h5`、跳过 `.katex-mathml` 防公式标题漂移、为第八篇 `<details>` 赋稳定 `id`、为 `.katex-mathml` 挂 `data-pagefind-ignore="all"`）、[convert-chapter.mjs](../scripts/convert-chapter.mjs)（`npm run convert:chapters` 批量无损生成全书 8 篇 MDX）、[verify-fidelity.mjs](../scripts/verify-fidelity.mjs)（扩展为全书 8 篇 + 124 图 + 26 表 + `<details>` + 带圈序号 + 术语 DOM 锚点 + Pagefind 产物全量门禁）、[astro.config.mjs](../astro.config.mjs)（开发态桥接 `dist/pagefind/`）。
+- **全书路由与壳层解耦**：[src/pages/chapters/[slug].astro](../src/pages/chapters/[slug].astro) 替代旧单章 `03-*.astro` 统一生成 8 篇静态路由与上下篇导航；[ChapterReaderShell.svelte](../src/components/ChapterReaderShell.svelte) 抽离为全书轻量通用阅读壳层（原图两段缩放、目录抽屉、`<details>` 自动展开、按原句锚点偏移+布局稳定后校准恢复）；[Ch03LabHost.svelte](../src/components/Ch03LabHost.svelte) 仅在第三篇挂载 `ExpandDialog` 与 `chapterBridge`，其余 7 篇零 Three.js 脚本开销；[HomeExplorer.svelte](../src/components/HomeExplorer.svelte) 8 篇目录与 5 组引线全转语义 `<a>` 链接并修复指针捕获拦截点击。
+- **术语库、全文检索与往返**：[glossary.ts](../src/data/glossary.ts)（19 条核心术语与全半角/上下标/拼音归一化搜索）、[glossary-schema.ts](../src/data/glossary-schema.ts)（Zod 严格校验）、[glossary.test.ts](../src/data/__tests__/glossary.test.ts)、[GlossaryDirectory.svelte](../src/components/GlossaryDirectory.svelte) + [glossary.astro](../src/pages/glossary.astro)、[GlobalSearchDialog.svelte](../src/components/GlobalSearchDialog.svelte)（术语消歧 + Pagefind Extended 懒加载 + 子路径 URL 归一）、[reading-return.ts](../src/stores/reading-return.ts)（`sessionStorage` 返回栈、锚点偏移恢复与 `<details>` 逐层自动展开）。
+- **样式补齐**：[base.css](../src/styles/base.css)（全站检索弹窗、返回原句浮条与落点高亮）、[reader.css](../src/styles/reader.css)（A 版克制 `blockquote`/`hr`/`details`/`summary`/`h5`/行内 `code`/上下篇导航）、[glossary.css](../src/styles/glossary.css)。
 - **只读基线保护**：八篇原稿、`assets/`、`第一阶段-视觉样稿/`、`第三篇-电磁透镜精修/` 全部零修改。
 
 ## 验证依据与局限
 
 - **自动化门禁（`npm run verify:all`）**：
-  - `vitest run`：2 个测试文件 6 项全通过（含 196 组相对论 RK4 电磁透镜自检 + 镜筒三项解析单测）。
-  - `astro check`：35 个文件 **0 errors / 0 warnings / 0 hints**。
-  - `astro build`：默认 `/` 与 `ATLAS_BASE=/sem-atlas/` 子路径双构建均成功，`dist/assets/` 精准仅输出第三篇引用的 27 张 PNG（不拷贝 `.excalidraw.md`）。
-  - `verify-fidelity.mjs`：对照只读原稿核验 19 标题、374 公式源（含 27 块级）、27 张原图顺序与宽高、30 处短语锚点、21,728 字作者纯文本 100% 一致，0 处残留 `**` 星号。
-- **本地浏览器实机走查（首轮审片 + 修正后二次复核）**：
-  - 覆盖 `1440×900`（浅/暗色）、`1156×800`、`390×844`：首页 8 篇目录与三维整机、未迁入点击提示、第三篇 918px 版心、27/27 作者原图加载、7 站三维与 5 项二维图解、第二节双栏并读、`?deflect=4` 同步、`#find` 无重复项与搜索、原图两段缩放、零控制台报错、零失败网络请求、全视口零水平溢出。
-  - 首轮审片发现并已修复：全屏弹窗内 `ResizeObserver` 绑定时机导致引线未随全屏尺寸重算（改用 Svelte `$effect` 响应式观察 + 弹窗展开/关闭下一帧重绘，二次截图复核引线精准落点）；未滚动前直点“球差”短语受 `client:visible` 延迟影响（7 站改为 `client:idle` 轻量注册 + `chapterBridge` 排队兜底，二次复核首击即开）；390px 首页整机底部底座略贴边（窄屏视场微调至 `31.5`，二次截图复核完整居中）。
-- **未测项与待用户裁决**：真实触控手机手感、禁用 JS / 禁用 WebGL 2 浏览器实测、长时间交互帧率与显存曲线、`public/images/home/sem-column-still.png` 替换为同构图纯三维渲染静态首帧，以及用户对首页三维整机细节与下一阶段优先级的选择。
+  - `vitest run`：3 个测试文件 11 项全通过（196 组电磁透镜 RK4 回归 + 镜筒三项解析单测 + 术语 Zod/消歧与 `normalizeSingleLineDisplayMath` 单测）。
+  - `astro check`：42 个文件 **0 errors / 0 warnings / 0 hints**。
+  - `astro build && pagefind --site dist --force-language zh`：默认 `/` 与 `ATLAS_BASE=/sem-atlas/` 双路径均成功生成 10 页静态产物与 Pagefind 中文分片索引（8 篇正文、26,043 词条，`.katex-mathml` 与新增交互区已排除）。
+  - `verify-fidelity.mjs`：全书 8 篇 99,513 字纯文本逐字一致、0 处残留 `**`/`*`、188 处 `h1–h5` 稳定锚点、2,237 公式（含 161 块级与第四篇 2 处引用块公式）、124 张原图顺序/宽高与 `dist/assets/` 精确文件集、26 张表格、1 处 `<details>`、51 处带圈序号、19 条术语 79 处跨章 DOM 锚点（含 `insideDetails` 校验）全部通过。
+- **本地浏览器实机走查（首轮审片 + 修复后二次复核）**：
+  - 覆盖 `http://127.0.0.1:4321/`（`1440×900` 浅/暗色、`1156×800`、`390×844`）与 `http://127.0.0.1:4322/sem-atlas/` 子路径实时浏览：8 篇目录、5 组整机引线、124/124 作者原图加载、第一篇原图两段缩放至 `.native`、第四篇两处引用块块级公式、第八篇 `<details>` 初始折叠与 L578 带圈序号公式、`/glossary/` 筛选排序、6 组高频词 `⌘K` 术语+Pagefind 中文检索、三条跨章往返与子路径检索跳转全部通过，零控制台报错、零失败网络请求、全视口零水平溢出。
+  - 首轮走查暴露并已修复复验：① 首页 `.column-stage` `pointerdown` 捕获拦截了 `.column-pin` 点击（放行 `a, button` 后二次复核 `探测器`/`电子枪`/`物镜` 首击即跳）；② 跨章返回第三篇时 `client:idle` 三维站晚于 `client:load` 水合导致 `+1415px` 滚动漂移（改按锚点相对视口偏移并在布局稳定后静默校准，二次复核 Flow B `#lens3` 与 Flow C `#busch` 偏移均降至 `0.5px`）。
+- **未测项与待用户裁决**：真实触控手机手感、禁用 JS / 禁用 WebGL 2 浏览器实测、长时间切站帧率与显存曲线、`public/images/home/sem-column-still.png` 替换为同构图三维静帧、是否对当前工作区做 Git 提交，以及下一阶段优先精修的章节交互。
 
 ## 下一次如何更新
 
-进入下一阶段（全书其余 7 篇静态迁入 + 全站索引，或新章节交互精修）后，按验证结果同步更新本页与 [STATUS](STATUS.md)；每迁入一章须把该章纳入自动化保真门禁。
+用户确认验收并进入下一章节交互精修（或扩展术语库/视觉微调）时，同步更新本页与 [STATUS](STATUS.md)；若后续为其他章节新增交互组件，保持 `data-atlas-added` 与 `data-pagefind-ignore="all"` 标记，并继续用 `npm run verify:all` 守护全书内容保真。

@@ -18,7 +18,7 @@
   });
 </script>
 
-<section id="pivot" class="figure" data-atlas-added="figure" aria-label="单偏转与双偏转支点对比示意">
+<section id="pivot" class="figure" data-atlas-added="figure" data-pagefind-ignore="all" aria-label="单偏转与双偏转支点对比示意">
   <div class="compare">
     <button type="button" aria-pressed={!dual} onclick={() => (dual = false)}>单偏转</button>
     <button type="button" aria-pressed={dual} onclick={() => (dual = true)}>双偏转</button>

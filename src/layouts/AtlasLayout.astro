@@ -6,7 +6,7 @@ import 'katex/dist/katex.min.css';
 interface Props {
   title: string;
   description?: string;
-  pageKind: 'home' | 'chapter';
+  pageKind: 'home' | 'chapter' | 'glossary';
 }
 
 const { title, description = '中文扫描电子显微镜交互式专著', pageKind } = Astro.props;

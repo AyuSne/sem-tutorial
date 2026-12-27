@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && npm run index:search",
+    "index:search": "pagefind --site dist --force-language zh",
     "preview": "astro preview",
     "check": "astro check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "convert:ch03": "node scripts/convert-chapter.mjs 03",
+    "convert:chapters": "node scripts/convert-chapter.mjs --all",
     "verify:fidelity": "node scripts/verify-fidelity.mjs",
     "solve:lens": "node simulation/lens/solve.mjs 0.05 36 public/data/lens-field.json",
     "verify:all": "npm run test && npm run check && npm run build && npm run verify:fidelity"
@@ -32,6 +34,7 @@
     "@types/three": "^0.188.0",
     "hast-util-to-string": "^3.0.1",
     "node-html-parser": "^7.0.1",
+    "pagefind": "^1.6.0",
     "svelte-check": "^4.8.2",
     "typescript": "^5.8.3",
     "unist-util-visit": "^5.0.0",

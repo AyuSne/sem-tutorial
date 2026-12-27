@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { getChapterPath } from '@/data/catalog';
   import { APERTURE_HOLES, type ApertureMetrics } from '@/physics/aperture-optics';
   import type { CondenserOpticsResult } from '@/physics/condenser-optics';
   import { SELECTOR_DISK_HOLES, type SelectorOpticsResult } from '@/physics/deflector-selector';
@@ -53,6 +54,8 @@
     ? import.meta.env.BASE_URL || '/'
     : `${import.meta.env.BASE_URL}/`;
   const stillUrl = $derived(`${baseUrl}${still.replace(/^\/+/, '')}`);
+  const ch08SphericalHref = $derived(`${getChapterPath('08-lens-mathematics', baseUrl)}#ch08-spherical-derivation`);
+  const ch08ProofHref = $derived(`${getChapterPath('08-lens-mathematics', baseUrl)}#ch08-proof-oblique-incidence`);
 
   const INFO_TEXT: Record<StationKind, string> = {
     lens: '<b>轴对称教学物镜</b>　外径 28 mm，厚 14 mm，孔径 4 mm，极靴间隙 2.4 mm，线圈 288 匝。结构尺寸为教学设定。剖切与拆解只改变观察方式。<br>磁场按完整装配、恒定相对磁导率 1200 求解，网格 0.05 mm，外边界 36 mm。截面线取等磁通曲线，间距不表示场强。<br>电子从 z = −17 mm 平行入射，沿束流方向为正。用带相对论动量的洛伦兹方程积分。近轴焦点取入射半径 0.12 mm 的最近轴位置，超出计算域不外推。外圈射线半径 1.40 mm，单电子半径 1.08 mm（对比内电子 0.54 mm）。径向向外为正，沿束向俯视顺时针为正切向。忽略磁滞、饱和、空间电荷和能散。',
@@ -869,6 +872,7 @@
   data-kind={kind}
   data-seed={seed}
   data-atlas-added="station"
+  data-pagefind-ignore="all"
   aria-label={label}
   bind:this={slotEl}
 >
@@ -1499,5 +1503,28 @@
 
       <div class="explain" hidden={!showInfo}>{@html INFO_TEXT[kind]}</div>
     </div>
+    {#if id === 'lens3'}
+      <small>
+        聚焦与束斑截面观察：外圈电子比近轴更早交汇。
+        <a
+          class="derivation-link"
+          href={ch08SphericalHref}
+          data-cross-chapter-link
+          data-origin-anchor="lens3"
+          data-origin-snippet="聚焦与球差"
+        >
+          第八篇 3.3 球差与四倍缩斑精算 →
+        </a>
+        <a
+          class="derivation-link"
+          href={ch08ProofHref}
+          data-cross-chapter-link
+          data-origin-anchor="lens3"
+          data-origin-snippet="斜入射与柱坐标严格证明"
+        >
+          2.1 折叠严格证明 →
+        </a>
+      </small>
+    {/if}
   {/if}
 </section>

@@ -1,0 +1,124 @@
+---
+import { getCollection, render } from 'astro:content';
+import Ch03LabHost from '@/components/Ch03LabHost.svelte';
+import ChapterReaderShell from '@/components/ChapterReaderShell.svelte';
+import SiteHeader from '@/components/SiteHeader.astro';
+import {
+  CH03_QUICK_JUMPS,
+  CHAPTER_CATALOG,
+  CHAPTER_HEADINGS,
+  getAdjacentChapters,
+  getChapterPath,
+  getChapterSidebarGroups,
+  getChapterTocEntries,
+} from '@/data/catalog';
+import AtlasLayout from '@/layouts/AtlasLayout.astro';
+import '@/styles/reader.css';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('chapters');
+  return entries.map((entry) => ({
+    params: { slug: entry.data.slug },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const meta = CHAPTER_CATALOG.find((c) => c.slug === entry.data.slug);
+if (!meta) {
+  throw new Error(`未在 CHAPTER_CATALOG 中找到章节元数据：${entry.data.slug}`);
+}
+
+const baseUrl = import.meta.env.BASE_URL || '/';
+const homeHref = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+const { Content } = await render(entry);
+
+const headings = CHAPTER_HEADINGS[meta.slug] || [];
+const topAnchorId = headings[0]?.id || `ch0${meta.number}-top`;
+const sidebarGroups = getChapterSidebarGroups(meta.slug);
+const tocEntries = getChapterTocEntries(meta.slug);
+const quickAnchors =
+  meta.number === 3
+    ? CH03_QUICK_JUMPS
+    : headings.filter((h) => h.level === 2).map((h) => ({ id: h.id, label: h.shortLabel }));
+
+const { prev, next } = getAdjacentChapters(meta.number);
+---
+<AtlasLayout
+  title={`${meta.shortTitle} — SEM Atlas`}
+  description={meta.summary}
+  pageKind="chapter"
+>
+  <SiteHeader pageKind="chapter" chapterNumber={meta.number} />
+
+  <main class="reader">
+    <aside aria-label="本篇目录" data-pagefind-ignore="all">
+      <a href={`#${topAnchorId}`}>第{meta.zhNum}篇</a>
+      {sidebarGroups.map((group) => (
+        <>
+          <a href={`#${group.id}`}>{group.label}</a>
+          {group.children.length > 0 && (
+            <div>
+              <section>
+                {group.children.map((child) => (
+                  <a href={`#${child.id}`}>{child.label}</a>
+                ))}
+              </section>
+            </div>
+          )}
+        </>
+      ))}
+    </aside>
+
+    <article
+      data-pagefind-body
+      data-pagefind-meta={`chapter:${meta.number}`}
+      data-chapter-slug={meta.slug}
+    >
+      <Content />
+
+      <nav class="chapter-pager" aria-label="章节切换" data-atlas-added="pager" data-pagefind-ignore="all">
+        <div class="pager-slot prev">
+          {prev ? (
+            <a href={getChapterPath(prev.slug, baseUrl)}>
+              <small>上一篇 · 第{prev.zhNum}篇</small>
+              <strong>← {prev.shortTitle}</strong>
+            </a>
+          ) : (
+            <a href={homeHref}>
+              <small>回到首页</small>
+              <strong>← 全书目录与 SEM 整机</strong>
+            </a>
+          )}
+        </div>
+
+        <div class="pager-slot next">
+          {next ? (
+            <a href={getChapterPath(next.slug, baseUrl)}>
+              <small>{next.group === 'appendix' ? '数学专题 · 第八篇' : `下一篇 · 第${next.zhNum}篇`}</small>
+              <strong>{next.shortTitle} →</strong>
+            </a>
+          ) : (
+            <a href={homeHref}>
+              <small>全书导览</small>
+              <strong>返回首页整机目录 →</strong>
+            </a>
+          )}
+        </div>
+      </nav>
+    </article>
+  </main>
+
+  <ChapterReaderShell
+    client:load
+    baseUrl={baseUrl}
+    slug={meta.slug}
+    chapterNumber={meta.number}
+    chapterZhNum={meta.zhNum}
+    shortTitle={meta.shortTitle}
+    tocEntries={tocEntries}
+    quickAnchors={quickAnchors}
+  />
+
+  {meta.number === 3 && <Ch03LabHost client:load />}
+</AtlasLayout>
