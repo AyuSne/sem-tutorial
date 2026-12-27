@@ -1,0 +1,14 @@
+# 本机产生的文件
+.DS_Store
+._*
+/_scratch/
+/node_modules/
+/.astro/
+/dist/
+.env
+.env.*
+!.env.example
+
+# 独立音频，未用于专著
+/evening_breeze.wav
+
