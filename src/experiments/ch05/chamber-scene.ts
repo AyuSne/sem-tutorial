@@ -3,6 +3,7 @@ import { getStageHub } from '../../visualization/renderer/stage-hub';
 import { createAlloyLibrary, type AlloyName } from '../../visualization/renderer/alloy-materials';
 import { annulus, mount, radians, quadrants, segments, defaultWD } from '../../physics/chamber';
 import { accessories, sampleStage } from '../../instrument/chamber-assembly';
+import { channelPose, handover, type Pose } from './channel-motion';
 import { replay } from './replay';
 import { annotations, frame } from './chamber-camera';
 import { atTime, type Path, type Flight } from '../../physics/collection';
@@ -82,6 +83,29 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
   const photon = new T.MeshBasicMaterial({ color: 0x694bb0 });
   const pulse = new T.MeshBasicMaterial({ color: 0xff8c14 });
   let primary: T.Mesh;
+  const previous = new T.Scene();
+  const overlay = document.createElement('canvas');
+  overlay.className = 'channel-blend';
+  overlay.setAttribute('aria-hidden', 'true');
+  const context = overlay.getContext('2d');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let pose: Pose | undefined;
+  let origin: Pose | undefined;
+  let former: View | undefined;
+  let start = 0;
+  let fraction = 1;
+  let animation = 0;
+  function release() {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    fraction = 1;
+    origin = former = undefined;
+    previous.traverse(node => (node as T.Mesh).geometry?.dispose());
+    previous.clear();
+    overlay.remove();
+    host.style.removeProperty('--note-opacity');
+    host.removeAttribute('data-switching');
+  }
   function clear() {
     markers.length = burst.length = 0;
     scene.traverse((node) => (node as T.Mesh).geometry?.dispose());
@@ -171,6 +195,22 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
   let current: ReturnType<typeof trajectories> | undefined;
   let view: View | undefined;
   function draw(v: View, tracks: ReturnType<typeof trajectories>) {
+    if (view && pose && v.mode !== view.mode && !reduced.matches && !document.hidden) {
+      if (fraction >= .5) {
+        release();
+        former = view;
+        previous.add(...scene.children.slice());
+      } else {
+        cancelAnimationFrame(animation);
+      }
+      origin = pose;
+      fraction = 0;
+      start = performance.now();
+      host.setAttribute('data-switching', '');
+      animation = requestAnimationFrame(step);
+    } else if (origin && view && (view.yaw !== v.yaw || view.pitch !== v.pitch || view.zoom !== v.zoom)) {
+      release();
+    }
     view = v;
     if (tracks !== current) {
       build(v, tracks);
@@ -184,16 +224,30 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       if (part.name === 'eds') part.visible = overview || v.mode === 3;
       if (part.name === 'front') part.visible = overview;
     });
+    project(v);
+  }
+  function step(now: number) {
+    if (!view || !origin) return;
+    fraction = reduced.matches || document.hidden ? 1 : Math.min(1, Math.max(0, (now - start) / 720));
+    if (fraction === 1) release();
+    else animation = requestAnimationFrame(step);
+    project(view);
+  }
+  function project(v: View) {
     const [w, h] = hub.ensureSize();
     if (!w || !h) return;
     const aspect = w / h;
-    const { center, middle, half } = frame(v, w, h);
+    const destination = { ...frame(v, w, h), yaw: v.yaw, pitch: v.pitch };
+    pose = origin ? channelPose(origin, destination, fraction) : destination;
+    const { center, middle, half } = pose;
+    const { labels: alpha } = handover(fraction);
+    if (origin) host.style.setProperty('--note-opacity', String(alpha));
     camera.left = -half * aspect;
     camera.right = half * aspect;
     camera.top = half;
     camera.bottom = -half;
-    const a = (v.yaw * Math.PI) / 180,
-      b = (v.pitch * Math.PI) / 180,
+    const a = pose.yaw * radians,
+      b = pose.pitch * radians,
       y = middle;
     camera.position.set(
       50 * Math.sin(a) * Math.cos(b),
@@ -204,25 +258,27 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
     camera.lookAt(center, y, 0);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    notes.draw(v, camera, w, h);
+    const caption = former && fraction < .5 ? former : v;
+    if (alpha > 0) notes.draw(caption, camera, w, h);
     labels.forEach((label, index) => {
       const sector = quadrants[index];
-      const projected = new T.Vector3(sector.horizontal * 2.5, v.wd - annulus.offset, sector.depth * 2.5).project(camera);
-      label.hidden = v.mode !== 2 || !v.inserted || v.pitch > -15 || Math.abs(v.yaw) > 35 || Math.abs(projected.x) > .91 || Math.abs(projected.y) > .78 || (w < 510 && v.zoom < 1);
-      label.textContent = segments[index] + (v.mask & (1 << index) ? ' ×' : '');
+      const projected = new T.Vector3(sector.horizontal * 2.5, caption.wd - annulus.offset, sector.depth * 2.5).project(camera);
+      label.hidden = caption.mode !== 2 || !caption.inserted || caption.pitch > -15 || Math.abs(caption.yaw) > 35 || Math.abs(projected.x) > .91 || Math.abs(projected.y) > .78 || (w < 510 && caption.zoom < 1);
+      label.textContent = segments[index] + (caption.mask & (1 << index) ? ' ×' : '');
       label.style.left = 50 + 50 * projected.x + '%';
       label.style.top = 50 - 50 * projected.y + '%';
     });
     renderer!.setClearColor(0xf7f6ef, 1);
-    animate(phase);
+    animate(phase, true);
   }
   let phase = 1, selected = -1;
   function select(index: number) {
     selected = index;
     animate(phase);
   }
-  function animate(progress: number) {
+  function animate(progress: number, cameraFrame = false) {
     phase = progress;
+    if (origin && !cameraFrame) return;
     if (!view || !primary || canvas.parentElement !== host) return;
     const chosen = current?.flights[selected];
     const { incident, travel, read, light: propagation, gain: multiplication } = replay(progress, chosen);
@@ -274,6 +330,24 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
     } else {
       for (const dot of burst) dot.visible = false;
     }
+    const { mix } = handover(fraction);
+    if (former && mix < 1) {
+      const cut = section.value;
+      section.value = former.zoom >= 1 && Math.abs(former.yaw) <= 38 && former.pitch < -4;
+      renderer!.render(previous, camera);
+      section.value = cut;
+      if (mix === 0) {
+        overlay.remove();
+        return;
+      }
+      if (context) {
+        if (overlay.width !== canvas.width) overlay.width = canvas.width;
+        if (overlay.height !== canvas.height) overlay.height = canvas.height;
+        context.drawImage(canvas, 0, 0);
+        overlay.style.opacity = String(1 - mix);
+        if (!overlay.parentElement) host.append(overlay);
+      }
+    } else overlay.remove();
     renderer!.render(scene, camera);
   }
   const resize = new ResizeObserver(() => {
@@ -283,6 +357,7 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
   return {
     draw, animate, select,
     destroy() {
+      release();
       resize.disconnect();
       canvas.removeEventListener('webglcontextlost', onFailure);
       canvas.remove();

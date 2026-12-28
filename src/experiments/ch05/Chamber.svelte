@@ -53,6 +53,24 @@
     v.yaw = ((v.yaw + x + 540) % 360) - 180;
     v.pitch = Math.max(-65, Math.min(80, v.pitch + y));
   }
+  let reveal: Animation | undefined;
+  function updateControls(node: HTMLDivElement, mode: number) {
+    let height = node.offsetHeight;
+    return {
+      update(next: number) {
+        const before = height;
+        height = node.offsetHeight;
+        if (mode === next || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        mode = next;
+        reveal?.cancel();
+        reveal = node.animate([
+          {height: before + 'px', opacity: .1, transform: 'translateY(5px)'},
+          {height: height + 'px', opacity: 1, transform: 'translateY(0)'},
+        ], {duration: 440, easing: 'cubic-bezier(.22,.65,.25,1)'});
+      },
+      destroy() { reveal?.cancel(); },
+    };
+  }
   function switchTo(mode: number) {
     v.mode = mode;
     v.zoom = 1;
@@ -170,6 +188,7 @@
   <button aria-pressed={v.zoom < 1} on:click={() => v.zoom = v.zoom < 1 ? 1 : 0.8}>全景</button>
   <button aria-pressed={v.zoom > 1} on:click={() => v.zoom = v.zoom > 1 ? 1 : 1.85}>{['看读出','看孔口','看分瓣','看窗口'][v.mode]}</button>
 </div>
+<div class="signal-controls" use:updateControls={v.mode}>
 {#if gap <= 0}
   <output class="collision">台缘可能干涉 · 暂停收集，请减小倾角、退出探头或增加 WD</output>
 {:else if v.mode === 0}
@@ -218,6 +237,7 @@
   <output>{v.eds ? '窗口中心 · 相对台面出射角 ' + (edsAngle + v.tilt > 90 ? 180 - edsAngle - v.tilt : edsAngle + v.tilt).toFixed(1) + '° · ' + tracks.flights[0]?.result : 'EDS 已退出'}</output>
   <small>紫线表示 X 射线中心视线。改变 WD 观察瞄准偏移，输运实验仍固定 35°。</small>
 {/if}
+</div>
 <div class="row">
   <label>WD <input type="range" min="5" max="12" step=".1" bind:value={v.wd} />{v.wd} mm</label>
   <label>倾转 <input type="range" min="0" max="70" step="5" bind:value={v.tilt}/>{v.tilt}°</label>
@@ -267,6 +287,18 @@
   .playback input {flex:1;min-width:68px}
   .continue {display:block;margin-top:10px;color:var(--accent)}
   .modes button:last-child {margin-left:auto}
+  .signal-controls {display:flow-root;overflow:clip}
+  .row.modes button:not(:last-child) {position:relative;text-decoration:none;transition:color .22s}
+  .row.modes button:not(:last-child)::after {
+    content:'';position:absolute;bottom:0;left:0;width:100%;height:2px;
+    background:var(--accent);transform:scaleX(0);transition:transform .28s ease;
+  }
+  .row.modes button[aria-pressed=true]::after {transform:scaleX(1)}
+  @media(prefers-reduced-motion:reduce) {
+    .row.modes button:not(:last-child),.row.modes button:not(:last-child)::after {transition:none}
+  }
+  .chamber :global(.chamber-notes),.chamber :global(.l5-tag) {opacity:var(--note-opacity,1)}
+  .chamber :global(canvas.channel-blend) {position:absolute;inset:0;pointer-events:none}
   .chamber :global(.l5-tag[hidden]) {display:none}
   .collision {color:var(--accent);font-weight:600}
   .chamber {

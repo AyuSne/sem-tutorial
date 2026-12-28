@@ -1,6 +1,6 @@
 # 第五篇 · 从电子到像素
 
-**看图方法**　[分通道取景](../src/experiments/ch05/chamber-camera.ts)中，局部剖面隐藏前支承与非当前侧探头，仰视时切开台面。按「全景」复核装配。ET 选中轨迹可点关键步骤暂停，画面内追踪环随飞行移动。穿网后仅命中闪烁面才显示导光、光电倍增和输出。光导和倍增极中的点仅说明转换顺序，不代表电子数。见[视觉对照](CHAMBER_CHECKS.md#剖面与读出视觉复验)。
+**看图方法**　[四通道切换](CHAMBER_CHECKS.md#四通道切换)在同一相机下叠化，切换过程中可重新选择目标。[分通道取景](../src/experiments/ch05/chamber-camera.ts)中，局部剖面隐藏前支承与非当前侧探头，仰视时切开台面。按「全景」复核装配。ET 选中轨迹可点关键步骤暂停，画面内追踪环随飞行移动。穿网后仅命中闪烁面才显示导光、光电倍增和输出。光导和倍增极中的点仅说明转换顺序，不代表电子数。见[视觉对照](CHAMBER_CHECKS.md#剖面与读出视觉复验)。
 
 [作者原稿](../05-电子与样品相互作用及探测系统.md) · [MDX](../src/content/chapters/05-beam-sample-interaction-and-detectors.mdx) · [实验源码](../src/experiments/ch05/) · [统计原始记录](../simulation/transport/reference.json) · [验收记录](CHAPTER_05_CHECKS.md)
 
