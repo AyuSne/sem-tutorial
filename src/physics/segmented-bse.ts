@@ -21,7 +21,7 @@ function tangentMoment(angle: number) {
   return angle / 2 - Math.sin(2 * angle) / 4;
 }
 
-function terrainSlope(surface: Surface, dx: number, dy: number, step: number, minimum: number, maximum: number) {
+export function terrainSlope(surface: Surface, dx: number, dy: number, step: number, minimum: number, maximum: number) {
   let slope = minimum;
   for (let distance = step; distance * slope + surface.h < 1; distance += step) {
     const rise = relief(surface.x + distance * dx, surface.y + distance * dy) - surface.h;

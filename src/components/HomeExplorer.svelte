@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
+  import Chamber from '../experiments/ch05/Chamber.svelte';
+  import '../experiments/ch05/labs.css';
   import { CHAPTER_CATALOG, getChapterPath } from '@/data/catalog';
   import {
     COLUMN_REGION_CAMERA,
@@ -26,6 +28,20 @@
   // 默认高亮第三篇（保留 A 版视觉焦点，全部 8 篇目录与 5 组引线均直达真实路由）
   let highlightedChapter = $state<number>(3);
   let settledChapter = $state<number>(3);
+  let inChamber = $state(false);
+  let openButton: HTMLButtonElement;
+  let returnButton: HTMLButtonElement;
+  async function showChamber(show: boolean) {
+    if (dwellTimer) clearTimeout(dwellTimer);
+    inChamber = show;
+    const url = new URL(location.href);
+    if (show) url.searchParams.set('chamber', '1');
+    else url.searchParams.delete('chamber');
+    history.replaceState(history.state, '', url);
+    await tick();
+    (show ? returnButton : openButton)?.focus({ preventScroll: true });
+    if (!show) requestRender();
+  }
   let detail = $state(false);
   let configuration = $state<ColumnConfiguration>('mechanical');
   const options = [
@@ -79,7 +95,7 @@
     const apply = () => {
       settledChapter = num;
       const meta = CHAPTER_CATALOG.find((c) => c.number === num);
-      if (meta && !userDragged && !detail) {
+      if (meta && !userDragged && !detail && !inChamber) {
         const target = COLUMN_REGION_CAMERA[meta.columnRegionId as ColumnRegionId];
         Object.assign(camTarget, target);
       }
@@ -111,7 +127,7 @@
 
   function loop(now: number) {
     rafId = 0;
-    if (!ctrl || document.hidden || !visible) return;
+    if (!ctrl || inChamber || document.hidden || !visible) return;
     const dt = Math.min(60, Math.max(0, now - lastFrame));
     lastFrame = now;
 
@@ -205,6 +221,7 @@
         const initial = new URLSearchParams(location.search).get('column');
         const option = options.find(item => String(item.id) === initial);
         if (option) setView(true, option.id);
+        else inChamber = new URLSearchParams(location.search).get('chamber') === '1';
         lastFrame = performance.now();
         requestRender();
       }
@@ -237,6 +254,7 @@
   });
 </script>
 
+<svelte:window onkeydown={event => { if (event.key === 'Escape' && inChamber) showChamber(false); }} />
 <main class="folio">
   <section class="folio-toc" aria-label="全书目录">
     <h1>扫描电子显微镜</h1>
@@ -264,6 +282,7 @@
   <section class="column-panel" aria-label="扫描电子显微镜整机结构参照">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
+      hidden={inChamber}
       class="column-stage"
       bind:this={stageEl}
       onpointerdown={handlePointerDown}
@@ -363,11 +382,17 @@
       {/if}
     </div>
 
+    {#if inChamber}
+      <div class="lab5 chamber-detail">
+        <button type="button" bind:this={returnButton} onclick={() => showChamber(false)}>← 整机</button>
+        <Chamber href={resolvePinHref({ chapterNumber: 5, targetAnchor: 'ch05-chamber-lab' })} />
+      </div>
+    {:else}
     {#if webglReady}
       <div class="optics-switch" role="group" aria-label="镜筒构型">
         <button type="button" onclick={() => setView(!detail)}>{detail ? '← 整机' : '放大镜筒'}</button>
         {#if !detail}
-          <a href={resolvePinHref({ chapterNumber: 5, targetAnchor: 'ch05-chamber-lab' })}>放大样品室 ↗</a>
+          <button type="button" bind:this={openButton} onclick={() => showChamber(true)}>放大样品室</button>
         {:else}
           {#each options as option}
             <button type="button" aria-pressed={configuration === option.id}
@@ -393,5 +418,11 @@
     <div class="column-meta-note">
       钨灯丝教学构型 · 束路与尺寸示意 · 拖动观察，双击复位
     </div>
+    {/if}
   </section>
 </main>
+
+<style>
+  .chamber-detail {width:100%;min-width:0;margin:0;border:0;font-size:14px}
+  .chamber-detail button {color:var(--accent)}
+</style>

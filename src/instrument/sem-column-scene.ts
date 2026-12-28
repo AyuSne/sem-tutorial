@@ -1,7 +1,8 @@
 // 首页可交互 SEM 整机教学参考构型半剖三维场景（复用第三篇同源车削/拉丝 Shader 材质库）。
 // 自上而下：高压电子枪 → C1/C2 双聚光镜 → 光阑/偏转扫描段 → 锥形极靴物镜 → 真空样品室（ET/BSE 探测器、五轴样品台、侧向抽气法兰）。
-import { accessories } from './chamber-assembly';
-import { defaultWD, mount } from '../physics/chamber';
+import { traceET, atTime } from '../physics/collection';
+import { accessories, sampleStage } from './chamber-assembly';
+import { defaultWD } from '../physics/chamber';
 import { cartridge } from './gun-assembly';
 import * as THREE from 'three';
 import { type AlloyName, createAlloyLibrary } from '@/visualization/renderer/alloy-materials';
@@ -312,14 +313,11 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   // 底部 X/Y 直线滑轨座
   hStage.mesh(stageGroup, new THREE.BoxGeometry(4.4, 0.58, 3.8), 'iron').position.set(0, -9.85, -0.35);
   hStage.mesh(stageGroup, new THREE.BoxGeometry(3.4, 0.52, 3.2), 'steel').position.set(0, -9.2, -0.3);
-  // Z 升降柱与倾转摇篮
-  hStage.mesh(stageGroup, new THREE.CylinderGeometry(1.15, 1.38, 1.25, 36), 'iron').position.set(0, -8.35, -0.2);
-  hStage.mesh(stageGroup, new THREE.BoxGeometry(2.7, 0.42, 2.3), 'steel').position.set(0, -7.55, -0.1);
-  // 旋转样品盘与铝样品托（Stub）
-  hStage.mesh(stageGroup, new THREE.CylinderGeometry(1.62, 1.72, 0.36, 48), 'lip').position.set(0, -7.12, 0);
-  hStage.mesh(stageGroup, new THREE.CylinderGeometry(1.12, 1.12, 0.42, 40), 'steel').position.set(0, -6.72, 0);
-  // 硅片/微区样品表面
-  hStage.mesh(stageGroup, new THREE.CylinderGeometry(0.92, 0.92, 0.08, 40), 'water').position.set(0, -6.47, 0);
+  hStage.mesh(stageGroup, new THREE.CylinderGeometry(1, 1.28, 0.7, 40), 'iron').position.set(0, -8.59, 0);
+  const table = sampleStage(regionMats.stage, 0, 0);
+  table.scale.setScalar(chamberScale);
+  table.position.y = -6.43;
+  stageGroup.add(table);
 
   // -------------------------------------------------------------------------
   // 7. 电子束路、焦区会聚锥、二次电子收集弧线与流动粒子
@@ -358,12 +356,10 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   }
 
   // 样品受激到 ET 探测器的二次电子收集曲线（第一篇、第五篇高亮显现）
-  const seCurve = new THREE.QuadraticBezierCurve3(
-    hCond.vec(0, -6.4, 0),
-    hCond.vec(-1.7, -5.0, 0.1),
-    hCond.vec(-mount.grid * chamberScale, -6.43 + mount.gridHeight * chamberScale, 0)
-  );
-  const seArc = hCond.line(beamOverlay, seCurve.getPoints(32), 0x05847a, 0.85, true);
+  const flight = traceET(250, 1, defaultWD);
+  const toScene = ([x,y,z]: number[]) => hCond.vec(x * chamberScale, -6.43 + y * chamberScale, z * chamberScale);
+  const seArc = hCond.line(beamOverlay, flight.path.map(toScene), 0x05847a, 0.85, true);
+  const signal = hCond.mesh(beamOverlay, new THREE.SphereGeometry(0.096, 14, 10), hCond.basic(0x008576, 1));
 
   // 物镜下方焦区/扫描微区高亮环（第四篇、第六篇、第八篇显现）
   const focusHalo = hCond.mesh(
@@ -466,6 +462,8 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
     }
     particles.instanceMatrix.needsUpdate = true;
 
+    signal.visible = seArc.visible;
+    signal.position.copy(toScene(atTime(flight, (state.t * 4) % 1)));
     renderer.render(scene, cam);
 
     const project = (pt: [number, number, number]): [number, number] => {

@@ -2,11 +2,10 @@ import * as T from 'three';
 import { getStageHub } from '../../visualization/renderer/stage-hub';
 import { createAlloyLibrary, type AlloyName } from '../../visualization/renderer/alloy-materials';
 import { annulus, mount, radians, quadrants, segments, defaultWD } from '../../physics/chamber';
-import { openDirection } from '../../physics/segmented-bse';
-import { accessories } from '../../instrument/chamber-assembly';
-import { sidePath, lensPath, collectorHeight, gridX, type Path } from '../../physics/collection';
-import { point, width } from '../../data/teaching-samples/atlas01';
-export type View = { wd: number; mode: number; bias: number; yaw: number; pitch: number; tilt: number; turn: number; mask: number; inserted: boolean; eds: boolean; probe: number };
+import { accessories, sampleStage } from '../../instrument/chamber-assembly';
+import { atTime, collectorHeight, gridX, type Path, type Flight } from '../../physics/collection';
+import { type Conditions, type trajectories } from '../../physics/chamber-flight';
+export type View = Conditions & { yaw: number; pitch: number; zoom: number };
 export function chamber(host: HTMLElement, onFailure: () => void) {
   const hub = getStageHub(),
     renderer = hub.renderer;
@@ -58,14 +57,19 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
   }
   function path(points: Path, r: number, mat: T.Material) {
     if (points.length < 2) return;
-    const curve = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
+    const curve = new T.CatmullRomCurve3(points.map((position) => new T.Vector3(...position)), false, 'catmullrom');
     mesh(new T.TubeGeometry(curve, Math.max(4, points.length), r, 7, false), mat);
   }
+  const markers: { marker: T.Mesh; flight: Flight }[] = [];
+  const photon = new T.MeshBasicMaterial({ color: 0x694bb0 });
+  const pulse = new T.MeshBasicMaterial({ color: 0xff8c14 });
+  let primary: T.Mesh;
   function clear() {
+    markers.length = 0;
     scene.traverse((node) => (node as T.Mesh).geometry?.dispose());
     scene.clear();
   }
-  function build({ wd, mode, bias, tilt, turn, mask, inserted, eds, probe }: View) {
+  function build({ wd, mode, tilt, turn, mask, inserted, eds }: View, tracks: ReturnType<typeof trajectories>) {
     clear();
     const cut = Math.PI / 2;
     scene.add(accessories(alloy, wd, inserted, mask, mode === 1, eds));
@@ -103,43 +107,7 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       [17.2 * Math.cos(mount.edsAngle * radians), wd - defaultWD + 17.2 * Math.sin(mount.edsAngle * radians)]]) {
       mesh(new T.BoxGeometry(0.8, wd + 1 - level, 0.6), 'iron', horizontal, (level + wd + 1) / 2, -8.25);
     }
-    const table = new T.Group();
-    const disk = new T.Group();
-    scene.add(table);
-    table.add(disk);
-    table.rotation.z = -tilt * radians;
-    disk.rotation.y = -turn * Math.PI / 2;
-    ring(1.05, 1.8, -5.2, 1.45, 'iron');
-    mesh(new T.BoxGeometry(0.8, 0.46, 7.2), 'shield', 0, -4, 0);
-    mesh(new T.BoxGeometry(5.8, 0.34, 4.8), 'steel', 0, -5.35);
-    mesh(new T.BoxGeometry(6.8, 0.45, 5.5), 'shield', 0, -5.75);
-    for (const sign of [-1,1]) {
-      mesh(new T.BoxGeometry(0.68, 4.2, 0.42), 'iron', 0, -2.1, sign * 4.72);
-      mesh(new T.CylinderGeometry(0.48, 0.48, 1.35, 24), 'lip', 0, 0, sign * 4.45).rotation.x = Math.PI / 2;
-      mesh(new T.BoxGeometry(0.6, 0.42, 3.2), 'iron', 0, -4, sign * 3.15);
-    }
-    const start = scene.children.length;
-    ring(1, 3.9, -1.2, 0.65, 'steel');
-    mesh(new T.CylinderGeometry(4.25, 4.25, 0.5, 96), 'edge', 0, -0.3);
-    mesh(new T.BoxGeometry(5, 0.05, 3.75), 'shoe', 0, -0.025);
-    // 样品微区独立放大，保留上排四个嵌片与下排剖面。
-    for (let i = 0; i < 4; i++)
-      mesh(
-        new T.CylinderGeometry(0.45, 0.45, 0.02, 48),
-        (['shadow', 'iron', 'wire', 'gold'] as const)[i],
-        (i - 1.5) * 1.25,
-        0.01,
-        -0.82,
-      );
-    const relief = new T.PlaneGeometry(5, 1.5, 100, 30);
-    const attr = relief.getAttribute('position');
-    for (let j = 0; j < attr.count; j++) {
-      const x = Math.min(319, Math.round((attr.getX(j) + 2.5) * 64));
-      attr.setZ(j, 0.015 + point((Math.round((0.75 - attr.getY(j)) * 64) + 112) * width + x).h * 0.14);
-    }
-    relief.computeVertexNormals();
-    mesh(relief, 'copper', 0, 0.09, 1.05).rotation.x = -Math.PI / 2;
-    for (const part of scene.children.slice(start)) disk.add(part);
+    scene.add(sampleStage(alloy, tilt, turn));
     path(
       [
         [0, wd + 8, 0],
@@ -149,47 +117,30 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       beam,
     );
     mesh(new T.ConeGeometry(0.18, 0.65, 16), beam, 0, 0.46).rotation.z = Math.PI;
-    if (tilt !== 0) return;
-    if (mode === 0) {
-      for (const a of [0.5, 0.75, 1, 1.25]) path(sidePath(bias, a, wd), 0.04, se);
-      path(sidePath(bias, 0.23, wd, 15000), 0.035, bse);
-    } else if (mode === 1) {
-      for (let i = 0; i < 3; i++) path(lensPath(wd, i * 2.094), 0.033, se);
-    } else if (inserted) {
-      const surface = point(probe);
-      const rotation = turn * Math.PI / 2;
-      const normal = new T.Vector3(
-        surface.nx * Math.cos(rotation) - surface.ny * Math.sin(rotation),
-        surface.nz, surface.nx * Math.sin(rotation) + surface.ny * Math.cos(rotation));
+    primary = mesh(new T.SphereGeometry(0.18, 14, 10), pulse);
+    if (mode === 2 && inserted && tracks.flights.length) {
+      const normal = new T.Vector3(...tracks.normal);
       const length = Math.min(3.2, (wd - annulus.offset) * 0.64);
-      path([[0, 0, 0], normal.clone().multiplyScalar(length).toArray()], 0.057, se);
+      path([[0, 0, 0], normal.clone().multiplyScalar(length).toArray()], 0.052, se);
       const tip = mesh(new T.ConeGeometry(0.16, 0.48, 16), se);
       tip.position.copy(normal).multiplyScalar(length);
       tip.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), normal);
-      for (let i = 0; i < 16; i++) {
-        const phi = ((i + 0.5) * Math.PI) / 8,
-          r = i % 2 ? 4.7 : 2.3;
-        const sector = quadrants.findIndex(({ horizontal, depth }) => horizontal === Math.sign(Math.cos(phi)) && depth === Math.sign(Math.sin(phi)));
-        if (mask & (1 << sector) || !openDirection(surface, wd, r, phi, turn)) continue;
-        path(
-          [
-            [0, 0, 0],
-            [r * Math.cos(phi), wd - annulus.offset, r * Math.sin(phi)],
-          ],
-          0.028,
-          bse,
-        );
-      }
+    }
+    for (const flight of tracks.flights) {
+      if (flight.path.length < 2) continue;
+      const material = mode === 3 ? photon : flight.energy === 4 ? se : bse;
+      path(flight.path, mode === 2 ? 0.021 : 0.036, material);
+      const marker = mesh(new T.SphereGeometry(mode === 2 ? 0.115 : 0.165, 14, 10), material);
+      markers.push({ marker, flight });
     }
   }
-  let key = '',
-    view: View | undefined;
-  function draw(v: View) {
+  let current: ReturnType<typeof trajectories> | undefined;
+  let view: View | undefined;
+  function draw(v: View, tracks: ReturnType<typeof trajectories>) {
     view = v;
-    const next = [v.wd, v.mode, v.bias, v.turn, v.tilt, v.mask, v.inserted, v.eds, v.probe].join('/');
-    if (key !== next) {
-      build(v);
-      key = next;
+    if (tracks !== current) {
+      build(v, tracks);
+      current = tracks;
     }
     const [w, h] = hub.ensureSize();
     if (!w || !h) return;
@@ -197,7 +148,7 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       half = Math.max(
         v.wd * 0.5 + 7.5 + Math.abs(Math.sin((v.pitch * Math.PI) / 180)) * 5,
         22 / aspect,
-      );
+      ) / v.zoom;
     camera.left = -half * aspect;
     camera.right = half * aspect;
     camera.top = half;
@@ -210,13 +161,16 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       y + 50 * Math.sin(b),
       50 * Math.cos(a) * Math.cos(b),
     );
-    camera.lookAt(0, y, 0);
+    const center = (1 - 1 / v.zoom) * (v.mode === 0 ? -13 : v.mode === 3 ? 7 : 0);
+    camera.position.x += center;
+    camera.lookAt(center, y, 0);
     camera.updateProjectionMatrix();
     // 默认观察方向在投影端点旁指明当前收集部件。
     const anchor = [
       new T.Vector3(-gridX, v.wd - defaultWD + mount.gridHeight + 2.1, 0),
       new T.Vector3(0, v.wd + collectorHeight + 0.4, 0),
       new T.Vector3(4.9, v.wd - annulus.offset, 0),
+      new T.Vector3(8, v.wd - 1.7, 0),
     ][v.mode];
     camera.updateMatrixWorld();
     const p = anchor.project(camera);
@@ -228,19 +182,39 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       label.style.left = 50 + 50 * projected.x + '%';
       label.style.top = 50 - 50 * projected.y + '%';
     });
-    tag.hidden = v.mode === 2 || Math.abs(v.yaw) > 45 || Math.abs(v.pitch) > 35;
-    tag.textContent = ['ET · 收集栅网', 'In-lens · 镜筒内环', 'BSE · 分瓣环'][v.mode];
+    tag.hidden = (v.mode === 3 && !v.eds) || Math.abs(p.y) > 0.8 || v.mode === 2 || Math.abs(v.yaw) > 45 || Math.abs(v.pitch) > 35;
+    tag.textContent = ['ET · 收集栅网', 'In-lens · 镜筒内环', 'BSE · 分瓣环', 'EDS · 入射窗'][v.mode];
     tag.style.left = Math.max(18, Math.min(82, 50 + 50 * p.x)) + '%';
     tag.style.top = 50 - 50 * p.y + '%';
     renderer!.setClearColor(0xf0f0ea, 1);
+    animate(phase);
+  }
+  let phase = 1, selected = -1;
+  function select(index: number) {
+    selected = index;
+    animate(phase);
+  }
+  function animate(progress: number) {
+    phase = progress;
+    if (!view || !primary || canvas.parentElement !== host) return;
+    primary.visible = progress < 0.18;
+    primary.position.y = (view.wd + 7) * (1 - progress / 0.18);
+    for (const { marker, flight } of markers) {
+      const highlight = selected >= 0 && current?.flights[selected] === flight;
+      marker.scale.setScalar(highlight ? 1.7 : 1);
+      marker.visible = progress >= 0.18;
+      marker.material = highlight && progress >= 0.72 && flight.result === '击中闪烁体'
+        ? pulse : view.mode === 3 ? photon : flight.energy === 4 ? se : bse;
+      marker.position.set(...atTime(flight, Math.min(1, Math.max(0, (progress - 0.18) / 0.54))));
+    }
     renderer!.render(scene, camera);
   }
   const resize = new ResizeObserver(() => {
-    if (view) draw(view);
+    if (view && current) draw(view, current);
   });
   resize.observe(host);
   return {
-    draw,
+    draw, animate, select,
     destroy() {
       resize.disconnect();
       canvas.removeEventListener('webglcontextlost', onFailure);
@@ -248,7 +222,7 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       labels.forEach(label => label.remove());
       tag.remove();
       clear();
-      [beam, se, bse, ...Object.values(alloy)].forEach((m) => m.dispose());
+      [beam, se, bse, photon, pulse, ...Object.values(alloy)].forEach((m) => m.dispose());
     },
   };
 }

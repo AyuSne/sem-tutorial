@@ -3,11 +3,30 @@
   import { solidAngle, activeAngle, defaultWD, clearance, segments, mount, radians } from '../../physics/chamber';
   import { point, width } from '../../data/teaching-samples/atlas01';
   import { jump } from './shared';
-  import { lensPath } from '../../physics/collection';
+  import SignalDetail from './SignalDetail.svelte';
+  import { trajectories } from '../../physics/chamber-flight';
   import { chamber } from './chamber-scene';
   import { restore, save, listen } from './shared';
-  export let lab: HTMLElement;
-  const initial = { wd: defaultWD, bias: 250, mode: 0, yaw: 12, pitch: 4, tilt: 0, turn: 0,
+  export let lab: HTMLElement | undefined = undefined;
+  export let href = '';
+  let selected = restore('chamberTrack', { index: 2 }).index;
+  $: save('chamberTrack', { index: selected });
+  let playing = false, phase = 1, slow = false, failed = false;
+  let available = false, frame = 0, last = 0;
+  function advance(now: number) {
+    frame = 0;
+    if (!playing || !available || document.hidden) return;
+    phase = (phase + Math.min(60, now - last) / (slow ? 11800 : 3400)) % 1;
+    last = now;
+    schedule();
+  }
+  function schedule() {
+    if (!frame && available && playing && !document.hidden) {
+      last = performance.now();
+      frame = requestAnimationFrame(advance);
+    }
+  }
+  const initial = { wd: defaultWD, zoom: 1, field: 21, extraction: 10, bias: 250, mode: 0, yaw: 12, pitch: 4, tilt: 0, turn: 0,
     mask: 0, inserted: true, eds: true, probe: 162 * width + 42 };
   let v = restore('chamber2', initial),
     host: HTMLDivElement,
@@ -18,14 +37,18 @@
   }
   function switchTo(mode: number) {
     v.mode = mode;
+    v.zoom = 1;
+    if (mode === 3) v.eds = true;
     v.pitch = mode === 2 ? -35 : 6;
     v.inserted = mode !== 1;
-    v.tilt = 0;
+
     v.yaw = mode === 2 ? 0 : 10;
   }
   onMount(() => {
     function fallback() {
-      lab.classList.remove('ready');
+      failed = true;
+      playing = false;
+      lab?.classList.remove('ready');
     }
     try {
       stage = chamber(host, fallback);
@@ -33,11 +56,26 @@
       fallback();
       return;
     }
-    lab.classList.add('ready');
-    const stop = listen(lab, (a) => {
+    lab?.classList.add('ready');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    function preference() {
+      playing = !motion.matches;
+      phase = playing ? 0 : 1;
+      schedule();
+    }
+    preference();
+    motion.addEventListener('change', preference);
+    const observer = new IntersectionObserver(([entry]) => {
+      available = entry.isIntersecting;
+      schedule();
+    });
+    observer.observe(host);
+    document.addEventListener('visibilitychange', schedule);
+    const stop = listen(lab ?? host, (a) => {
       if (a.startsWith('ring:')) {
         const [, wd, mask, turn, probe] = a.split(':').map(Number);
         switchTo(2);
+        v.tilt = 0;
         v = { ...v, wd, mask, turn, probe };
         return;
       }
@@ -58,87 +96,139 @@
       if (host.hasPointerCapture(e.pointerId)) turn(-e.movementX * 0.5, e.movementY * 0.4);
     };
     return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', schedule);
+      motion.removeEventListener('change', preference);
       stage?.destroy();
       stop();
       host.removeEventListener('keydown', key);
     };
   });
-  $: if (stage) stage.draw({ ...v });
+  let previousKey = '';
+  let tracks = trajectories(v);
+  $: {
+    const { yaw, pitch, zoom, ...parameters } = v;
+    const key = JSON.stringify(parameters);
+    if (key !== previousKey) {
+      previousKey = key;
+      tracks = trajectories(parameters);
+    }
+  }
+  $: if (stage) stage.draw({ ...v }, tracks);
+  $: if (stage) stage.animate(phase);
+  $: if (playing && stage) schedule();
   $: save('chamber2', v);
   $: gap = clearance(v.wd, v.tilt, v.inserted);
   $: edsAngle = Math.atan2(v.wd - defaultWD + mount.edsDistance * Math.sin(mount.edsAngle * radians),
     mount.edsDistance * Math.cos(mount.edsAngle * radians)) / radians;
-  $: end = lensPath(v.wd, 0).at(-1)!;
+  $: low = tracks.flights.filter(flight => flight.energy === 4);
+  $: hits = low.filter(flight => flight.result === '击中闪烁体').length;
+  $: fast = tracks.flights.find(flight => flight.energy === 15000);
+  $: first = low.find(flight => flight.path.length > 1);
+  $: end = first?.path.at(-1);
+  $: sum = tracks.values.reduce((total, value) => total + value, 0);
+  $: difference = tracks.values[0] + tracks.values[1] - tracks.values[2] - tracks.values[3];
+  $: if (stage) stage.select(v.mode === 0 ? selected : -1);
 </script>
 
-<div class="row">
-  {#each ['侧装 ET', '镜筒内 In-lens', '环状分瓣 BSE'] as name, i}
-    <button aria-pressed={v.mode === i} on:click={() => switchTo(i)}>{name}</button>{/each}
-  <button on:click={() => (v = { ...initial })}>恢复原例</button>
+{#if failed}
+  <p>当前无法显示三维场景。<a href={href}>查看第五篇剖面</a></p>
+{/if}
+<div class="row modes">
+  {#each ['侧装 ET', '镜筒内 In-lens', '环状分瓣 BSE', 'X 射线 EDS'] as name, index}
+    <button aria-pressed={v.mode === index} on:click={() => switchTo(index)}>{name}</button>
+  {/each}
+  <button on:click={() => {selected = 2; v = { ...initial }}}>恢复原例</button>
 </div>
 <div class="chamber" bind:this={host}></div>
-<div class="row">
-  {#if v.tilt}
-    <output>倾转只看装配 · 回到 0° 恢复信号</output>
-  {:else if v.mode === 0}
-    {#each [250, -50] as bias}<button aria-pressed={v.bias === bias} on:click={() => (v.bias = bias)}>
-        {bias > 0 ? '+250 V' : '−50 V'}
-      </button>{/each}
-  {:else if v.mode === 2}
-    <output>
-      {#if v.inserted}整环 Ω = {solidAngle(v.wd).toFixed(3)} sr · 扣缝与遮片 {activeAngle(v.wd,v.mask).toFixed(3)} sr{:else}探头已退出{/if}
-    </output>
-  {:else}<output>
-      逆行 SE 抵达环面半径 {Math.hypot(end[0], end[2]).toFixed(2)} mm · {Math.hypot(end[0], end[2]) <
-      0.11
-        ? '穿过中心孔'
-        : '击中环面'}
-    </output>{/if}
-  <label>WD <input type="range" min="5" max="12" step=".5" bind:value={v.wd} />{v.wd} mm</label>
-  <button
-    on:click={() => {
-      v.yaw = 0;
-      v.pitch = 0;
-    }}
-  >
-    正视
-  </button><button
-    on:click={() => {
-      v.yaw = 0;
-      v.pitch = -32;
-    }}
-  >
-    仰视
-  </button>
+<div class="row playback">
+  <button on:click={() => playing = !playing}>{playing ? '暂停' : '播放'}</button>
+  <button aria-pressed={slow} on:click={() => slow = !slow}>慢放</button>
+  <input aria-label="回放进度" type="range" min="0" max="1" step=".001" bind:value={phase} on:input={() => playing = false}/>
+  <span>{phase < 0.18 ? '入射' : phase < 0.72 ? '传播' : v.mode === 0 ? '读出' : '终点'}</span>
+  <button on:click={() => {v.yaw = 0; v.pitch = 0}}>正视</button>
+  <button on:click={() => {v.yaw = 0; v.pitch = -32}}>仰视</button>
+  <button on:click={() => v.zoom = v.zoom > 1.4 ? 1 : 1.85}>{v.zoom > 1.4 ? '全景' : '看近处'}</button>
 </div>
+{#if gap <= 0}
+  <output class="collision">台缘可能干涉 · 暂停收集，请减小倾角、退出探头或增加 WD</output>
+{:else if v.mode === 0}
+  <div class="row">
+    {#each [250, -50] as bias}
+      <button aria-pressed={v.bias === bias} on:click={() => v.bias = bias}>{bias > 0 ? '+250 V' : '−50 V'}</button>
+    {/each}
+    <output>SE 穿网 {low.filter(item => item.passed).length}/4 · 命中 {hits}/4</output>
+    <span>BSE {fast?.result}</span>
+  </div>
+  <div class="row track">
+    <span>追踪</span>
+    {#each tracks.flights as flight, index}
+      <button aria-pressed={selected === index} on:click={() => selected = index}>{index === 4 ? 'BSE' : 'SE ' + (index+1)}</button>
+    {/each}
+  </div>
+  <SignalDetail flight={tracks.flights[selected]} lens={false} {phase}/>
+  <small>青色 4 eV，棕色 15 keV。试 −50 V，再用 +250 V、WD 8.8 mm 追踪 SE 3。</small>
+{:else if v.mode === 1}
+  <div class="row">
+    <label>磁场 <input type="range" min="12" max="42" bind:value={v.field}/>{v.field} mT</label>
+    <label>抽取场 <input type="range" min="4" max="20" bind:value={v.extraction}/>{v.extraction} V/mm</label>
+    <output>{end ? '半径 ' + Math.hypot(end[0], end[2]).toFixed(3) + ' mm · ' + first?.result : '样品平面阻挡'}</output>
+  </div>
+  <SignalDetail flight={low[0]} lens={true} {phase}/>
+{:else if v.mode === 2}
+  {#if v.inserted}
+    <div class="sectors">
+      {#each segments as name, index}
+        <button aria-label={(v.mask & (1 << index) ? '打开 ' : '遮住 ') + name} aria-pressed={!!(v.mask & (1 << index))} on:click={() => v.mask ^= 1 << index}>
+          {v.mask & (1 << index) ? '打开' : '遮住'} {name}
+          <i style:width={Math.min(100, 100 * tracks.values[index] / 0.1) + '%'}></i>
+          {(tracks.values[index] * 100).toFixed(2)}%
+        </button>
+      {/each}
+    </div>
+    <div class="readout">
+      <span>每百个入射电子合计 {(sum * 100).toFixed(2)} · 左右归一差 {sum ? (difference / sum).toFixed(3) : '—'}</span>
+      <span>整环 {solidAngle(v.wd).toFixed(3)} sr · 扣缝与遮片 {activeAngle(v.wd,v.mask).toFixed(3)} sr</span>
+    </div>
+    {#if !v.tilt && lab}<button on:click={(event) => jump(event.currentTarget,'contrast',['ring',v.wd,v.mask,v.turn,v.probe].join(':'))}>
+      在{point(v.probe).id}比较四瓣 ↓</button>{/if}
+    <small>沿束俯视左 A、B，右 C、D。青箭头为选点法线，线条仅抽示方向。试转台 90°。</small>
+  {:else}<output>探头已退出</output>{/if}
+{:else}
+  <output>{v.eds ? '窗口中心 · 相对台面出射角 ' + (edsAngle + v.tilt > 90 ? 180 - edsAngle - v.tilt : edsAngle + v.tilt).toFixed(1) + '° · ' + tracks.flights[0]?.result : 'EDS 已退出'}</output>
+  <small>紫线表示 X 射线中心视线。改变 WD 观察瞄准偏移，输运实验仍固定 35°。</small>
+{/if}
 <div class="row">
+  <label>WD <input type="range" min="5" max="12" step=".1" bind:value={v.wd} />{v.wd} mm</label>
   <label>倾转 <input type="range" min="0" max="70" step="5" bind:value={v.tilt}/>{v.tilt}°</label>
   <button on:click={() => v.turn = (v.turn + 1) % 4}>转台 {v.turn * 90}° ↻</button>
   {#if v.mode !== 1}<button on:click={() => v.inserted = !v.inserted}>{v.inserted ? '退出' : '插入'} BSE</button>{/if}
   <button on:click={() => v.eds = !v.eds}>{v.eds ? '退出' : '插入'} EDS</button>
 </div>
-<div class="readout">
-  <span class:collision={gap <= 0}>{gap <= 0 ? '干涉预警 · 请退出探头或增加 WD' : '台缘至' + (v.inserted ? '探头' : '极靴护圈') + '轴向余量 ' + gap.toFixed(2) + ' mm'}</span>
-  {#if v.eds && !v.tilt}<span>EDS 出射角 {edsAngle.toFixed(1)}°</span>{/if}
-</div>
-{#if v.mode === 2 && v.inserted}
-  <div class="row">
-    {#each segments as name, index}
-      <button aria-pressed={!!(v.mask & (1 << index))} on:click={() => v.mask ^= 1 << index}>{v.mask & (1 << index) ? '打开' : '遮住'} {name}</button>
-    {/each}
-    {#if !v.tilt}<button on:click={(event) => jump(event.currentTarget,'contrast',['ring',v.wd,v.mask,v.turn,v.probe].join(':'))}>
-      在{point(v.probe).id}比较四瓣 ↓</button>{/if}
-  </div>
-{/if}
 <div class="hint">
-  拖动或方向键旋转 · 微区放大 · {v.mode === 0
-    ? '青色 4 eV，棕色 15 keV。仅追踪至栅前或绘图边界，未判穿网与闪烁体命中。'
-    : v.mode === 1
-      ? '镜筒内参考构型，已撤下 BSE。匀场螺旋仅代表一种初态。'
-      : '沿束俯视左 A、B，右 C、D。仰视前后翻转。青箭头为选点法线，细线只示无遮挡方向。选点移至轴心，台面为位置示意。'}
+  {#if gap > 0}台缘至{v.inserted ? '探头' : '极靴护圈'}轴向余量 {gap.toFixed(2)} mm · {/if}
+  拖动或方向键旋转 · 各轨迹按自身飞行时间归一回放，读出仅示顺序。
 </div>
+{#if href}<a class="continue" href={href}>带当前条件进入第五篇 →</a>{/if}
 
 <style>
+  .sectors {display:grid;gap:6px;margin:8px 0;text-align:center;font-size:13px}
+  .sectors button {display:grid;justify-items:start}
+  .track {font-size:13px}
+  .row :is(button,label) {white-space:nowrap}
+  .row button {padding:0;border:none}
+  .row label {font-variant-numeric:tabular-nums}
+  @container (max-width:480px) {
+    .row.modes, .row.playback, .row.track {gap:5px 12px;font-size:13px}
+    .row.playback input {width:60px}
+  }
+  .sectors {grid-template-columns:repeat(4,1fr)}
+  .sectors i {height:4px;display:block;background:var(--teal);margin:4px 0}
+  .playback input {flex:1;min-width:68px}
+  .continue {display:block;margin-top:10px;color:var(--accent)}
+  .modes button:last-child {margin-left:auto}
+  .chamber :global(.l5-tag[hidden]) {display:none}
   .collision {color:var(--accent);font-weight:600}
   .chamber {
     position: relative;

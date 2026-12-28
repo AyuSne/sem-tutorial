@@ -60,7 +60,7 @@
 <div class="row">
   <button aria-pressed={!state.ideal} on:click={() => state.ideal = false}>有限几何</button>
   <button aria-pressed={state.ideal} on:click={() => state.ideal = true}>理想分离</button>
-  <label>WD <input type="range" min="5" max="12" step="0.5" bind:value={state.wd}/>{state.wd.toFixed(1)} mm</label>
+  <label>WD <input type="range" min="5" max="12" step="0.1" bind:value={state.wd}/>{state.wd.toFixed(1)} mm</label>
   <button on:click={() => state.turn = (state.turn + 1) % 4}>样品旋转 90° · 当前 {90 * state.turn}°</button>
   <button on:click={() => { state = { ...initial }; example = 3; }}>恢复原例</button>
 </div>
