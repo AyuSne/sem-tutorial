@@ -6,6 +6,7 @@
   import { replay } from './replay';
   import SignalDetail from './SignalDetail.svelte';
   import { trajectories } from '../../physics/chamber-flight';
+  import { frame as chamberFrame } from './chamber-camera';
   import { chamber } from './chamber-scene';
   import { restore, save, listen } from './shared';
   export let lab: HTMLElement | undefined = undefined;
@@ -32,6 +33,14 @@
   let v = restore('chamber2', initial),
     host: HTMLDivElement,
     stage: ReturnType<typeof chamber> | undefined;
+  export function framing(panel: HTMLElement) {
+    if (!stage || failed || !host.clientHeight || !host.clientWidth) return;
+    return {
+      ...chamberFrame(v, host.clientWidth, host.clientHeight),
+      yaw: v.yaw, pitch: v.pitch, height: host.clientHeight,
+      top: host.getBoundingClientRect().top - panel.getBoundingClientRect().top,
+    };
+  }
   function seek(position: number) {
     phase = position;
     playing = false;

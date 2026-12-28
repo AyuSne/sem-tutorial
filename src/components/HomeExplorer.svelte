@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { ease, type ChamberTarget } from '../instrument/chamber-transition';
   import Chamber from '../experiments/ch05/Chamber.svelte';
   import '../experiments/ch05/labs.css';
   import { CHAPTER_CATALOG, getChapterPath } from '@/data/catalog';
@@ -31,7 +32,34 @@
   let inChamber = $state(false);
   let openButton: HTMLButtonElement;
   let returnButton: HTMLButtonElement;
+  let changing = $state(false);
+  let travel = $state(0);
+  let instrument: HTMLDivElement;
+  let local: HTMLDivElement;
+  let experiment: ReturnType<typeof Chamber>;
+  let target = $state<ChamberTarget | undefined>();
+  let columnHeight = $state(0);
+  let localHeight = $state(0);
+  let motionFrame = 0;
+  let revision = 0;
+  const blend = $derived(ease((travel - .68) / .28));
+  const labels = $derived(1 - ease(travel / .26));
+  const opening = $derived(ease((travel - .45) / .43));
+  const controls = $derived(ease((travel - .84) / .16));
+  const cut = $derived(target
+    ? 'inset(' + target.top * opening + 'px 0 ' +
+      Math.max(0, columnHeight - target.top - target.height) * opening + 'px)'
+    : 'none');
   async function showChamber(show: boolean) {
+    if (show === inChamber) return;
+    const token = ++revision;
+    cancelAnimationFrame(motionFrame);
+    if (!changing) {
+      travel = show ? 0 : 1;
+      if (show) columnHeight = instrument.offsetHeight;
+      else localHeight = local.offsetHeight;
+    }
+    changing = true;
     if (dwellTimer) clearTimeout(dwellTimer);
     inChamber = show;
     const url = new URL(location.href);
@@ -39,8 +67,36 @@
     else url.searchParams.delete('chamber');
     history.replaceState(history.state, '', url);
     await tick();
-    (show ? returnButton : openButton)?.focus({ preventScroll: true });
-    if (!show) requestRender();
+    if (token !== revision) return;
+    const finish = async () => {
+      travel = show ? 1 : 0;
+      changing = false;
+      target = undefined;
+      await tick();
+      if (token !== revision) return;
+      (show ? returnButton : openButton)?.focus({ preventScroll: true });
+      if (!show) requestRender();
+    };
+    target = experiment?.framing(local);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!target || motion.matches || !ctrl) return finish();
+    columnHeight = instrument.offsetHeight;
+    localHeight = local.offsetHeight;
+    let previous = performance.now();
+    const move = (now: number) => {
+      if (token !== revision) return;
+      const delta = Math.max(0, Math.min(55, now - previous));
+      previous = now;
+      travel = Math.min(1, Math.max(0, travel + delta / (show ? 920 : -790)));
+      if (motion.matches || document.hidden || travel === (show ? 1 : 0)) {
+        void finish();
+        return;
+      }
+      renderColumn();
+      motionFrame = requestAnimationFrame(move);
+    };
+    renderColumn();
+    motionFrame = requestAnimationFrame(move);
   }
   let detail = $state(false);
   let configuration = $state<ColumnConfiguration>('mechanical');
@@ -127,7 +183,7 @@
 
   function loop(now: number) {
     rafId = 0;
-    if (!ctrl || inChamber || document.hidden || !visible) return;
+    if (!ctrl || changing || inChamber || document.hidden || !visible) return;
     const dt = Math.min(60, Math.max(0, now - lastFrame));
     lastFrame = now;
 
@@ -147,9 +203,16 @@
       }
     }
 
+    renderColumn();
+    if (!reduced || moving) requestRender();
+  }
+
+  function renderColumn() {
+    if (!ctrl) return;
     const settledMeta = CHAPTER_CATALOG.find((c) => c.number === settledChapter) || CHAPTER_CATALOG[2];
     const out = ctrl.render({
       detail, configuration,
+      passage: changing && target ? { target, progress: travel } : undefined,
       activeRegion: detail ? 'condenser-column' : settledMeta.columnRegionId as ColumnRegionId,
       yaw: camCur.yaw,
       pitch: camCur.pitch,
@@ -162,9 +225,6 @@
     stageW = out.w;
     stageH = out.h;
 
-    if (!reduced || moving) {
-      rafId = requestAnimationFrame(loop);
-    }
   }
 
   function handlePointerDown(e: PointerEvent) {
@@ -221,13 +281,23 @@
         const initial = new URLSearchParams(location.search).get('column');
         const option = options.find(item => String(item.id) === initial);
         if (option) setView(true, option.id);
-        else inChamber = new URLSearchParams(location.search).get('chamber') === '1';
+        else if (new URLSearchParams(location.search).get('chamber') === '1') {
+          inChamber = true;
+          travel = 1;
+        }
         lastFrame = performance.now();
         requestRender();
       }
     }
 
-    const ro = new ResizeObserver(() => requestRender());
+    const ro = new ResizeObserver(() => {
+      if (changing && experiment && local) {
+        target = experiment.framing(local);
+        localHeight = local.offsetHeight;
+        columnHeight = instrument.offsetHeight;
+      }
+      requestRender();
+    });
     if (stageEl) ro.observe(stageEl);
 
     const io = new IntersectionObserver(([entry]) => {
@@ -243,6 +313,8 @@
 
     return () => {
       if (dwellTimer) clearTimeout(dwellTimer);
+      revision++;
+      cancelAnimationFrame(motionFrame);
       if (rafId) cancelAnimationFrame(rafId);
       nightBtn?.removeEventListener('click', onNight);
       document.removeEventListener('visibilitychange', onVis);
@@ -279,10 +351,13 @@
     </nav>
   </section>
 
-  <section class="column-panel" aria-label="扫描电子显微镜整机结构参照">
+  <section class="column-panel" class:changing
+    style:height={changing && columnHeight ? columnHeight + (localHeight - columnHeight) * ease(travel) + 'px' : undefined}
+    style:--labels={String(labels)} style:--controls={String(controls)} aria-label="扫描电子显微镜整机结构参照">
+    <div class="instrument" bind:this={instrument} hidden={inChamber && !changing}
+      inert={inChamber || changing} style:clip-path={cut} style:opacity={1 - ease((travel - .90) / .08)}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
-      hidden={inChamber}
       class="column-stage"
       bind:this={stageEl}
       onpointerdown={handlePointerDown}
@@ -382,12 +457,6 @@
       {/if}
     </div>
 
-    {#if inChamber}
-      <div class="lab5 chamber-detail">
-        <button type="button" bind:this={returnButton} onclick={() => showChamber(false)}>← 整机</button>
-        <Chamber href={resolvePinHref({ chapterNumber: 5, targetAnchor: 'ch05-chamber-lab' })} />
-      </div>
-    {:else}
     {#if webglReady}
       <div class="optics-switch" role="group" aria-label="镜筒构型">
         <button type="button" onclick={() => setView(!detail)}>{detail ? '← 整机' : '放大镜筒'}</button>
@@ -418,11 +487,27 @@
     <div class="column-meta-note">
       钨灯丝教学构型 · 束路与尺寸示意 · 拖动观察，双击复位
     </div>
+    </div>
+    {#if inChamber || changing}
+      <div class="lab5 chamber-detail" bind:this={local} style:opacity={blend} inert={!inChamber}>
+        <button type="button" bind:this={returnButton} onclick={() => showChamber(false)}>← 整机</button>
+        <div inert={changing}>
+          <Chamber bind:this={experiment} href={resolvePinHref({ chapterNumber: 5, targetAnchor: 'ch05-chamber-lab' })} />
+        </div>
+      </div>
     {/if}
   </section>
 </main>
 
 <style>
+  .instrument:not([hidden]) {display:flex;flex-direction:column;align-items:center;width:100%}
+  .changing {overflow:clip;overflow-anchor:none}
+  .changing .chamber-detail > button,
+  .changing .chamber-detail > div > :global(:not(.chamber)),
+  .changing .chamber-detail :global(.chamber-notes),
+  .changing .chamber-detail :global(.l5-tag) {opacity:var(--controls)}
+  .changing .instrument, .changing .chamber-detail {position:absolute;top:0;left:0;width:100%}
+  .changing :is(.column-pins,.column-lines,.optics-switch,.column-caption,.column-meta-note) {opacity:var(--labels)}
   .chamber-detail {width:100%;min-width:0;margin:0;border:0;font-size:14px}
   .chamber-detail button {color:var(--accent)}
 </style>

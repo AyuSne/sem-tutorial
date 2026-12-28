@@ -1,5 +1,6 @@
 // 首页可交互 SEM 整机教学参考构型半剖三维场景（复用第三篇同源车削/拉丝 Shader 材质库）。
 // 自上而下：高压电子枪 → C1/C2 双聚光镜 → 光阑/偏转扫描段 → 锥形极靴物镜 → 真空样品室（ET/BSE 探测器、五轴样品台、侧向抽气法兰）。
+import { approach, chamberScale, type ChamberTarget } from './chamber-transition';
 import { traceET, atTime } from '../physics/collection';
 import { accessories, sampleStage } from './chamber-assembly';
 import { defaultWD } from '../physics/chamber';
@@ -27,6 +28,7 @@ export interface DeflectorLabel {
 
 export interface SemColumnRenderState {
   detail: boolean;
+  passage?: { target: ChamberTarget; progress: number };
   configuration: ColumnConfiguration;
   activeRegion: ColumnRegionId;
   yaw: number;
@@ -301,7 +303,6 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   // -------------------------------------------------------------------------
   const detGroup = hDet.group();
   const instruments = accessories(regionMats.detectors, defaultWD, true, 0, false, true);
-  const chamberScale = (6.43 - 3.82) / defaultWD;
   instruments.scale.setScalar(chamberScale);
   instruments.position.y = -6.43;
   detGroup.add(instruments);
@@ -438,20 +439,22 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
 
     insertOptics.configure(state.configuration, state.detail);
     gunGroup.visible = vacGroup.visible = detGroup.visible = stageGroup.visible = !state.detail;
-    const focusY = state.cy + 1.8;
-    const range = Math.max(32.8, (state.detail ? 29 : 25.8) * h / w) / state.zoom;
-    cam.top = range / 2;
-    cam.bottom = -cam.top;
-    cam.right = (cam.top * w) / h;
+    const baseRange = Math.max(32.8, (state.detail ? 29 : 25.8) * h / w) / state.zoom;
+    const { center, focus, range, yaw, pitch, offset } = state.passage
+      ? approach(state, baseRange, h, state.passage.target, state.passage.progress)
+      : { center: 0, focus: state.cy + 1.8, range: baseRange, yaw: state.yaw, pitch: state.pitch, offset: 0 };
+    cam.top = range * (.5 + offset);
+    cam.bottom = cam.top - range;
+    cam.right = range * .5 * w / h;
     cam.left = -cam.right;
     cam.updateProjectionMatrix();
 
     cam.position.set(
-      92 * Math.sin(state.yaw) * Math.cos(state.pitch),
-      focusY + 92 * Math.sin(state.pitch),
-      92 * Math.cos(state.pitch) * Math.cos(state.yaw)
+      center + 92 * Math.sin(yaw) * Math.cos(pitch),
+      focus + 92 * Math.sin(pitch),
+      92 * Math.cos(yaw) * Math.cos(pitch)
     );
-    cam.lookAt(0, focusY, 0);
+    cam.lookAt(center, focus, 0);
     cam.updateMatrixWorld();
 
     const m4 = new THREE.Matrix4();
