@@ -295,3 +295,12 @@
   >
     观察信号扩散 ↗
   </a>{/if}
+{#if v.keV <= 5}<a
+    class="l5-transfer"
+    data-cross-chapter-link
+    data-origin-anchor="ch05-transport-lab"
+    href={chapter(4, 'deceleration')}
+    on:click={() => transfer('deceleration', { element: v.element, keV: v.keV })}
+  >
+    对比第四篇 {v.keV} keV 束减速方案 ↗
+  </a>{/if}

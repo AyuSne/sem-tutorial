@@ -4,6 +4,7 @@
   import { chapter, transfer, take } from '../../stores/experiment-transfer';
   import { baseline, materials } from '../../physics/electron-transport/model';
   import { physical, spread } from '../../physics/imaging/response';
+  import type { ProbeOpticalSpec } from '../../physics/aberration/psf';
   import { grid, continuous } from '../../physics/imaging/sampling';
   import { listen, restore, save, jump } from '../ch05/shared';
   import View from './View.svelte';
@@ -22,6 +23,8 @@
     pA: 50,
     noise: true,
     fromTilt: 0,
+    probeSpec: undefined as ProbeOpticalSpec | undefined,
+    probeLabel: '',
   };
   let v = { ...restore('6-resolution', init), ...take<typeof init>('resolution') };
   let kernels: Float64Array[] | undefined, engine: ReturnType<typeof compute<'response'>> | undefined;
@@ -45,7 +48,7 @@
   });
   $: save('6-resolution', v);
   $: engine?.request({ element: v.element, keV: v.keV, seed: v.seed, tilt: 0 });
-  $: base = physical(v.beam, v.gap, v.contrast);
+  $: base = physical(v.beam, v.gap, v.contrast, v.probeSpec);
   $: kernel =
     kernels && v.channel
       ? v.channel === 4
@@ -60,11 +63,26 @@
   $: cnr = (peak - 0.12) * Math.sqrt(scale / 0.12);
 </script>
 
+{#if v.probeSpec}
+  <div class="hint" style="margin-bottom:6px">
+    沿用第四篇二维物理束斑核 · {v.probeLabel || '自定义像差束斑'}（真实非高斯/各向异性核）。
+    <button on:click={() => ((v.probeSpec = undefined), (v.probeLabel = ''))}>切回标量高斯束斑</button>
+  </div>
+{/if}
 <div class="row">
   <label>
-    束斑 <input type="range" min="0" max="5" step=".1" bind:value={v.beam} />{v.beam
-      ? v.beam + ' nm'
-      : '旁路'}
+    束斑 <input
+      type="range"
+      min="0"
+      max="5"
+      step=".1"
+      value={v.beam}
+      on:input={(e) => {
+        v.probeSpec = undefined;
+        v.probeLabel = '';
+        v.beam = +e.currentTarget.value;
+      }}
+    />{v.probeSpec ? '第四篇核' : v.beam ? v.beam + ' nm' : '旁路'}
   </label>
   <label>暗缝 <input type="range" min=".5" max="4" step=".25" bind:value={v.gap} />{v.gap} nm</label>
   <select aria-label="来源材料" bind:value={v.element}>
@@ -146,6 +164,24 @@
       transfer('transport', { element: v.element, keV: v.keV, seed: v.seed, layer: v.channel })}
   >
     用当前条件追溯电子轨迹 ↗
+  </a>{/if}
+{#if v.probeSpec || v.beam >= 2.5}<a
+    class="l5-transfer"
+    data-cross-chapter-link
+    data-origin-anchor="ch06-resolution-lab"
+    href={chapter(4, 'spot')}
+    on:click={() =>
+      transfer('spot', {
+        fromCh06: v.probeSpec ? `四道关卡（${v.probeLabel || '第四篇束斑'}）` : `四道关卡（束斑 ${v.beam} nm）`,
+        preset: v.probeSpec ? undefined : 'spherical',
+        defocusNm: v.probeSpec ? Math.round(v.probeSpec.defocusNm) : -150,
+        astigNm: v.probeSpec ? Math.round(v.probeSpec.astigNm) : 0,
+        astigAngleDeg: v.probeSpec ? Math.round(v.probeSpec.astigAngleDeg) : 0,
+        alphaMrad: v.probeSpec ? v.probeSpec.alphaMrad : 14,
+        voltageKv: v.probeSpec ? v.probeSpec.voltageKv : v.keV,
+      })}
+  >
+    回第四篇查看束斑像差成因 ↗
   </a>{/if}
 <small>
   点入射统计 · {v.fromTilt ? '已从倾斜切至正入射 · ' : ''}圆盘靶上的均匀材料核近似。CNR

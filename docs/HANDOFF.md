@@ -1,8 +1,8 @@
 # 最近一次交接
 
-第六篇基于 `993bd22` 建立五个实验入口。读[第六篇档案](CHAPTER_06.md)、[数值与浏览器验收](CHAPTER_06_CHECKS.md)、[第五篇输运依据](CHAPTER_05.md) 和[全书状态](STATUS.md)。
+第四篇基于 `cb8707a` 建立纯 TypeScript 电子光学像差与二维物理束斑 PSF 内核、四个交互实验站（2 三维 + 2 二维）及三→四→五→六↔四跨章闭环。读[第四篇档案](CHAPTER_04.md)、[数值与浏览器验收](CHAPTER_04_CHECKS.md)、[第六篇档案](CHAPTER_06.md)和[全书状态](STATUS.md)。
 
-1. 在独立仓库执行 `npm run preview`。先点第五篇 SE2 的「观察信号扩散」，选择电压后点「用当前条件追溯电子轨迹」。再选铜凸脊，去第六篇检查网格和计数。采集站恢复原例，切换漂移、平坦区、计数与配准，测量合成帧。
-2. 两章共用实验挂载、按需加载、展开与原句返回。第五篇到第六篇的条件通过一次性快照传递。微区样品与纳米标样尺度不同，切换要标明。
-3. 改第六篇出版层后跑 `node scripts/convert-chapter.mjs 06`。重算配准用 `node simulation/imaging/report.mjs`，独立对照 reference.json。静态首帧取各站恢复原例后 .sheet 的实际绘图区，保存至 public/images/ch06。
-4. 双路径各执行 verify:all。保留独立构建验证路由、Worker、静态图、术语和 Pagefind，最后保留默认路径 dist。原稿和 assets 仍只读。重点复查第五篇计数、低剂量配准拒绝、跨章返回与小屏布局。
+1. 在独立仓库执行 `npm run preview`，打开 `/chapters/04-aberrations-and-low-voltage/`。先在实验 01 试「像散与 90° 翻转」「俯视八极消像散器」「未知像散消像散练习」与「真实磁场 RK4 验证」，点「用当前束斑核检查第六篇四道关卡 ↗」查看非对称束斑传入第六篇的效果；再到第六篇测量站选「像散」点「追溯此模糊的电子光学成因（第四篇）↗」并点顶部「返回原句」。
+2. 在实验 02 切换彗差、场曲动态聚焦与畸变（含第三篇磁场单/双偏转畸变对照）；在实验 03 切换固定束流与固定聚光镜两套约束并试 2 nA 大束流右移；在实验 04 比较短 WD 2 mm、拉长 WD 10 mm、枪内减速与荷电镜面反射，再点「带当前着陆能量去第五篇追踪轨迹 ↗」。
+3. 改第四篇出版层后跑 `node scripts/convert-chapter.mjs 04`；复算离线像差基准跑 `node simulation/aberration/report.mjs` 并对照 `simulation/aberration/reference.json`。两座三维站经 `src/visualization/renderer/stage-slot.ts` 共用单一 WebGL2 上下文。
+4. 双路径（`/` 与 `/sem-atlas/`）均已通过 `verify:all`（47 项单测、0 错误、31 术语 130 锚点、Pagefind 26,043 词条）及 Chrome 159 实机验收，当前保留默认根路径 `dist`。八篇原稿与 `assets/` 零改动。

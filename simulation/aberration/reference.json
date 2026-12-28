@@ -1,0 +1,151 @@
+{
+  "version": "aberration-ref-v1",
+  "wavelengthNm": {
+    "10kV_nr": 0.012264,
+    "10kV_rel": 0.012205,
+    "1kV_nr": 0.038783,
+    "1kV_rel": 0.038764
+  },
+  "numericalLens15kV18A": {
+    "paraxialFocusMm": 9.6319,
+    "outerFocusMm": 8.4124,
+    "csNumericalMm": 105.75,
+    "ccFromVoltageMm": 9.2495,
+    "ccFromCurrentMm": 9.1181,
+    "currentToVoltageRatio": -1.9716,
+    "dlcUnderfocusFraction": 0.7688,
+    "dlcShrinkRatio": 4.2354,
+    "midplaneBz0T": 0.170858,
+    "midplaneBzOuterT": 0.218735,
+    "midplaneBzz0TPerMm2": -0.074796,
+    "quadFocusSplitMm": 1.8478,
+    "quadZeroResidualMm": 0,
+    "comaOuterShiftMm": 0.00303,
+    "cornerDistortionRadialPct": -6.9749,
+    "cornerDistortionSpiralDeg": 0.4095
+  },
+  "tradeoffCases": [
+    {
+      "name": "10kV_lowI",
+      "alphaOptMrad": 5.5177,
+      "dMinNm": 1.9027,
+      "dgNm": 0,
+      "ddNm": 1.3558,
+      "dcNm": 1.3243,
+      "dsNm": 0.168,
+      "bottleneck": "dd"
+    },
+    {
+      "name": "1kV_lowI",
+      "alphaOptMrad": 3.1396,
+      "dMinNm": 10.6563,
+      "dgNm": 0,
+      "ddNm": 7.5352,
+      "dcNm": 7.535,
+      "dsNm": 0.0309,
+      "bottleneck": "dd"
+    },
+    {
+      "name": "10kV_10pA",
+      "alphaOptMrad": 5.6106,
+      "dMinNm": 1.9368,
+      "dgNm": 0.3588,
+      "ddNm": 1.3334,
+      "dcNm": 1.3465,
+      "dsNm": 0.1766,
+      "bottleneck": "dc"
+    },
+    {
+      "name": "10kV_200pA",
+      "alphaOptMrad": 6.8017,
+      "dMinNm": 2.3928,
+      "dgNm": 1.3237,
+      "ddNm": 1.0999,
+      "dcNm": 1.6324,
+      "dsNm": 0.3147,
+      "bottleneck": "dc"
+    },
+    {
+      "name": "10kV_2nA",
+      "alphaOptMrad": 9.9798,
+      "dMinNm": 3.9275,
+      "dgNm": 2.8528,
+      "ddNm": 0.7496,
+      "dcNm": 2.3951,
+      "dsNm": 0.9939,
+      "bottleneck": "dg"
+    }
+  ],
+  "decelCases": [
+    {
+      "name": "conv_1kV",
+      "eLandingKeV": 1,
+      "ccMagEffMm": 4,
+      "ccGapElMm": 0,
+      "ccEffTotalMm": 4,
+      "alphaColMrad": 3.1396,
+      "alphaLandMrad": 3.1396,
+      "dMinNm": 10.6563
+    },
+    {
+      "name": "decel_wd10",
+      "eLandingKeV": 1,
+      "ccMagEffMm": 0.1265,
+      "ccGapElMm": 1.5195,
+      "ccEffTotalMm": 1.646,
+      "alphaColMrad": 1.5477,
+      "alphaLandMrad": 4.8944,
+      "dMinNm": 6.8358
+    },
+    {
+      "name": "decel_wd5",
+      "eLandingKeV": 1,
+      "ccMagEffMm": 0.1265,
+      "ccGapElMm": 0.7597,
+      "ccEffTotalMm": 0.8862,
+      "alphaColMrad": 2.1093,
+      "alphaLandMrad": 6.6701,
+      "dMinNm": 5.0159
+    },
+    {
+      "name": "decel_wd3",
+      "eLandingKeV": 1,
+      "ccMagEffMm": 0.1265,
+      "ccGapElMm": 0.4558,
+      "ccEffTotalMm": 0.5823,
+      "alphaColMrad": 2.602,
+      "alphaLandMrad": 8.2283,
+      "dMinNm": 4.066
+    },
+    {
+      "name": "decel_wd2",
+      "eLandingKeV": 1,
+      "ccMagEffMm": 0.1265,
+      "ccGapElMm": 0.3039,
+      "ccEffTotalMm": 0.4304,
+      "alphaColMrad": 3.0265,
+      "alphaLandMrad": 9.5706,
+      "dMinNm": 3.4956
+    }
+  ],
+  "stigmatorCheck": {
+    "axNm": 5.684341886080802e-14,
+    "ayNm": 0,
+    "residualNm": 5.684341886080802e-14,
+    "residualAngleDeg": 0
+  },
+  "psfConvergence": {
+    "rings20D50Nm": 2.5863,
+    "rings40D50Nm": 2.5872,
+    "relDiffPct": 0.0368,
+    "enclosedMass": 0.996481,
+    "astigUnderFwhm": [
+      0.655,
+      11.491
+    ],
+    "astigOverFwhm": [
+      11.491,
+      0.655
+    ]
+  }
+}

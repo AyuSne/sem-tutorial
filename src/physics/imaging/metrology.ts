@@ -1,5 +1,7 @@
 import { sample, type ImagePlane, spectrum } from './fourier.ts';
 import { fwhm, gaussian, specimen } from './optics.ts';
+import { spread } from './response.ts';
+import { computeProbePSF, type ProbeOpticalSpec } from '../aberration/psf.ts';
 import { random } from '../electron-transport/model.ts';
 import { poisson } from '../counting-statistics.ts';
 import { nanoSide as n } from '../../data/teaching-samples/nano.ts';
@@ -12,29 +14,40 @@ export const diagnostic = {
   edge: false,
   gain: 1,
   offset: 0,
+  probeSpec: undefined as ProbeOpticalSpec | undefined,
 };
 export function diagnose(v: typeof diagnostic) {
-  const pitch = v.effect === 5 ? 0.25 : 0.5;
+  const pitch = !v.probeSpec && v.effect === 5 ? 0.25 : 0.5;
   const source = specimen(n, pitch, v.edge ? 'edge' : 'gold');
-  const sigma = (a: number) => Math.hypot((v.effect === 5 ? 4.5 : 1) / fwhm, v.focus - a) / pitch;
-  let data = gaussian(
-    source,
-    sigma(v.effect === 1 ? v.amount : 0),
-    sigma(v.effect === 1 ? -v.amount : 0),
-  );
-  if (v.effect === 2) {
-    const k = Math.round(2 + v.amount * 3);
-    data = data.map((_, i) => data[Math.floor((i % n) / k) * k + Math.floor(i / n / k) * k * n]);
-  }
-  if (v.effect === 3)
-    data = data.map((_, i) =>
-      sample(
-        data,
-        n,
-        Math.max(0, Math.min(n - 1, (i % n) - (Math.floor(i / n) - n / 2) * 0.14 * v.amount)),
-        Math.floor(i / n),
-      ),
+  let data: ImagePlane;
+  if (v.probeSpec) {
+    const shiftedSpec: ProbeOpticalSpec = {
+      ...v.probeSpec,
+      defocusNm: v.probeSpec.defocusNm + v.focus * 250,
+    };
+    const psf = computeProbePSF(shiftedSpec, { grid: n, pitchNm: pitch, rings: 16 });
+    data = spread(source, psf.fftKernel, v.edge ? 0.49 : 0.14);
+  } else {
+    const sigma = (a: number) => Math.hypot((v.effect === 5 ? 4.5 : 1) / fwhm, v.focus - a) / pitch;
+    data = gaussian(
+      source,
+      sigma(v.effect === 1 ? v.amount : 0),
+      sigma(v.effect === 1 ? -v.amount : 0),
     );
+    if (v.effect === 2) {
+      const k = Math.round(2 + v.amount * 3);
+      data = data.map((_, i) => data[Math.floor((i % n) / k) * k + Math.floor(i / n / k) * k * n]);
+    }
+    if (v.effect === 3)
+      data = data.map((_, i) =>
+        sample(
+          data,
+          n,
+          Math.max(0, Math.min(n - 1, (i % n) - (Math.floor(i / n) - n / 2) * 0.14 * v.amount)),
+          Math.floor(i / n),
+        ),
+      );
+  }
 
   const u = random(v.seed, 0),
     dose = v.noise > 0 ? 100 / v.noise ** 2 : 0;

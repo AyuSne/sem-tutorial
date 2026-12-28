@@ -312,6 +312,12 @@ export const CH03_SIDEBAR_GROUPS: readonly SidebarGroup[] = [
   },
 ] as const;
 
+const CH04_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
+  'ch04-chromatic-aberration': [{ id: 'ch04-spot-lab', label: '轴上像差与束斑实验' }],
+  'ch04-distortion': [{ id: 'ch04-offaxis-lab', label: '离轴彗差、场曲与畸变' }],
+  'ch04-low-voltage-dilemma': [{ id: 'ch04-tradeoff-lab', label: '光阑与总束斑权衡' }],
+  'ch04-beam-deceleration': [{ id: 'ch04-deceleration-lab', label: '低电压与束减速实验' }],
+};
 const CH06_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
   'ch06-gate-snr': [{ id: 'ch06-resolution-lab', label: '暗缝与四道关卡' }],
   'ch06-sampling-states': [{ id: 'ch06-sampling-lab', label: '移动采样网格' }],
@@ -338,6 +344,7 @@ export function getChapterSidebarGroups(slug: string): readonly SidebarGroup[] {
     } else if (h.level === 3 && current) {
       current.children.push({ id: h.id, label: h.shortLabel });
     }
+    if (headings === CH04_HEADINGS && current) current.children.push(...(CH04_EXPERIMENTS[h.id] || []));
     if (headings === CH06_HEADINGS && current) current.children.push(...(CH06_EXPERIMENTS[h.id] || []));
     if (headings === CH05_HEADINGS && current) current.children.push(...(CH05_EXPERIMENTS[h.id] || []));
   }
@@ -371,7 +378,8 @@ export interface ChapterTocEntry {
 
 export function getChapterTocEntries(slug: string): ChapterTocEntry[] {
   const headings = CHAPTER_HEADINGS[slug] || [];
-  const extras = headings===CH03_HEADINGS ? CH03_TOC_EXTRAS
+  const extras = headings === CH03_HEADINGS ? CH03_TOC_EXTRAS
+    : headings === CH04_HEADINGS ? CH04_EXPERIMENTS
     : headings === CH05_HEADINGS ? CH05_EXPERIMENTS
     : headings === CH06_HEADINGS ? CH06_EXPERIMENTS : {};
   return headings

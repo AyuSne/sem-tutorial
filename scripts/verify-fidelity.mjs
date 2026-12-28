@@ -127,12 +127,13 @@ for (const meta of CHAPTER_CATALOG) {
     continue;
   }
 
-  if (meta.number === 5 || meta.number === 6) {
-    const fifth = meta.number === 5;
-    const paths = fifth
-      ? ['transport', 'chamber', 'contrast', 'counting']
-      : ['resolution', 'sampling', 'scan', 'budget', 'metrology'];
-    const expected = fifth ? 16 : 18;
+  if (meta.number === 4 || meta.number === 5 || meta.number === 6) {
+    const specs = {
+      4: { paths: ['spot', 'offaxis', 'tradeoff', 'deceleration'], expected: 22 },
+      5: { paths: ['transport', 'chamber', 'contrast', 'counting'], expected: 16 },
+      6: { paths: ['resolution', 'sampling', 'scan', 'budget', 'metrology'], expected: 18 },
+    }[meta.number];
+    const { paths, expected } = specs;
     const prefix = 'ch0' + meta.number;
     const ignored = '[data-atlas-added][data-pagefind-ignore="all"]';
     for (const kind of paths) {

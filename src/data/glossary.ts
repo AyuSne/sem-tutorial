@@ -307,6 +307,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     },
     related: [
       {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-deceleration-lab',
+        label: '第四篇实验 · 短 WD 束减速间隙色差',
+        role: 'experiment',
+      },
+      {
         slug: '05-beam-sample-interaction-and-detectors',
         chapterNumber: 5,
         anchor: 'ch05-chamber-lab',
@@ -409,6 +416,20 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-spot-lab',
+        label: '第四篇实验 · 球差焦散与最小弥散圆',
+        role: 'experiment',
+      },
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-tradeoff-lab',
+        label: '第四篇实验 · α³ 权衡曲线',
+        role: 'experiment',
+      },
       {
         chapterNumber: 3,
         slug: '03-electromagnetic-lens-and-scan',
@@ -549,6 +570,20 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-tradeoff-lab',
+        label: '第四篇实验 · 总束斑 RSS 权衡',
+        role: 'experiment',
+      },
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-spot-lab',
+        label: '第四篇实验 · 二维物理束斑 PSF',
+        role: 'experiment',
+      },
       {
         slug: '06-resolution-sampling-and-scan',
         chapterNumber: 6,
@@ -767,6 +802,20 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     },
     related: [
       {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-spot-lab',
+        label: '第四篇实验 · 色差低压暴涨与 2× 纹波',
+        role: 'experiment',
+      },
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-deceleration-lab',
+        label: '第四篇实验 · 束减速压低色差',
+        role: 'experiment',
+      },
+      {
         chapterNumber: 2,
         slug: '02-electron-source-and-gun',
         anchor: 'ch02-three-limits',
@@ -810,6 +859,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-spot-lab',
+        label: '第四篇实验 · 穿焦 90° 翻转与八极消像散',
+        role: 'experiment',
+      },
       {
         slug: '06-resolution-sampling-and-scan',
         chapterNumber: 6,
@@ -855,6 +911,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     },
     related: [
       {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-tradeoff-lab',
+        label: '第四篇实验 · 衍射左壁与 U 形优化',
+        role: 'experiment',
+      },
+      {
         chapterNumber: 1,
         slug: '01-imaging-intuition',
         anchor: 'ch01-wavelength-limit',
@@ -897,6 +960,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-tradeoff-lab',
+        label: '第四篇实验 · 光阑与束流权衡寻优',
+        role: 'experiment',
+      },
       {
         chapterNumber: 3,
         slug: '03-electromagnetic-lens-and-scan',
@@ -941,6 +1011,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-deceleration-lab',
+        label: '第四篇实验 · 镜筒高压与样品偏压减速',
+        role: 'experiment',
+      },
       {
         chapterNumber: 4,
         slug: '04-aberrations-and-low-voltage',
@@ -1220,6 +1297,161 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     ],
     relatedTermIds: ['spot-size', 'chromatic-aberration'],
     columnRegionId: 'gun',
+  },
+  {
+    id: 'coma',
+    zhName: '彗差',
+    enName: 'Coma',
+    abbr: ['Coma'],
+    symbols: ['B_c'],
+    aliases: ['彗形像差', '单边拖尾', '斜入射像差', '小彗星'],
+    pinyin: 'hui cha',
+    topic: 'aberration',
+    summary:
+      '电子束斜穿或偏心穿过圆对称物镜磁场时，不同半径光阑环在像面依次向同侧偏心放大，叠加成带单边小尾巴的不对称彗星斑。',
+    primary: {
+      chapterNumber: 4,
+      slug: '04-aberrations-and-low-voltage',
+      anchor: 'ch04-coma',
+      label: '第四篇 · 彗差成因与单边拖尾',
+      role: 'primary',
+    },
+    related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-offaxis-lab',
+        label: '第四篇实验 · 彗差同心环与对中归零',
+        role: 'experiment',
+      },
+      {
+        chapterNumber: 3,
+        slug: '03-electromagnetic-lens-and-scan',
+        anchor: 'wobble',
+        label: '第三篇交互 · 光阑对中消除轴上偏心',
+        role: 'experiment',
+      },
+      {
+        chapterNumber: 8,
+        slug: '08-lens-mathematics',
+        anchor: 'ch08-wobble-derivation',
+        label: '第八篇 2.4 · 纯倾角斜入射与彗差',
+        role: 'derivation',
+      },
+    ],
+    relatedTermIds: ['astigmatism', 'wobble', 'spherical-aberration'],
+    columnRegionId: 'objective',
+  },
+  {
+    id: 'field-curvature',
+    zhName: '场曲与动态聚焦',
+    enName: 'Field Curvature & Dynamic Focus',
+    abbr: ['DF'],
+    symbols: ['x²+y²', 'y tan θ'],
+    aliases: ['场曲', '动态聚焦', '佩兹瓦尔曲面', '四角发虚', '辅助聚焦线圈'],
+    pinyin: 'chang qu yu dong tai ju jiao',
+    topic: 'aberration',
+    summary:
+      '低倍大视野边缘因斜穿物镜磁场路程更长而提前聚焦，使最佳像面翘成碗状；低电感辅助聚焦线圈随扫描坐标实时补偿以拉平像面。',
+    primary: {
+      chapterNumber: 4,
+      slug: '04-aberrations-and-low-voltage',
+      anchor: 'ch04-field-curvature',
+      label: '第四篇 · 场曲成因与动态聚焦',
+      role: 'primary',
+    },
+    related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-offaxis-lab',
+        label: '第四篇实验 · 佩兹瓦尔碗面与动态聚焦',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['coma', 'distortion', 'depth-of-field'],
+    columnRegionId: 'objective',
+  },
+  {
+    id: 'distortion',
+    zhName: '畸变',
+    enName: 'Distortion',
+    abbr: ['Pincushion', 'Barrel'],
+    symbols: ['k_3', 'k_sp'],
+    aliases: ['枕形畸变', '桶形畸变', '螺旋畸变', 'S畸变', '几何歪斜', '网格标定'],
+    pinyin: 'ji bian',
+    topic: 'aberration',
+    summary:
+      '边缘局部扫描偏转比例与拉莫尔转角发生非线性偏差，不把束斑变糊，但会把方正网格扭曲为枕形、桶形或螺旋形，影响 CD 测量与拼图。',
+    primary: {
+      chapterNumber: 4,
+      slug: '04-aberrations-and-low-voltage',
+      anchor: 'ch04-distortion',
+      label: '第四篇 · 枕形、桶形与螺旋畸变',
+      role: 'primary',
+    },
+    related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-offaxis-lab',
+        label: '第四篇实验 · 硅光栅畸变与局部锐度对照',
+        role: 'experiment',
+      },
+      {
+        chapterNumber: 3,
+        slug: '03-electromagnetic-lens-and-scan',
+        anchor: 'larmor-and-hysteresis',
+        label: '第三篇 · 拉莫尔旋转角来源',
+        role: 'principle',
+      },
+    ],
+    relatedTermIds: ['larmor-rotation', 'field-curvature'],
+    columnRegionId: 'objective',
+  },
+  {
+    id: 'stigmator',
+    zhName: '八极消像散器',
+    enName: 'Octupole Stigmator',
+    abbr: ['Stig X', 'Stig Y'],
+    symbols: ['45°'],
+    aliases: ['消像散器', '四极场', '消像散', '像散校正'],
+    pinyin: 'ba ji xiao xiang san qi',
+    topic: 'aberration',
+    summary:
+      '由两组相位差 45° 的磁四极子（8 个微型电磁铁）组成，通过线性叠加任意方位挤压/拉伸力实时抵消像散，磁极方位与受力主轴天然相差 45°。',
+    primary: {
+      chapterNumber: 4,
+      slug: '04-aberrations-and-low-voltage',
+      anchor: 'ch04-astigmatism',
+      label: '第四篇 · 八极消像散器原理',
+      role: 'primary',
+    },
+    related: [
+      {
+        chapterNumber: 4,
+        slug: '04-aberrations-and-low-voltage',
+        anchor: 'ch04-spot-lab',
+        label: '第四篇实验 · 俯视八极磁极与动手消像散',
+        role: 'experiment',
+      },
+      {
+        chapterNumber: 8,
+        slug: '08-lens-mathematics',
+        anchor: 'ch08-astigmatism-derivation',
+        label: '第八篇 3.4 · 磁四极子 45° 受力推导',
+        role: 'derivation',
+      },
+      {
+        chapterNumber: 6,
+        slug: '06-resolution-sampling-and-scan',
+        anchor: 'ch06-metrology-lab',
+        label: '第六篇实验 · 像散画面指纹识别',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['astigmatism', 'spherical-aberration'],
+    columnRegionId: 'objective',
   },
 ] as const;
 

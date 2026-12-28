@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { take } from '../../stores/experiment-transfer';
+  import { chapter, take, transfer } from '../../stores/experiment-transfer';
   import { field } from '../../physics/detector-response';
   import { capture, mapGray } from '../../physics/counting-statistics';
   import { width, height, defaultProbe } from '../../data/teaching-samples/atlas01';
@@ -12,7 +12,14 @@
   import View from './View.svelte';
   import Curve from './Curve.svelte';
   export let lab: HTMLElement;
-  const initial = { ...diagnostic, fromCount: false, dwell: 1, frames: 1, probe: defaultProbe };
+  const initial = {
+    ...diagnostic,
+    fromCount: false,
+    dwell: 1,
+    frames: 1,
+    probe: defaultProbe,
+    probeLabel: '',
+  };
   const carry = take<typeof initial>('metrology');
   let v = carry ? { ...initial, ...carry } : restore('6-metrology', initial);
   let data: ReturnType<typeof diagnose> | undefined,
@@ -81,7 +88,7 @@
 
 <div class="row">
   {#each names as name, i}<button
-      aria-pressed={!v.edge && !imported && !v.fromCount && v.effect === i}
+      aria-pressed={!v.edge && !imported && !v.fromCount && !v.probeSpec && v.effect === i}
       on:click={() => choose(i)}
     >
       {name}
@@ -96,11 +103,19 @@
       : '第五篇样品 01 · 按原始种子与增益复现 128² 局部灰度'}
   </div>
 {:else}
+  {#if v.probeSpec}
+    <div class="hint">
+      沿用第四篇像差束斑 · {v.probeLabel || '自定义像差核'}（拖动离焦可继续穿焦观察并测任意方向锐度）
+      <button on:click={() => choose(0)}>切回第六篇内置指纹</button>
+    </div>
+  {/if}
   <div class="row">
     <label>
-      离焦量<input type="range" min="-3" max="3" step=".1" bind:value={v.focus} />{v.focus} nm
+      {v.probeSpec ? '附加离焦' : '离焦量'}<input type="range" min="-3" max="3" step=".1" bind:value={v.focus} />{v.probeSpec
+        ? Math.round(v.focus * 250) + ' nm'
+        : v.focus + ' nm'}
     </label>
-    {#if [1, 2, 3].includes(v.effect)}<label>
+    {#if !v.probeSpec && [1, 2, 3].includes(v.effect)}<label>
         强度<input type="range" min=".1" max="2" step=".1" bind:value={v.amount} />{v.amount}
       </label>{/if}
     <label>
@@ -203,6 +218,56 @@
       Y<input type="range" min="0" max="127" bind:value={y} />{y}
     </label>
   </div>
+  {#if !imported && !v.fromCount && (v.probeSpec || v.effect === 0 || v.effect === 1 || v.effect === 5)}
+    <a
+      class="l5-transfer"
+      data-cross-chapter-link
+      data-origin-anchor="ch06-metrology-lab"
+      href={chapter(4, 'spot')}
+      on:click={() => {
+        if (v.probeSpec) {
+          transfer('spot', {
+            fromCh06: `测量站（${v.probeLabel || '第四篇束斑'}）`,
+            defocusNm: Math.round(v.probeSpec.defocusNm + v.focus * 250),
+            astigNm: Math.round(v.probeSpec.astigNm),
+            astigAngleDeg: Math.round(v.probeSpec.astigAngleDeg),
+            alphaMrad: v.probeSpec.alphaMrad,
+            voltageKv: v.probeSpec.voltageKv,
+          });
+        } else if (v.effect === 1) {
+          transfer('spot', {
+            fromCh06: `像散指纹（强度 ${v.amount}，离焦 ${v.focus}）`,
+            preset: 'astig',
+            astigNm: Math.round(500 * v.amount),
+            astigAngleDeg: 0,
+            defocusNm: Math.round(v.focus * 260),
+            alphaMrad: 10,
+            voltageKv: 10,
+          });
+        } else if (v.effect === 5) {
+          transfer('spot', {
+            fromCh06: '空放大指纹（4.5 nm 粗物理束斑，需回镜筒压小像差）',
+            preset: 'empty',
+            defocusNm: 0,
+            astigNm: 0,
+            alphaMrad: 12,
+            voltageKv: 1.5,
+          });
+        } else {
+          transfer('spot', {
+            fromCh06: `失焦指纹（离焦 ${v.focus} nm 等效展宽）`,
+            preset: 'spherical',
+            defocusNm: Math.round(v.focus * 260),
+            astigNm: 0,
+            alphaMrad: 12,
+            voltageKv: 10,
+          });
+        }
+      }}
+    >
+      追溯此模糊的电子光学成因（第四篇）↗
+    </a>
+  {/if}
 {:else}<div style="min-height:320px">正在计算二维频谱…</div>{/if}
 <small>
   试着给失焦图增加噪声，观察高频功率。频谱变亮不能证明细节恢复。离焦量为模型中的等效展宽参数，像散模式下穿焦可反转长轴。

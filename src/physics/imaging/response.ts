@@ -1,5 +1,6 @@
 import { type Input } from '../electron-transport/model.ts';
 import { simulation } from '../electron-transport/transport.ts';
+import { computeProbePSF, type ProbeOpticalSpec } from '../aberration/psf.ts';
 import { fft, plane, type ImagePlane } from './fourier.ts';
 import { gaussian, fwhm } from './optics.ts';
 import { doublet, nanoSide as n } from '../../data/teaching-samples/nano.ts';
@@ -58,8 +59,13 @@ export function target(gap = 2, contrast = 1) {
       contrast * (doublet(((i % n) - n / 2) * pitch, (Math.floor(i / n) - n / 2) * pitch, gap) - 0.12),
   );
 }
-export function physical(beam: number, gap: number, contrast: number) {
+export function physical(beam: number, gap: number, contrast: number, probeSpec?: ProbeOpticalSpec) {
   const truth = target(gap, contrast);
+  if (probeSpec) {
+    const psf = computeProbePSF(probeSpec, { grid: n, pitchNm: pitch, rings: 16 });
+    const probe = spread(truth, psf.fftKernel, 0.12);
+    return { truth, probe };
+  }
   const probe = gaussian(truth, beam / fwhm / pitch);
   return { truth, probe };
 }

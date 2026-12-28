@@ -1,0 +1,212 @@
+.lab4 {
+  --paper: color-mix(in srgb, var(--ink) 4%, var(--bg));
+  --warn-bg: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.lab4 .stage-box {
+  position: relative;
+  width: 100%;
+  height: clamp(250px, 44cqw, 400px);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  margin: 10px 0;
+  touch-action: pan-y;
+  overflow: hidden;
+}
+.lab4 .stage-box .stage-slot-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.lab4 .stage-box .stage-slot-canvas:active {
+  cursor: grabbing;
+}
+.lab4 .stage-badge {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 12px;
+  color: var(--dim);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  padding: 2px 7px;
+  border: 1px solid var(--rule);
+  pointer-events: none;
+}
+.lab4 .stage-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  text-align: center;
+  min-height: 120px;
+  background: var(--paper);
+  border: 1px dashed var(--rule);
+  color: var(--dim);
+  font-size: 13px;
+  margin: 10px 0;
+}
+.lab4 .grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.lab4 .grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.lab4 .trade-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.lab4 .panel {
+  min-width: 0;
+}
+.lab4 .panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dim);
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.lab4 .panel-title strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.lab4 .svg-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+.lab4 .canvas-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #171b1c;
+  border: 1px solid var(--rule);
+  image-rendering: pixelated;
+}
+.lab4 .fc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lab4 .fc-cell {
+  position: relative;
+  background: #171b1c;
+  border: 1px solid var(--rule);
+}
+.lab4 .fc-cell canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+.lab4 .fc-cell span {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  font-size: 11px;
+  color: #f4f4f0;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.lab4 .bar-list {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0;
+}
+.lab4 .bar-item {
+  display: grid;
+  grid-template-columns: 5.6em minmax(0, 1fr) 5.6em;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.lab4 .bar-item > :last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.lab4 .bar-track {
+  height: 7px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.lab4 .bar-track i {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+.lab4 .bar-item.top .bar-track i {
+  background: var(--accent);
+}
+.lab4 .bar-item.top {
+  color: var(--accent);
+  font-weight: 600;
+}
+.lab4 .notice {
+  padding: 7px 10px;
+  margin: 8px 0;
+  font-size: 13px;
+  border-left: 3px solid var(--teal);
+  background: var(--paper);
+}
+.lab4 .notice.warn {
+  border-left-color: var(--accent);
+  background: var(--warn-bg);
+  color: var(--ink);
+}
+.lab4 .sub-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.lab4 .sub-table th,
+.lab4 .sub-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.lab4 .sub-table th {
+  color: var(--dim);
+  font-weight: 500;
+}
+.lab4 .mc-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #f4f3ee;
+  border: 1px solid var(--rule);
+}
+.lab4 input[type='checkbox'] {
+  width: auto;
+}
+.lab4 input[type='range'] {
+  width: clamp(84px, 13cqw, 145px);
+}
+@container (max-width: 720px) {
+  .lab4 .grid3,
+  .lab4 .grid2,
+  .lab4 .trade-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@container (max-width: 560px) {
+  .lab4 .stage-box {
+    height: 245px;
+  }
+  .lab4 .bar-item {
+    grid-template-columns: 4.8em minmax(0, 1fr) 5em;
+    font-size: 12px;
+  }
+}
