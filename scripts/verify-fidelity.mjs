@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readingEdition, publishedImage } from '../src/publishing/chapter07.mjs';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { parse } from 'node-html-parser';
 import rehypeKatex from 'rehype-katex';
@@ -89,7 +90,7 @@ for (const meta of CHAPTER_CATALOG) {
   }
 
   const rawMd = fs.readFileSync(sourcePath, 'utf8').replace(/\r\n/g, '\n');
-  const rawMdForParse = normalizeSingleLineDisplayMath(rawMd);
+  const rawMdForParse = normalizeSingleLineDisplayMath(meta.number===7 ? readingEdition(rawMd) : rawMd);
   const { code: refHtml } = await processor.render(rawMdForParse);
 
   // 1. 解析只读原稿参考树
@@ -122,13 +123,19 @@ for (const meta of CHAPTER_CATALOG) {
   chapterDocs.set(meta.slug, doc);
 
   const article = doc.querySelector('article');
+  if (meta.number===7 && /Agent|自动化控制/i.test(doc.textContent.replace(/\s+/g,''))) {
+    const visible=parse(distHtml);
+    visible.querySelectorAll('script,style').forEach(node=>node.remove());
+    if (/Agent|自动化控制/i.test(visible.textContent)) failures.push('第七篇出版文字超出授权范围');
+  }
   if (!article) {
     failures.push(`[${meta.slug}] 静态页面缺少 <article> 节点`);
     continue;
   }
 
-  if ([1,2,4,5,6].includes(meta.number)) {
+  if ([1,2,4,5,6,7].includes(meta.number)) {
     const specs = {
+      7: { paths: ['vacuum', 'charge', 'motion', 'surface', 'diagnosis'], expected: 19 },
       2: { paths: ["assembly","barrier","wehnelt","anodes","origin","compare"], expected: 28 },
       1: { paths: ['scale','room','birth','relief','zoom'], expected: 19 },
       4: { paths: ['spot', 'offaxis', 'tradeoff', 'deceleration'], expected: 22 },
@@ -240,6 +247,10 @@ for (const meta of CHAPTER_CATALOG) {
       }
       if (!fs.existsSync(path.join(distAssetsDir, htmlImages[i].file))) {
         failures.push(`[${meta.slug}] dist/assets 缺少构建原图文件：${htmlImages[i].file}`);
+      } else {
+        const filename=htmlImages[i].file;
+        const image=await publishedImage(filename,fs.readFileSync(path.join(rootDir,'assets',filename)));
+        if(!image.equals(fs.readFileSync(path.join(distAssetsDir,filename)))) failures.push('出版配图与授权版本不符 '+filename);
       }
     }
   }

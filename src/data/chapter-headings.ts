@@ -333,6 +333,12 @@ const CH04_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
   'ch04-low-voltage-dilemma': [{ id: 'ch04-tradeoff-lab', label: '光阑与总束斑权衡' }],
   'ch04-beam-deceleration': [{ id: 'ch04-deceleration-lab', label: '低电压与束减速实验' }],
 };
+const CH07_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
+  'ch07-differential-pumping': [{id:'ch07-vacuum-lab',label:'真空分区与束路'}],
+  'ch07-charging': [{id:'ch07-charge-lab',label:'电荷与重访间隔'}],
+  'ch07-specimen-drift': [{id:'ch07-motion-lab',label:'扫描时钟与位移'}],
+  'ch07-beam-damage': [{id:'ch07-surface-lab',label:'曝光与表面变化'},{id:'ch07-diagnosis-lab',label:'图像故障诊断室'}],
+};
 const CH06_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
   'ch06-gate-snr': [{ id: 'ch06-resolution-lab', label: '暗缝与四道关卡' }],
   'ch06-sampling-states': [{ id: 'ch06-sampling-lab', label: '移动采样网格' }],
@@ -362,6 +368,7 @@ export function getChapterSidebarGroups(slug: string): readonly SidebarGroup[] {
     if (headings === CH02_HEADINGS && current) current.children.push(...(CH02_EXPERIMENTS[h.id] || []));
     if (headings === CH01_HEADINGS && current) current.children.push(...(CH01_EXPERIMENTS[h.id] || []));
     if (headings === CH04_HEADINGS && current) current.children.push(...(CH04_EXPERIMENTS[h.id] || []));
+    if (headings === CH07_HEADINGS && current) current.children.push(...(CH07_EXPERIMENTS[h.id] || []));
     if (headings === CH06_HEADINGS && current) current.children.push(...(CH06_EXPERIMENTS[h.id] || []));
     if (headings === CH05_HEADINGS && current) current.children.push(...(CH05_EXPERIMENTS[h.id] || []));
   }
@@ -400,6 +407,7 @@ export function getChapterTocEntries(slug: string): ChapterTocEntry[] {
     : headings === CH01_HEADINGS ? CH01_EXPERIMENTS
     : headings === CH04_HEADINGS ? CH04_EXPERIMENTS
     : headings === CH05_HEADINGS ? CH05_EXPERIMENTS
+    : headings === CH07_HEADINGS ? CH07_EXPERIMENTS
     : headings === CH06_HEADINGS ? CH06_EXPERIMENTS : {};
   return headings
     .filter((h) => h.level <= 3)

@@ -17,6 +17,7 @@ const STATION_CHAPTER: Record<string, number> = {
   scan: 6,
   budget: 6,
   metrology: 6,
+  motion: 7,
 };
 
 function anchor(number: number, station: string) {

@@ -21,6 +21,7 @@
 | 第四篇像差、束斑与束减速 | [第四篇档案](docs/CHAPTER_04.md)、[验收记录](docs/CHAPTER_04_CHECKS.md) | [像差基准](simulation/aberration/reference.json)、[像差内核](src/physics/aberration/)、[四站源码](src/experiments/ch04/) |
 | 第五篇散射、探测与计数 | [第五篇档案](docs/CHAPTER_05.md)、[验收记录](docs/CHAPTER_05_CHECKS.md) | [输运基准](simulation/transport/reference.json)、[四站源码](src/experiments/ch05/) |
 | 第六篇分辨率、采样与扫描 | [第六篇档案](docs/CHAPTER_06.md)、[验收记录](docs/CHAPTER_06_CHECKS.md) | [配准记录](simulation/imaging/reference.json)、[成像内核](src/physics/imaging/) |
+| 第七篇真空、伪影与手动诊断 | [第七篇档案](docs/CHAPTER_07.md)、[验收记录](docs/CHAPTER_07_CHECKS.md) | [环境模型](src/physics/environment/)、[五站源码](src/experiments/ch07/)、[出版删节](src/publishing/chapter07.mjs) |
 | 给某段加交互、制作新组件 | [融合与科学表达](docs/VISUALIZATION.md)、[操作手册](docs/PLAYBOOK.md) | 对应原稿和配图，再查[各组件观察任务](SEM-Atlas-项目设计与技术方案.md#每个组件独有的观察任务) |
 | 做整机、索引、正式工程 | [架构](docs/ARCHITECTURE.md)、[决策](docs/DECISIONS.md) | [总体方案](SEM-Atlas-项目设计与技术方案.md)里的八篇教学设计、整机与术语部分 |
 | 只做审查、发布检查或交接 | [验收](docs/QUALITY.md)、[操作手册](docs/PLAYBOOK.md) | 对应版本实际页面、源码、变更记录和未决项 |

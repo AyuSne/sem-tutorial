@@ -1,0 +1,31 @@
+---
+import {withBase,getChapterPath,CHAPTER_CATALOG} from '../../data/catalog'
+import '../ch05/labs.css'
+import './labs.css'
+const stations={
+  vacuum:['01','小孔两侧，气压怎么相差这么多？','真空分区与束路','缩短样品表面的气体路径，可以增加未散射电子比例。','腔体图为教学参考构型。固定样品室压力，按流导乘压差与有效抽速乘压力做稳态收支。粗抽和过渡流不套用分子流近似。水蒸气示例取 300 K、10 keV 与有效截面 1.89 × 10⁻²¹ m²，估计直达比例 exp(−nσL)。散射方向、分子数与机械尺寸只示意。'],
+  charge:['02','同样的剂量，为什么亮斑会变？','荷电与泄漏','两种扫法使用相同总驻留。泄漏时间和重访间隔共同决定电荷积累。','同一颗粒布局覆盖绝缘斑区。按驻留顺序计算区域净电荷，正值表示电子流出更多。局部反馈影响着陆能量、偏转和收集。示例产额曲线、泄漏时间及中和强度均未标定。亮暗不能单独确定电荷符号。'],
+  motion:['03','沿着一条边，看见时间','逐点采样与位移','交变偏转在不同行留下不同的横移。慢扫还可能让波纹混叠。','沿用第六篇光栅、泊松抽样和配准。位移在驻留中点取样。机械例为衰减振荡叠加第二频率，漂移含松弛项。位移曲线显示首遍，图像按完整访问序列合成。帧间平移校正无法消除帧内变形。'],
+  surface:['04','缩回低倍，哪里留下了扫描框？','污染与束损伤','左侧为目标，右侧为旁区。重复照射的区域可能留下沉积和形变。','颗粒几何沿用第六篇，表面换为教学材料。小窗按行照射，移动分子通过相邻网格交换并消耗，沉积降低相对响应。热量扩散衰减，累积损伤使局部结构收缩。一次代表一轮局部照射。全景观察不追加剂量。读数均为相对量。'],
+  diagnosis:['05','先验证哪一个猜想？','图像故障诊断室','对相似症状提出不同假设。检查记录或改变一个条件，再比较证据。','模拟盲例使用同一颗粒布局和独立计数。每次只改变一项设置，重拍改变噪声和照射历史。检查原始记录与停止均不增加曝光。可用线索有歧义时，保留判断并停止。']
+}
+interface Props{kind:keyof typeof stations}
+const {kind}=Astro.props
+const spec=stations[kind]
+const links:Record<string,[number,string,string][]>={
+vacuum:[[2,'ch02-assembly-lab','电子枪结构'],[5,'ch05-chamber-lab','样品室探测器']],
+charge:[[4,'ch04-deceleration-lab','束减速'],[5,'ch05-counting-lab','计数与截断']],
+motion:[[6,'ch06-scan-lab','扫描与配准'],[6,'ch06-sampling-lab','采样混叠']],
+surface:[[5,'ch05-transport-lab','能量沉积'],[6,'ch06-budget-lab','曝光预算']],
+diagnosis:[[4,'ch04-spot-lab','穿焦与像散'],[6,'ch06-metrology-lab','截线与频谱']]
+}
+---
+<section id={'ch07-'+kind+'-lab'} class="lab5 lab7" data-kind={kind} data-atlas-added data-pagefind-ignore="all" tabindex="-1" aria-label={spec[1]}>
+<div class="l5-head"><b><i>{spec[0]}</i>{spec[1]}</b><small>教学模拟 · {spec[2]}</small></div>
+<div class="l5-fallback"><img loading="lazy" width="918" height={kind==='vacuum'?354:kind==='motion'?344:364} src={withBase('images/ch07/'+kind+'.png',import.meta.env.BASE_URL)} alt={spec[3]}/><small>{spec[3]}</small></div>
+<div class="l5-mount"></div>
+<div class="l5-foot">
+<details><summary>模型与边界</summary>{spec[4]}</details>
+{links[kind].map(([number,id,label])=><a data-cross-chapter-link data-origin-anchor={'ch07-'+kind+'-lab'} href={getChapterPath(CHAPTER_CATALOG[number-1].slug,import.meta.env.BASE_URL)+'#'+id}>{label} ↗</a>)}
+<button class="l5-back" hidden>返回原句</button><button class="l5-expand" hidden>展开</button>
+</div></section>

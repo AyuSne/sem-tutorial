@@ -6,6 +6,8 @@ import { enhanceChapter01 } from './enhance-chapter01.mjs';
 import { enhanceChapter04 } from './enhance-chapter04.mjs';
 import { enhanceChapter05 } from './enhance-chapter05.mjs';
 import { enhanceChapter06 } from './enhance-chapter06.mjs';
+import { readingEdition } from '../src/publishing/chapter07.mjs';
+import { enhanceChapter07 } from './enhance-chapter07.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -204,6 +206,8 @@ function convertChapter(meta) {
 
   if(meta.number===2){ ({body,phraseBindings}=enhanceChapter02(normalized)); } else if (meta.number === 1) {
     ({ body, phraseBindings } = enhanceChapter01(normalized));
+  } else if (meta.number === 7) {
+    ({ body, phraseBindings } = enhanceChapter07(readingEdition(normalized)));
   } else if (meta.number === 6) {
     ({ body, phraseBindings } = enhanceChapter06(normalized));
   } else if (meta.number === 5) {

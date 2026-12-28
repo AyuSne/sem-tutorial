@@ -153,6 +153,7 @@
   <label>
     总驻留<input type="range" min=".1" max="32" step=".1" bind:value={v.total} />{v.total.toFixed(1)} μs
   </label>
+  <a data-cross-chapter-link data-origin-anchor="ch06-scan-lab" href={chapter(7,'motion')} on:click={()=>transfer('motion',cfg)}>沿用扫描条件观察环境扰动 ↗</a>
   {#if v.gun}<a data-cross-chapter-link data-origin-anchor="ch06-scan-lab" href={chapter(2,'compare')} on:click={()=>transfer('compare',{gun:v.gun,currentPa:v.pA,voltageKv:v.voltageKv,alphaMrad:v.alphaMrad,mode:0,dwell:v.total,ripple:v.ripple,detail:v.ripple?'flash':''})}>追溯电子源 ↗</a><small>发射波动 ±{v.ripple??0}%</small>{/if}
   <label>束流<input type="range" min="1" max="100" step="any" bind:value={v.pA} />{+v.pA.toPrecision(4)} pA</label>
   {#if v.mode !== 'slow'}<select aria-label="重复访问次数" bind:value={v.passes}>

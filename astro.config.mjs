@@ -7,6 +7,7 @@ import svelte from '@astrojs/svelte';
 import { defineConfig } from 'astro/config';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
+import { publishedImage } from './src/publishing/chapter07.mjs';
 import { rehypeChapterAssets } from './src/publishing/rehype-chapter-assets.ts';
 import { rehypeSemanticHeadings } from './src/publishing/rehype-semantic-headings.ts';
 import { remarkCjkStrong } from './src/publishing/remark-cjk-strong.ts';
@@ -65,7 +66,7 @@ function readonlyAssetsBridge() {
                       if (!fs.existsSync(abs)) return next();
                       res.setHeader('Content-Type', 'image/png');
                       res.setHeader('Cache-Control', 'public, max-age=3600');
-                      res.end(fs.readFileSync(abs));
+                      publishedImage(rel,fs.readFileSync(abs)).then(image=>res.end(image),next);
                       return;
                     }
 
@@ -92,7 +93,7 @@ function readonlyAssetsBridge() {
           },
         });
       },
-      'astro:build:done': ({ dir }) => {
+      'astro:build:done': async ({ dir }) => {
         const outAssetsDir = path.join(fileURLToPath(dir), 'assets');
         fs.mkdirSync(outAssetsDir, { recursive: true });
         for (const filename of collectReferencedAuthorPngs()) {
@@ -100,7 +101,7 @@ function readonlyAssetsBridge() {
           if (!fs.existsSync(src)) {
             throw new Error(`缺少章节引用的作者原图：${filename}`);
           }
-          fs.copyFileSync(src, path.join(outAssetsDir, filename));
+          fs.writeFileSync(path.join(outAssetsDir,filename),await publishedImage(filename,fs.readFileSync(src)));
         }
       },
     },
