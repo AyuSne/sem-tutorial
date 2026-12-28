@@ -39,21 +39,42 @@ export function poisson(mean: number, u: () => number) {
       k = Math.floor(((2 * a) / s + b) * x + mean + 0.43);
     if (s >= 0.07 && v <= vr) return k;
     if (k < 0 || (s < 0.013 && v > s)) continue;
-    if (Math.log((v * invAlpha) / (a / (s * s) + b)) <= -mean + k * Math.log(mean) - logFactorial(k))
+    if (
+      Math.log((v * invAlpha) / (a / (s * s) + b)) <=
+      -mean + k * Math.log(mean) - logFactorial(k)
+    )
       return k;
   }
 }
-export function capture(image: Float32Array, dwell: number, frames: number, seed: number) {
+export function emissionFactor(timeUs: number, ripple: number) {
+  return 1 + (ripple / 100) * Math.sin(timeUs * 1e-6 * 100 * Math.PI);
+}
+export function capture(
+  image: Float32Array,
+  dwell: number,
+  frames: number,
+  seed: number,
+  currentPa = 50,
+  ripple = 0,
+) {
   const counts = new Uint32Array(image.length);
-  // 50 pA，信号图为每个入射电子的相对响应，满量程有效收集系数 0.2。
-  const scale = ((50 * dwell * 1e-18) / 1.602176634e-19) * 0.2;
+  const scale = ((currentPa * dwell * 1e-18) / 1.602176634e-19) * 0.2;
   for (let f = 0; f < frames; f++) {
     const u = random(seed, f);
-    for (let i = 0; i < image.length; i++) counts[i] += poisson((image[i] * scale) / frames, u);
+    for (let i = 0; i < image.length; i++)
+      counts[i] += poisson(
+        ((image[i] * scale) / frames) *
+          emissionFactor(((f * image.length + i + 0.5) * dwell) / frames, ripple),
+        u,
+      );
   }
   return { counts, scale };
 }
-export function mapGray({ counts, scale }: ReturnType<typeof capture>, gain: number, offset: number) {
+export function mapGray(
+  { counts, scale }: ReturnType<typeof capture>,
+  gain: number,
+  offset: number,
+) {
   const bins = new Uint32Array(256),
     gray = new Uint8ClampedArray(counts.length);
   let dark = 0,

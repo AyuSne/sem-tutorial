@@ -127,8 +127,9 @@ for (const meta of CHAPTER_CATALOG) {
     continue;
   }
 
-  if ([1,4,5,6].includes(meta.number)) {
+  if ([1,2,4,5,6].includes(meta.number)) {
     const specs = {
+      2: { paths: ["assembly","barrier","wehnelt","anodes","origin","compare"], expected: 28 },
       1: { paths: ['scale','room','birth','relief','zoom'], expected: 19 },
       4: { paths: ['spot', 'offaxis', 'tradeoff', 'deceleration'], expected: 22 },
       5: { paths: ['transport', 'chamber', 'contrast', 'counting'], expected: 16 },

@@ -14,7 +14,7 @@
   export let lab: HTMLElement;
   const initial = {
     ...diagnostic,
-    fromCount: false,
+    fromCount: false,pA:50,ripple:0,
     dwell: 1,
     frames: 1,
     probe: defaultProbe,
@@ -33,7 +33,7 @@
   const names = ['失焦', '像散', '欠采样', '漂移', '低 SNR', '空放大'];
   function fromCounting() {
     const source = field(false).se;
-    const raw = capture(source, v.dwell, v.frames, v.seed),
+    const raw = capture(source, v.dwell, v.frames, v.seed,v.pA,v.ripple),
       mapped = mapGray(raw, v.gain, v.offset);
     const x0 = Math.max(0, Math.min(width - 128, (v.probe % width) - 64)),
       y0 = Math.max(0, Math.min(height - 128, Math.floor(v.probe / width) - 64));

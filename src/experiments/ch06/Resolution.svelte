@@ -20,7 +20,7 @@
     contrast: 1,
     step: 0.75,
     dwell: 2,
-    pA: 50,
+    pA: 50,gun:'',
     noise: true,
     fromTilt: 0,
     probeSpec: undefined as ProbeOpticalSpec | undefined,
@@ -141,7 +141,7 @@
   <label><input type="checkbox" bind:checked={v.noise} disabled={!v.step} />计数噪声</label>
 </div>
 <div class="row">
-  <label>束流<input type="range" min="1" max="100" bind:value={v.pA} />{v.pA} pA</label><label>
+  <label>束流<input type="range" min={Math.min(1,v.pA)} max={Math.max(100,v.pA)} step="any" bind:value={v.pA} />{+v.pA.toPrecision(4)} pA</label><label>
     驻留<input type="range" min=".1" max="30" step=".1" bind:value={v.dwell} />{v.dwell} μs
   </label>
   <button on:click={() => v.seed++}>换种子</button>
@@ -165,6 +165,7 @@
   >
     用当前条件追溯电子轨迹 ↗
   </a>{/if}
+{#if v.gun && v.probeSpec}<a class="l5-transfer" data-cross-chapter-link data-origin-anchor="ch06-resolution-lab" href={chapter(4,'tradeoff')} on:click={()=>transfer('tradeoff',{gun:v.gun,currentPa:v.pA,voltageKv:v.probeSpec?.voltageKv,alphaMrad:v.probeSpec?.alphaMrad})}>追溯电子源与光阑 ↗</a>{/if}
 {#if v.probeSpec || v.beam >= 2.5}<a
     class="l5-transfer"
     data-cross-chapter-link

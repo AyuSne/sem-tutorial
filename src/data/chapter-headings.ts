@@ -312,6 +312,14 @@ export const CH03_SIDEBAR_GROUPS: readonly SidebarGroup[] = [
   },
 ] as const;
 
+const CH02_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
+  'ch02-work-function': [{id:'ch02-assembly-lab',label:'电子源装在枪的哪里？'}],
+  'ch02-thermionic': [{id:'ch02-barrier-lab',label:'加热和电场各改变了什么？'}],
+  'ch02-wehnelt-potential': [{id:'ch02-wehnelt-lab',label:'几百伏如何控制一万伏？'}],
+  'ch02-feg-structure': [{id:'ch02-anodes-lab',label:'引出 4 kV，出枪只有 1 keV？'}],
+  'ch02-why-small-crossover': [{id:'ch02-origin-lab',label:'透镜缩小的是哪一个点？'}],
+  'ch02-three-limits': [{id:'ch02-compare-lab',label:'换一支枪，同一条缝还能看清吗？'}],
+};
 const CH01_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
   'ch01-wavelength-limit': [{id:'ch01-scale-lab',label:'从毫米到纳米'}],
   'ch01-measure-not-photograph': [{id:'ch01-room-lab',label:'用数字画一张图'}],
@@ -351,6 +359,7 @@ export function getChapterSidebarGroups(slug: string): readonly SidebarGroup[] {
     } else if (h.level === 3 && current) {
       current.children.push({ id: h.id, label: h.shortLabel });
     }
+    if (headings === CH02_HEADINGS && current) current.children.push(...(CH02_EXPERIMENTS[h.id] || []));
     if (headings === CH01_HEADINGS && current) current.children.push(...(CH01_EXPERIMENTS[h.id] || []));
     if (headings === CH04_HEADINGS && current) current.children.push(...(CH04_EXPERIMENTS[h.id] || []));
     if (headings === CH06_HEADINGS && current) current.children.push(...(CH06_EXPERIMENTS[h.id] || []));
@@ -387,6 +396,7 @@ export interface ChapterTocEntry {
 export function getChapterTocEntries(slug: string): ChapterTocEntry[] {
   const headings = CHAPTER_HEADINGS[slug] || [];
   const extras = headings === CH03_HEADINGS ? CH03_TOC_EXTRAS
+    : headings === CH02_HEADINGS ? CH02_EXPERIMENTS
     : headings === CH01_HEADINGS ? CH01_EXPERIMENTS
     : headings === CH04_HEADINGS ? CH04_EXPERIMENTS
     : headings === CH05_HEADINGS ? CH05_EXPERIMENTS

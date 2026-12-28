@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { take } from '../../stores/experiment-transfer';
+  import { take,chapter,transfer } from '../../stores/experiment-transfer';
   import { point } from '../../data/teaching-samples/atlas01';
   import { standard, integrate, region, type Series } from '../../physics/imaging/scan';
   import { schedule, type Mode } from '../../physics/imaging/schedule';
@@ -153,7 +153,8 @@
   <label>
     总驻留<input type="range" min=".1" max="32" step=".1" bind:value={v.total} />{v.total.toFixed(1)} μs
   </label>
-  <label>束流<input type="range" min="1" max="100" bind:value={v.pA} />{v.pA} pA</label>
+  {#if v.gun}<a data-cross-chapter-link data-origin-anchor="ch06-scan-lab" href={chapter(2,'compare')} on:click={()=>transfer('compare',{gun:v.gun,currentPa:v.pA,voltageKv:v.voltageKv,alphaMrad:v.alphaMrad,mode:0,dwell:v.total,ripple:v.ripple,detail:v.ripple?'flash':''})}>追溯电子源 ↗</a><small>发射波动 ±{v.ripple??0}%</small>{/if}
+  <label>束流<input type="range" min="1" max="100" step="any" bind:value={v.pA} />{+v.pA.toPrecision(4)} pA</label>
   {#if v.mode !== 'slow'}<select aria-label="重复访问次数" bind:value={v.passes}>
       {#each [1, 2, 4, 8, 16, 32] as count}<option value={count}>{count} 遍</option>{/each}
     </select>{/if}

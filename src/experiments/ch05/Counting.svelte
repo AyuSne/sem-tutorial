@@ -3,22 +3,22 @@
   import { onMount } from 'svelte';
   import { defaultProbe, point } from '../../data/teaching-samples/atlas01';
   import { field } from '../../physics/detector-response';
-  import { capture, mapGray } from '../../physics/counting-statistics';
+  import { capture, mapGray, emissionFactor } from '../../physics/counting-statistics';
   import { restore, save, listen, jump } from './shared';
   import Micro from './Micro.svelte';
   export let lab: HTMLElement;
-  const initial = { dwell: 1, frames: 1, seed: 501, gain: 1, offset: 0, probe: defaultProbe };
+  const initial = { pA:50,ripple:0,gun:'',voltageKv:10,alphaMrad:5,dwell: 1, frames: 1, seed: 501, gain: 1, offset: 0, probe: defaultProbe };
   const incoming = take<typeof initial>('counting');
   const state = incoming ? { ...initial, ...incoming } : restore('counting', initial),
     source = field(false).se;
-  let { dwell, frames, seed, gain, offset, probe } = state;
-  $: raw = capture(source, dwell, frames, seed);
+  let { pA,ripple,gun,voltageKv,alphaMrad,dwell, frames, seed, gain, offset, probe } = state;
+  $: raw = capture(source, dwell, frames, seed,pA,ripple);
   $: mapped = mapGray(raw, gain, offset);
-  $: lambda = raw.scale * source[probe];
+  $: lambda = raw.scale * source[probe]*Array.from({length:frames},(_,frame)=>emissionFactor((frame*source.length+probe+.5)*dwell/frames,ripple)).reduce((sum,item)=>sum+item,0)/frames;
   $: p = point(probe);
-  $: save('counting', { dwell, frames, seed, gain, offset, probe });
+  $: save('counting', { pA,ripple,gun,voltageKv,alphaMrad,dwell, frames, seed, gain, offset, probe });
   function reset() {
-    ({ dwell, frames, seed, gain, offset, probe } = initial);
+    ({ pA,ripple,gun,voltageKv,alphaMrad,dwell, frames, seed, gain, offset, probe } = initial);
   }
   onMount(() => {
     lab.classList.add('ready');
@@ -40,7 +40,9 @@
   }
 </script>
 
+{#if gun}<div class="row"><a data-cross-chapter-link data-origin-anchor="ch05-counting-lab" href={chapter(2,'compare')} on:click={()=>transfer('compare',{gun,currentPa:pA,voltageKv,alphaMrad,dwell,mode:0,ripple,detail:ripple?'flash':''})}>追溯电子源 ↗</a><small>入射 {voltageKv} keV　参考半角 {alphaMrad} mrad　波动 ±{ripple}%　固定 SE 响应</small></div>{/if}
 <div class="row">
+  <label>探针电流<input type="range" min="1" max="100" step="any" bind:value={pA}/>{+pA.toPrecision(4)} pA</label>
   <label>
     总驻留 <input type="range" min=".1" max="32" step=".1" bind:value={dwell} />{dwell.toFixed(1)} μs
   </label>
@@ -104,7 +106,7 @@
   ).toFixed(2)}%
 </div>
 <div class="hint">
-  铜色虚线指向选中像素。调整增益和偏置时保留原始计数。驻留 ×4 提高理论 SNR 至两倍，单次计数仍有波动。
+  铜色虚线指向选中像素。调整增益和偏置时保留原始计数。稳定源下驻留 ×4 提高理论 SNR 至两倍，单次计数仍有波动。
 </div>
 
 <a
@@ -114,7 +116,7 @@
   href={chapter(6, 'scan')}
   on:click={() =>
     transfer('scan', {
-      total: dwell,
+      pA,ripple,gun,voltageKv,alphaMrad,total: dwell,
       passes: frames,
       seed,
       mode: frames === 1 ? 'slow' : 'frame',
@@ -129,7 +131,7 @@
   data-cross-chapter-link
   data-origin-anchor="ch05-counting-lab"
   href={chapter(6, 'metrology')}
-  on:click={() => transfer('metrology', { gain, offset, probe, fromCount: true, dwell, frames, seed })}
+  on:click={() => transfer('metrology', { pA,ripple,gain, offset, probe, fromCount: true, dwell, frames, seed })}
 >
   检查截断后的边缘 ↗
 </a>

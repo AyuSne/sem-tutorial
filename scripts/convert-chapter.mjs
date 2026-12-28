@@ -1,6 +1,7 @@
 // 从只读作者原稿生成可维护的 MDX 工作稿，不修改原稿一个字。
 // 支持单章（如 `node scripts/convert-chapter.mjs 08`）或全书（`--all`）。
 // 处理：单行/缩进/引用块内 `$$...$$` 块级规范化；第三篇保留 7 三维站、5 二维图、宽屏并读与 30 处短语锚定。
+import { enhanceChapter02 } from './enhance-chapter02.mjs';
 import { enhanceChapter01 } from './enhance-chapter01.mjs';
 import { enhanceChapter04 } from './enhance-chapter04.mjs';
 import { enhanceChapter05 } from './enhance-chapter05.mjs';
@@ -201,7 +202,7 @@ function convertChapter(meta) {
   let body = normalized;
   let phraseBindings = 0;
 
-  if (meta.number === 1) {
+  if(meta.number===2){ ({body,phraseBindings}=enhanceChapter02(normalized)); } else if (meta.number === 1) {
     ({ body, phraseBindings } = enhanceChapter01(normalized));
   } else if (meta.number === 6) {
     ({ body, phraseBindings } = enhanceChapter06(normalized));

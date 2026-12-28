@@ -79,7 +79,7 @@
       class="l5-transfer"
       data-cross-chapter-link
       data-origin-anchor="ch01-birth-lab"
-      href={getChapterPath(CHAPTER_CATALOG[active].slug, import.meta.env.BASE_URL)}
+      href={getChapterPath(CHAPTER_CATALOG[active].slug, import.meta.env.BASE_URL)+(active===1?'#ch02-assembly-lab':'')}
     >
       读第{CHAPTER_CATALOG[active].zhNum}篇 ↗
     </a>{/if}

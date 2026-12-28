@@ -1,5 +1,6 @@
 // 首页可交互 SEM 整机教学参考构型半剖三维场景（复用第三篇同源车削/拉丝 Shader 材质库）。
 // 自上而下：高压电子枪 → C1/C2 双聚光镜 → 光阑/偏转扫描段 → 锥形极靴物镜 → 真空样品室（ET/BSE 探测器、五轴样品台、侧向抽气法兰）。
+import { cartridge } from './gun-assembly';
 import * as THREE from 'three';
 import { type AlloyName, createAlloyLibrary } from '@/visualization/renderer/alloy-materials';
 import { createGeometryHelpers } from '@/visualization/renderer/geometry-helpers';
@@ -95,28 +96,10 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   hGun.barrel(gunGroup, 2.15, 3.25, 10.65, 11.02, 'lip', 'lip', 72);
   hGun.barrel(gunGroup, 2.2, 3.3, 7.85, 8.22, 'iron', 'section', 72);
   hGun.barrel(gunGroup, 2.2, 3.32, 8.22, 8.28, 'lip', 'lip', 72);
-  // 控制极（Wehnelt 栅帽）+ 针尖阴极发射体
-  hGun.part(
-    gunGroup,
-    [
-      [0.24, 9.28],
-      [0.32, 9.2],
-      [1.12, 9.2],
-      [1.45, 9.52],
-      [1.45, 10.55],
-      [1.15, 10.55],
-      [1.15, 9.58],
-      [0.32, 9.48],
-    ],
-    'steel',
-    'section',
-    64
-  );
-  const emitter = hGun.mesh(gunGroup, new THREE.ConeGeometry(0.18, 0.72, 24), 'gold');
-  emitter.rotation.x = PI;
-  emitter.position.y = 9.75;
-  // 阳极引出板（中心开孔）
-  hGun.barrel(gunGroup, 0.28, 2.18, 8.32, 8.56, 'moly', 'molyFace', 64);
+  const insert = hGun.group(gunGroup);
+  insert.position.y = 9.53;
+  insert.scale.set(.97, .73, .97);
+  cartridge(insert, hGun, 'tungsten');
   for (let j = 0; j < 8; j++) {
     const a = ((j + 0.5) * tau) / 8;
     const bolt = hGun.mesh(gunGroup, new THREE.CylinderGeometry(0.12, 0.12, 0.14, 12), 'steel');

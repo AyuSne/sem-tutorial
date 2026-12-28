@@ -34,6 +34,7 @@ export const HOME_COLUMN_PINS: readonly ColumnPinSpec[] = [
     label: '电子枪',
     region: 'gun',
     chapterNumber: 2,
+    targetAnchor: 'ch02-assembly-lab',
     anchor3d: [2.1, 9.6, 0.2],
     side: 1,
   },

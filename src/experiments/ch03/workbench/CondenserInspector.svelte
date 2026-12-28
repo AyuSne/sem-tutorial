@@ -65,8 +65,8 @@
   <div class="components">
     <div>C1 缩小　{info.m1.toFixed(1)}×</div>
     <div>C2 缩小　{info.m2.toFixed(1)}×</div>
-    <div>d₂ 束腰　{info.d2.toFixed(2)} μm</div>
-    <div>d₃ 束腰　{info.d3.toFixed(2)} μm</div>
+    <div>d₂ 束腰　{+info.d2.toPrecision(3)} μm</div>
+    <div>d₃ 束腰　{+info.d3.toPrecision(3)} μm</div>
   </div>
   <p>
     {#if s.mode === 1}

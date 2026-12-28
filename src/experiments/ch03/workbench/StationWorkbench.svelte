@@ -1,4 +1,8 @@
 <script lang="ts">
+  import {chapter,take,transfer} from '@/stores/experiment-transfer'
+  import {sources,available,probe} from '@/physics/source'
+  import type {GunId} from '@/physics/aberration/optical-model'
+  import {onDestroy} from 'svelte'
   import { onMount } from 'svelte';
   import { getChapterPath } from '@/data/catalog';
   import { APERTURE_HOLES, type ApertureMetrics } from '@/physics/aperture-optics';
@@ -754,8 +758,23 @@
     ask(true);
   }
 
+  onDestroy(()=>{if(typeof window!=='undefined')window.removeEventListener('atlasbeam',receiveSource)})
+  function receiveSource(event:Event){
+    if(s.kind==='aperture')incoming=(event as CustomEvent<Beam>).detail
+  }
+  let fixedScale=$state(false)
+  type Beam = {gun:GunId;voltageKv:number;currentPa:number;sourceImageNm?:number}
+  let incoming=$state<Beam|null>(null)
   onMount(() => {
     hydrated = true;
+    if(s.kind==='aperture')window.addEventListener('atlasbeam',receiveSource)
+    if(s.kind==='condense'||s.kind==='aperture'){
+      const carry=take<Beam>(id)
+      if(carry?.gun && sources[carry.gun]){
+        incoming={gun:carry.gun,voltageKv:carry.voltageKv??10,currentPa:carry.currentPa??50,sourceImageNm:carry.sourceImageNm}
+        if(s.kind==='condense')s.sourceUm=sources[carry.gun].diameter/1000
+      }
+    }
     const hub = getStageHub();
     if (!hub.hasWebGL) {
       webglAvailable = false;
@@ -865,6 +884,7 @@
     };
   });
 </script>
+
 
 <section
   class="station"
@@ -1526,5 +1546,19 @@
         </a>
       </small>
     {/if}
+  {/if}
+  {#if incoming && s.kind==='condense' && condenseMetrics}
+    <small>第二篇 · {sources[incoming.gun].name}　物径 {sources[incoming.gun].diameter} nm　缩倍 {+condenseMetrics.mTotal.toPrecision(4)} 倍　中间像 {+(condenseMetrics.d3*1000).toPrecision(4)} nm
+      <a class="derivation-link" data-cross-chapter-link data-origin-anchor="condense" href={chapter(3,'aperture3d')} onclick={()=>{window.dispatchEvent(new CustomEvent('atlasbeam',{detail:{...incoming,sourceImageNm:(condenseMetrics?.d3??0)*1000}}))}}>沿用中间像选孔 ↗</a>
+    </small>
+  {:else if incoming && s.kind==='aperture' && apertureMetrics}
+    {@const angle=apertureMetrics.alpha_mrad}
+    {@const intermediate=incoming.sourceImageNm??sources[incoming.gun].diameter}
+    {@const diameter=fixedScale?intermediate/40:probe(incoming.gun,incoming.voltageKv,angle,incoming.currentPa).dgNm}
+    {@const limit=available(incoming.gun,incoming.voltageKv,angle,diameter)}
+    <small><label><input type="checkbox" bind:checked={fixedScale}/> 固定末级缩倍 40 倍</label>　{sources[incoming.gun].name} · {fixedScale?'固定末级':'按目标 '+(+incoming.currentPa.toPrecision(4))+' pA 反算'}，末级物像径比 {+(intermediate/diameter).toPrecision(4)}，几何像 {+diameter.toPrecision(3)} nm。按本图 10 mm 等效距离、均匀亮度估算，理论通过上限 {+limit.toPrecision(3)} pA。未计上游截获。
+    {#if apertureMetrics.aligned && apertureMetrics.centerPassed}
+    <a class="derivation-link" data-cross-chapter-link data-origin-anchor="aperture3d" href={chapter(4,'tradeoff')} onclick={()=>transfer('tradeoff',{gun:incoming?.gun,voltageKv:incoming?.voltageKv,currentPa:fixedScale?limit:incoming?.currentPa,alphaMrad:angle,wdMm:10})}>带当前半角与亮度上限进入第四篇 ↗</a>
+    {:else}对中后可传递。{/if}</small>
   {/if}
 </section>

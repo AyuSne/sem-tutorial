@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { chapter, transfer } from '../../stores/experiment-transfer';
+  import { chapter, transfer,take } from '../../stores/experiment-transfer';
   import {
     computeProbePSF,
     computeSpotBudget,
@@ -32,7 +32,8 @@
     taskNote: '',
   };
 
-  let v = restore('4-tradeoff', init);
+  const incoming=take<typeof init>('tradeoff')
+  let v = incoming?{...init,...incoming}:restore('4-tradeoff', init);
 
   function applyPreset(action: string) {
     if (action === 'hires' || action === 'bottleneck') {
@@ -269,8 +270,8 @@
   <label>
     {v.constraint === 'fixed-current' ? '目标束流' : '30 μm 基准束流'}
     <select aria-label="束流档位" bind:value={v.currentPa}>
-      {#each [1, 10, 50, 200, 500, 2000, 5000] as cur}
-        <option value={cur}>{cur >= 1000 ? cur / 1000 + ' nA' : cur + ' pA'}</option>
+      {#each Array.from(new Set([1,10,50,200,500,2000,5000,v.currentPa])).sort((left,right)=>left-right) as cur}
+        <option value={cur}>{cur >= 1000 ? +(cur / 1000).toPrecision(4) + ' nA' : +cur.toPrecision(4) + ' pA'}</option>
       {/each}
     </select>
   </label>
@@ -420,14 +421,19 @@
     class="l5-transfer"
     data-cross-chapter-link
     data-origin-anchor="ch04-tradeoff-lab"
+    href={chapter(2,'compare')} on:click={()=>transfer('compare',{gun:v.gun,currentPa:budget.currentPa,voltageKv:v.voltageKv,alphaMrad:v.alphaMrad,mode:0})}>回到第二篇比较电子源 ↗</a>
+  {#if budget.currentPa>=1 && budget.currentPa<=100}
+  <a class="l5-transfer" data-cross-chapter-link data-origin-anchor="ch04-tradeoff-lab" href={chapter(5,'counting')} on:click={()=>transfer('counting',{gun:v.gun,pA:budget.currentPa,voltageKv:v.voltageKv,alphaMrad:v.alphaMrad})}>带当前电流去计数 ↗</a>
+  {/if}
+  <a class="l5-transfer" data-cross-chapter-link data-origin-anchor="ch04-tradeoff-lab"
     href={chapter(6, 'resolution')}
     on:click={() =>
       transfer('resolution', {
-        probeSpec,
+        probeSpec,gun:v.gun,
         probeLabel: `${v.voltageKv} kV · α=${v.alphaMrad.toFixed(1)} mrad (${gunSpec.label})`,
         beam: Number(psfCheck.d50Nm.toFixed(2)),
         keV: Math.max(1, Math.min(30, Math.round(v.voltageKv))),
-        pA: Math.max(1, Math.min(100, Math.round(budget.currentPa))),
+        pA: budget.currentPa,
       })}
   >
     将当前束斑与束流送入第六篇四道关卡 ↗

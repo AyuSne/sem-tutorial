@@ -1,6 +1,6 @@
 import { field } from '../detector-response.ts';
 import { random } from '../electron-transport/model.ts';
-import { poisson } from '../counting-statistics.ts';
+import { poisson, emissionFactor } from '../counting-statistics.ts';
 import { plane, sample, type ImagePlane } from './fourier.ts';
 import { register, type Shift } from './registration.ts';
 import { schedule, basic, type Schedule } from './schedule.ts';
@@ -17,6 +17,10 @@ export type Scan = Schedule & {
   curved: boolean;
   pattern: Pattern | 'atlas';
   probe?: number;
+  ripple?: number;
+  gun?: string;
+  voltageKv?:number;
+  alphaMrad?:number;
 };
 export const standard: Scan = {
   ...basic,
@@ -78,7 +82,7 @@ export function acquire(s: Scan) {
         if (inside) outside = true;
         continue;
       }
-      const expected = sample(source, w, a, b) * scale;
+      const expected = sample(source, w, a, b) * scale * emissionFactor(clock.time(x+ox,y+oy,k),s.ripple??0);
       const count =
         poisson(expected, u) +
         (s.read ? s.read * Math.sqrt(-2 * Math.log(read())) * Math.cos(2 * Math.PI * read()) : 0);

@@ -1,7 +1,7 @@
 // 电子光学像差解析模型与总束斑 RSS 权衡求解器（与第四、八篇公式和算例口径严格统一）。
 // 证据层级：解析近似；显式区分固定目标束流与固定聚光镜两套约束，以及几何全宽口径与实测 PSF 口径。
 
-export type GunId = 'cold-feg' | 'schottky' | 'tungsten';
+export type GunId = 'cold-feg' | 'schottky' | 'tungsten' | 'lab6';
 export type LensPresetId = 'virtual-sem' | 'conventional' | 'immersion';
 export type TradeoffConstraint = 'fixed-current' | 'fixed-condenser';
 
@@ -25,6 +25,12 @@ export const GUN_PRESETS: Record<GunId, GunSpec> = {
     label: '肖特基场发射 (Schottky)',
     deltaEEv: 0.6,
     reducedBrightness: 1e8,
+  },
+  lab6: {
+    id: 'lab6',
+    label: '六硼化镧 (LaB₆)',
+    deltaEEv: 1.5,
+    reducedBrightness: 1e6,
   },
   tungsten: {
     id: 'tungsten',

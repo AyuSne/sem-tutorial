@@ -12,6 +12,7 @@ import type { LensCameraMotion, SceneLabel } from './lens-scene';
 
 export interface CondenserStationState {
   kind: 'condense';
+  sourceUm?:number;
   mode: number;
   v1: number;
   v2: number;
@@ -213,10 +214,11 @@ export function createCondenserScene(): CondenserSceneController {
   let lastKey = '';
 
   function rebuildBeams(s: CondenserStationState): CondenserOpticsResult {
-    const key = [s.mode, s.v1.toFixed(2), s.v2.toFixed(2), s.zoomLock ? 1 : 0].join();
+    const key = [s.sourceUm,s.mode, s.v1.toFixed(2), s.v2.toFixed(2), s.zoomLock ? 1 : 0].join();
     if (key === lastKey && cached) return cached;
     lastKey = key;
     cached = computeCondenserOptics({
+      sourceUm:s.sourceUm,
       mode: s.mode,
       v1: s.v1,
       v2: s.v2,

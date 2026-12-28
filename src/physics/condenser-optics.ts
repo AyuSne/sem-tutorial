@@ -2,6 +2,7 @@
 // 原文例值：d1 = 20 μm，u1 = 100 mm，L12 = 110 mm，zSpray = 152 mm，zAp = 262 mm。
 
 export interface CondenserInput {
+  sourceUm?: number;
   mode: number;
   v1: number; // mm
   v2: number; // mm
@@ -85,7 +86,7 @@ export function computeCondenserOptics(input: CondenserInput): CondenserOpticsRe
   const m1 = u1 / v1;
   const m2 = u2 / v2;
   const mTotal = m1 * m2;
-  const d1 = 20;
+  const d1 = input.sourceUm ?? 20;
   const d2 = d1 / m1;
   const d3 = d2 / m2;
 

@@ -1,6 +1,9 @@
 import { getChapterPath, CHAPTER_CATALOG } from '../data/catalog';
 
 const STATION_CHAPTER: Record<string, number> = {
+  compare: 2,
+  condense: 3,
+  aperture3d: 3,
   spot: 4,
   offaxis: 4,
   tradeoff: 4,
@@ -16,15 +19,11 @@ const STATION_CHAPTER: Record<string, number> = {
   metrology: 6,
 };
 
+function anchor(number: number, station: string) {
+  return number === 3 ? '#' + station : '#ch0' + number + '-' + station + '-lab';
+}
 export function chapter(n: number, station: string) {
-  return (
-    getChapterPath(CHAPTER_CATALOG[n - 1].slug, import.meta.env.BASE_URL) +
-    '#ch0' +
-    n +
-    '-' +
-    station +
-    '-lab'
-  );
+  return getChapterPath(CHAPTER_CATALOG[n - 1].slug, import.meta.env.BASE_URL) + anchor(n, station);
 }
 const key = 'atlas:experiment:1';
 export function transfer(to: string, state: object) {
@@ -41,7 +40,7 @@ export function take<T extends object>(station: string): Partial<T> | null {
       !entry ||
       entry.to !== station ||
       Date.now() - entry.at > 120000 ||
-      location.hash !== '#ch0' + ch + '-' + station + '-lab'
+      location.hash !== anchor(ch, station)
     )
       return null;
     sessionStorage.removeItem(key);
