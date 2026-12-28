@@ -9,6 +9,17 @@ export type ElementId = keyof typeof materials;
 export type Input = { element: ElementId; keV: number; tilt: number; seed: number };
 export const baseline: Input = { element: 'Si', keV: 20, tilt: 0, seed: 5027 };
 
+export function transportDomain(keV: number) {
+  return keV >= 1 && keV <= 30;
+}
+
+export function transportNote(element: ElementId, keV: number) {
+  if (element === 'Au') {
+    return '金的屏蔽散射近似偏差较大。深度、背散射率与信号展宽仅看模型趋势，增加样本不能消除偏差。';
+  }
+  return keV < 10 ? '低能区仅作模型比较，读数未经实物标定。' : '';
+}
+
 export function rangeKO({ element, keV }: Input) {
   const { A, Z, rho } = materials[element];
   return (27.6 * A * keV ** 1.67) / (rho * Z ** 0.889);

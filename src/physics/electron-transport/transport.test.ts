@@ -83,14 +83,14 @@ describe('半无限平面输运', () => {
       expect(Math.abs(d(a) / d(b) - 1)).toBeLessThan(k === 0 ? 0.04 : 0.12);
     }
   });
-  it('30 keV 与经验背散射曲线对照', () => {
-    for (const element of Object.keys(materials) as ElementId[]) {
+  it.each(Object.keys(materials) as ElementId[])(
+    '30 keV 与经验背散射曲线对照 · %s', (element) => {
       const { Z } = materials[element];
       const empirical = -0.0254 + 0.016 * Z - 1.86e-4 * Z ** 2 + 8.3e-7 * Z ** 3;
       const eta = measures(simulation({ ...baseline, element, keV: 30 }).run(4096)).eta;
       expect(Math.abs(eta - empirical)).toBeLessThan(0.09);
-    }
-  });
+    },
+  );
   it('多种子收敛与独立回归区间', () => {
     const errors = [0, 0, 0];
     const row = reference.rows.find((r) => r.element === 'Si' && r.keV === 20)!.values.at(-1)!;

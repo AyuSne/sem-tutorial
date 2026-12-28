@@ -105,10 +105,12 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
     const stageGrp = new THREE.Group();
     const tiltRad = (v.tiltDeg * Math.PI) / 180;
     stageGrp.rotation.z = -tiltRad;
+    const tiltScale = Math.min(1, (wdVis - 0.4) / (4.4 * Math.sin(tiltRad) || 1));
+    stageGrp.scale.setScalar(tiltScale);
     const topDisk = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.3, 0.45, 72), alloy.steel);
-    topDisk.position.y = -0.24;
+    topDisk.position.y = -0.345;
     const wafer = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.12, 64), alloy.copper);
-    wafer.position.y = 0.03;
+    wafer.position.y = -0.06;
     // 高压绝缘陶瓷底座（明确表达“样品台与地隔离”）
     const insulator = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.6, 1.1, 64), alloy.ceramic);
     insulator.position.y = -1.02;
@@ -136,7 +138,7 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
         // 越接近极靴孔口（frac -> 1），等势面在中心 r=0 处向孔内凸起越明显（静电浸没透镜弯月面）
         const bulge = 0.58 * Math.pow(frac, 2.4);
         for (let i = -24; i <= 24; i++) {
-          const x = (i / 24) * 4.2;
+          const x = (i / 24) * 4.2 * Math.cos(tiltRad) * tiltScale;
           const dip = bulge * Math.exp(-((x / 1.35) ** 2));
           const tiltY = -x * Math.tan(tiltRad) * (1 - frac);
           pts.push(new THREE.Vector3(x, yBase + dip + tiltY, 0));
@@ -148,6 +150,8 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
     // 5. 入射电子轨迹：镜筒高速直线 + 减速间隙精确运动学抛物线（含反射镜弹回）
     const scaleY = wdVis / v.wdMm;
     const rays = v.decel.gapTrajectories.rays;
+    const offset = Math.abs(rays[2].at(-1)!.rMm);
+    const lateralScale = Math.min(1, 2 * tiltScale * Math.cos(tiltRad) / (offset || 1));
     for (let idx = 0; idx < rays.length; idx++) {
       const ray = rays[idx];
       if (!ray.length) continue;
@@ -163,7 +167,11 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
       addTube(topPts, idx === 2 ? 0.036 : 0.028, mats.beamHigh);
 
       // 减速间隙内精确抛物线段
-      const gapPts = ray.map((p) => new THREE.Vector3(p.rMm, wdVis - p.zMm * scaleY, 0));
+      const gapPts = ray.map((point) => {
+        const x = point.rMm * lateralScale;
+        const y = wdVis - point.zMm * scaleY - x * Math.tan(tiltRad) * point.zMm / v.wdMm;
+        return new THREE.Vector3(x, y, 0);
+      });
       const gapMat = v.decel.mirrorMode
         ? mats.beamMirror
         : v.decel.effectiveSurfaceBiasKv > 0.2
@@ -173,7 +181,7 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
     }
 
     // 6. 倒飞信号电子（仅在非反射镜模式且到达样品时绘出）：SE 与 BSE 穿过极靴孔向过滤栅网和 In-lens 飞去
-    if (!v.decel.mirrorMode) {
+    if (v.decel.signalReady) {
       const sr = v.decel.signalReturn;
       const hasPull = v.decel.effectiveSurfaceBiasKv > 0.2;
       // 两条 SE 路径（青绿）：被负偏压强烈拉直吸入极靴孔；若过滤阈值高于 SE 能量，则在栅网处被弹回
@@ -185,7 +193,7 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
           const t = k / 24;
           const y = t * maxY;
           const spread = hasPull ? 0.42 * Math.sin(t * Math.PI * 0.72) : 1.15 * t;
-          const x = side * (0.08 + spread * (1 - 0.5 * t));
+          const x = side * (0.36 * t + spread * (1 - 0.5 * t));
           const z = hasPull ? 0.22 * Math.sin(t * Math.PI * 2.2) * side : 0;
           pts.push(new THREE.Vector3(x, y, z));
         }
@@ -200,7 +208,7 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
         const bseBlocked = sr.bsePassedFraction < 0.5;
         const maxY = bseBlocked ? filterY - 0.08 : detY + 0.1;
         const pts = [
-          new THREE.Vector3(0, 0.05, 0),
+          new THREE.Vector3(0, 0, 0),
           new THREE.Vector3(side * 0.55, wdVis * 0.5, -0.25 * side),
           new THREE.Vector3(side * 0.72, wdVis + 1.0, -0.18 * side),
           new THREE.Vector3(side * (bseBlocked ? 0.85 : 1.15), maxY, -0.1 * side),
@@ -217,13 +225,9 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
     for (const m of Object.values(alloy)) m.uniforms.night.value = night;
 
     const next = [
-      v.wdMm.toFixed(1),
-      v.biasKv.toFixed(2),
-      v.tiltDeg.toFixed(1),
-      v.decel.mirrorMode,
-      v.decel.effectiveSurfaceBiasKv.toFixed(2),
-      v.decel.signalReturn.sePassedFraction.toFixed(2),
-      v.decel.signalReturn.bsePassedFraction.toFixed(2),
+      v.wdMm, v.tiltDeg, v.decel.vColKv, v.decel.effectiveSurfaceBiasKv,
+      v.decel.alphaColMrad, v.decel.signalReady,
+      v.decel.signalReturn.sePassedFraction, v.decel.signalReturn.bsePassedFraction,
     ].join('|');
     if (next !== key) {
       key = next;

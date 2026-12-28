@@ -425,6 +425,7 @@
   {#if budget.currentPa>=1 && budget.currentPa<=100}
   <a class="l5-transfer" data-cross-chapter-link data-origin-anchor="ch04-tradeoff-lab" href={chapter(5,'counting')} on:click={()=>transfer('counting',{gun:v.gun,pA:budget.currentPa,voltageKv:v.voltageKv,alphaMrad:v.alphaMrad})}>带当前电流去计数 ↗</a>
   {/if}
+  {#if v.voltageKv >= 1}
   <a class="l5-transfer" data-cross-chapter-link data-origin-anchor="ch04-tradeoff-lab"
     href={chapter(6, 'resolution')}
     on:click={() =>
@@ -432,10 +433,13 @@
         probeSpec,gun:v.gun,
         probeLabel: `${v.voltageKv} kV · α=${v.alphaMrad.toFixed(1)} mrad (${gunSpec.label})`,
         beam: Number(psfCheck.d50Nm.toFixed(2)),
-        keV: Math.max(1, Math.min(30, Math.round(v.voltageKv))),
+        keV: v.voltageKv,
         pA: budget.currentPa,
       })}
   >
     将当前束斑与束流送入第六篇四道关卡 ↗
   </a>
+  {:else}
+    <span class="hint">能量低于 1 keV，仅比较光学束斑，暂不计算第六篇信号扩散。</span>
+  {/if}
 </div>

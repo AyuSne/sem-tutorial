@@ -4,38 +4,13 @@
 
 接手时先用编号查对应文件和最近提交，重做最小试验。若实测与记录冲突，补版本、输入、结果和原因。解决后保留编号，移入结案索引，链接提交与复验。跨会话暂停时把下一次可执行的动作写入 [HANDOFF](HANDOFF.md)。
 
-按[科学审计](SCIENTIFIC_AUDIT.md)定位证据，按[路线](ROADMAP.md)判断依赖。编号不表示处理顺序。当前优先复核 SEM-01 和 SEM-05 两个 P0 风险，传递相关联查 SEM-02。原稿疑点另列。
+按[科学审计](SCIENTIFIC_AUDIT.md)定位证据，按[路线](ROADMAP.md)判断依赖。编号不表示处理顺序。SEM-01、02 的轴向与传递反例已处理。SEM-05 仍需独立物理对照。原稿疑点另列。
 
 ## 优先核实
 
-### SEM-01　P0 风险　束减速在近零能量处给出两种终态
+### SEM-01 与 SEM-02　已完成低能链定向复验
 
-[第四篇内核](../src/physics/aberration/deceleration.ts) 中 `computeDeceleration` 在剩余能量 ≤ 0.02 keV 时标为镜面模式，`traceRetardingGapRay` 在 > 0.0001 keV 时仍计算落地。源码可确定分支不同，常规滑块能否进入差异区间需另查。
-
-- 已在 Node 26.14.0 直接调用 `computeDeceleration`。取镜筒 5 kV、无荷电、WD 3 mm、零倾角、3 mrad、Cs 2 mm、Cc 4 mm、能散 0.7 eV、约化亮度 10⁸、10 pA。负偏压幅值 4.99 kV 时，`mirrorMode=true`，但 `gapTrajectories.rays[2].at(-1)` 仍在样品面 z=3 mm，余能约 0.01 keV。对照 4.97 kV 时为正常落地，5 和 5.01 kV 时末点均返回 z=0。尚未在网页上复现。
-- 结案需说明数值保护与物理转折的区别，同一组输入下轨迹、读数、输运和跨章入口对着陆、反射、不可判定的处理一致。补回归和可达界面实测。
-
-在仓库根目录运行下列只读命令，每行依次输出偏压幅值、镜面标记和中心轨迹末点。
-
-```sh
-node --input-type=module -e "
-import { computeDeceleration } from './src/physics/aberration/deceleration.ts'
-for (const biasKv of [4.97, 4.99, 5, 5.01]) {
-  const result = computeDeceleration({
-    vColKv: 5, biasKv, wdMm: 3, alphaColMrad: 3, csMagMm: 2, ccMagMm: 4,
-    deltaEEv: 0.7, reducedBrightness: 1e8, currentPa: 10
-  })
-  console.log(biasKv, result.mirrorMode, result.gapTrajectories.rays[2].at(-1))
-}
-"
-```
-
-### SEM-02　P1　跨章传递改变着陆能量
-
-[DecelLab](../src/experiments/ch04/DecelLab.svelte) 的 `runTransport` 保留一位小数，两个 `transfer` 先四舍五入到整数，均限制在 1～30 keV。本站有低于 1 keV 时的提示。第六篇接收的束斑标签和输运参数可能描述不同条件。
-
-- 镜筒 10 kV、无荷电，依次用 9.5、9、8.5 kV 负偏压幅值。记录原值 0.5、1、1.5 keV，本站输运输入 1、1、1.5，发出值 1、1、2。分别追到 [第五篇](../src/experiments/ch05/Transport.svelte) 和 [第六篇](../src/experiments/ch06/Resolution.svelte) 的实际计算请求。以上为源码推算，待浏览器走查。
-- 结案需保留原值和单位，明示下游实际采用值与适用域。超域时解释停算或单独选择对照工况。检查返回后原输入、材料、束斑和来源位置。
+原始反例见 [SCI-002](SCIENTIFIC_AUDIT.md#sci-002) 和 [SCI-003](SCIENTIFIC_AUDIT.md#sci-003)。本轮在 1.5 → 2 keV 的 Si 与 8.5 → 9 keV 的 Cu 上证实整数舍入可翻转激发条件，按 P0 处理。水平轴向模型、三维刷新、样品材料与小数能量传递已有[复验](CHAPTER_04_CHECKS.md#低能链复验)。保留倾斜带偏压只作示意的边界。
 
 ### SEM-03　P1　四瓣探测器与左右两路响应的对应
 
@@ -61,7 +36,7 @@ for (const biasKv of [4.97, 4.99, 5, 5.01]) {
 | 编号与优先级 | 现有证据或缺口 | 最小复验与结案依据 |
 |---|---|---|
 | SEM-06 · P1 整机完整性 | [镜筒](CHAPTER_03_CHECKS.md)已有局部验收。[整机](../src/instrument/)的枪型、样品室、探测器、样品台和真空分区仍需逐件对照 | 对照 02、03、05、07，逐段标出部件、级数、通孔和接口。留正背面、半剖、切换、窄屏及返回证据。标清替代构型与局部放大 |
-| SEM-07 · P1 返回现场 | [传递与返回](ARCHITECTURE.md#导航与状态)分别存储，全面恢复未证实 | 按[三条路径](STATUS.md#从学习问题选路径)实测原句、参数、种子和样品身份。比较返回原句、浏览器后退、刷新、传递超时和存储受限。逐字段注明恢复或重置原因 |
+| SEM-07 · P1 返回现场 | [传递与返回](ARCHITECTURE.md#导航与状态)分别存储，全面恢复未证实 | 按[探索路径](STATUS.md#从学习问题选路径)实测原句、参数、种子和样品身份。比较返回原句、浏览器后退、刷新、传递超时和存储受限。逐字段注明恢复或重置原因 |
 | SEM-08 · P1 阅读与降级 | 分章证据分属多个版本，缺同版全书矩阵 | 在两种部署路径复核八篇搜索、折叠证明、术语消歧及 41 个位置的首帧、关键操作、复位和静态替代。按[验收](QUALITY.md)记录明暗、键盘、减动效、真机触控、无脚本、无 WebGL 2 和无 Worker 的适用项及失败项 |
 | SEM-09 · P2 时间与资源 | [最近复验](CHAPTER_03_CHECKS.md)记录 30 keV 测试偶发超过 5 秒、构建分块及带圈字形提示。长期资源变化未测 | 分别记单测与整套耗时、未通过次数和环境。检查字形、首屏请求、拖动帧时间、长任务、往返前后画布和内存。保留原超时、样本与精度，按测量结果拆分处理 |
 | SEM-10 · P3 推导联动 | [第八篇](CHAPTER_08.md#推导与实验)已有阅读链，缺同输入的推导对照 | 先试布施积分和三维追迹两种参考面。读者能解释量值差别、复算一例并回原参数后，再决定是否推广 |
@@ -88,5 +63,7 @@ for (const biasKv of [4.97, 4.99, 5, 5.01]) {
 | 1045 | 低压最优点标为精确交点 | 在固定约束下对完整平方和求导，与只保留衍射、色差两项的交点比较。先估计非零球差引起的偏移是否小于表格舍入 |
 
 ## 结案索引
+
+SEM-01、02 见[低能链验收与回归](CHAPTER_04_CHECKS.md#低能链复验)。
 
 `4fccbca` 已处理对中孔径的显示缩放干扰计算、完全截止后仍显示归轴、两级越轴入口和聚光射线与截流输入不一致。[测试、输入与截图](CHAPTER_03_CHECKS.md)只覆盖列出的构型。若出现回归，附新输入重新登记。

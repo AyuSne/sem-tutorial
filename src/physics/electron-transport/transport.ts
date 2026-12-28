@@ -1,4 +1,4 @@
-import { cosine, materials, medium, random, rangeKO, type Input } from './model.ts';
+import { cosine, transportDomain, materials, medium, random, rangeKO, type Input } from './model.ts';
 import { Accumulator } from './statistics.ts';
 
 export type Point = [number, number, number, number];
@@ -10,8 +10,7 @@ export function simulation(input: Input, options: Options = {}) {
   if (
     !Object.hasOwn(materials, element) ||
     !(
-      keV >= 1 &&
-      keV <= 30 &&
+      transportDomain(keV) &&
       tilt >= 0 &&
       tilt <= 70 &&
       step > 0 &&

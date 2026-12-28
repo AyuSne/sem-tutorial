@@ -747,7 +747,7 @@
           probeSpec: spec,
           probeLabel: probeSummaryLabel,
           beam: Number(psfDisplay.d50Nm.toFixed(2)),
-          keV: Math.max(1, Math.min(30, Math.round(v.voltageKv))),
+          keV: v.voltageKv,
         })}
     >
       用当前束斑核检查第六篇四道关卡 ↗

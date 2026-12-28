@@ -1,6 +1,7 @@
 // 低电压与束流减速（Beam Deceleration / Retarding Field）运动学、像差改写与信号分流模型。
 // 证据层级：主间隙轨迹与静电色差采用匀强减速场解析运动学（与第八篇模块五公式完全一致）；
 // 极靴孔口弯曲等势面仅作结构与场形示意；样品内作用区另由第五篇蒙特卡洛输运内核计算。
+import { transportDomain } from '../electron-transport/model.ts';
 import {
   computeSpotBudget,
   electronWavelengthNm,
@@ -43,12 +44,16 @@ export interface GapTrajectoryPoint {
 }
 
 export interface DecelerationResult {
+  wdMm: number;
   vColKv: number;
   biasKv: number;
   chargeShiftKv: number;
   /** 样品表面有效负电位幅值 |V_bias| + ΔV_charge (kV) */
   effectiveSurfaceBiasKv: number;
-  /** 实际着陆能量 (keV)，<= 0 时进入电子反射镜模式 */
+  state: GapState;
+  fieldTilt: boolean;
+  transportReady: boolean;
+  signalReady: boolean;
   eLandingKeV: number;
   mirrorMode: boolean;
   /** 反射镜模式下电子竖直速度归零的转折高度（距样品表面高度 mm） */
@@ -99,10 +104,22 @@ export interface DecelerationResult {
   };
 }
 
-/**
- * 计算匀减速间隙内的精确运动学抛物线轨迹（z=0 为极靴底面，z=WD 为样品表面）。
- * 电子以动能 E_col、横向斜率 tan(α_col) 入场，受到匀强向上减速加速度 a_z = -e E_gap / m。
- */
+export type GapState = 'landed' | 'critical' | 'reflected';
+
+function gapOutcome(column: number, bias: number, distance: number) {
+  const tolerance = 8 * Number.EPSILON * Math.max(column, bias);
+  const raw = column - bias;
+  const decimal = Math.round(raw * 1e9) / 1e9;
+  const residual = Math.abs(raw - decimal) <= tolerance ? decimal : raw;
+  const state: GapState = Math.abs(residual) <= tolerance ? 'critical'
+    : residual < 0 ? 'reflected' : 'landed';
+  return {
+    state,
+    energy: state === 'landed' ? residual : 0,
+    depth: state === 'reflected' ? distance * column / bias : distance,
+  };
+}
+
 export function traceRetardingGapRay(
   rStartMm: number,
   slopeStart: number,
@@ -113,7 +130,7 @@ export function traceRetardingGapRay(
   steps = 40,
 ): GapTrajectoryPoint[] {
   const pts: GapTrajectoryPoint[] = [];
-  const vCol = Math.max(0.05, vColKv);
+  const vCol = vColKv;
   const vSurf = Math.max(0, surfaceBiasKv);
   const sinTilt = Math.sin((tiltDeg * Math.PI) / 180);
 
@@ -122,25 +139,26 @@ export function traceRetardingGapRay(
   const a = vSurf / (2 * vCol * wdMm);
   // 样品倾斜时匀场法向倾斜，引入近似横向加速度 a_r ≈ a * sin(θ)
   const aLat = a * sinTilt;
-  const eLand = vCol - vSurf;
+  const outcome = gapOutcome(vCol, vSurf, wdMm);
+  const eLand = outcome.energy;
 
-  if (eLand > 1e-4) {
+  if (outcome.state !== 'reflected') {
     // 正常着陆：总无量纲飞行时间 τ_end = 2 * wd / (1 + √(eLand / vCol))
     const tauEnd = (2 * wdMm) / (1 + Math.sqrt(eLand / vCol));
     for (let i = 0; i <= steps; i++) {
       const tau = (tauEnd * i) / steps;
-      const z = Math.min(wdMm, tau - 0.5 * a * tau * tau);
+      const z = i === steps ? wdMm : Math.min(wdMm, tau - 0.5 * a * tau * tau);
       const r = rStartMm - slopeStart * tau + 0.5 * aLat * tau * tau;
-      const energy = Math.max(0, vCol - vSurf * (z / wdMm));
+      const energy = i === steps ? eLand : Math.max(0, vCol - vSurf * (z / wdMm));
       pts.push({ rMm: r, zMm: z, energyKeV: energy });
     }
   } else {
     // 电子反射镜模式：在 τ_turn = 1 / a 处 v_z = 0（z_turn = wd * vCol / vSurf <= wd），随后沿抛物线弹回极靴
-    const tauTurn = a > 1e-9 ? 1 / a : wdMm;
+    const tauTurn = 1 / a;
     const tauTotal = 2 * tauTurn;
     for (let i = 0; i <= steps; i++) {
       const tau = (tauTotal * i) / steps;
-      const z = Math.max(0, tau - 0.5 * a * tau * tau);
+      const z = i === steps ? 0 : Math.max(0, tau - 0.5 * a * tau * tau);
       const r = rStartMm - slopeStart * tau + 0.5 * aLat * tau * tau;
       const energy = Math.max(0, vCol - vSurf * (z / wdMm));
       pts.push({ rMm: r, zMm: z, energyKeV: energy });
@@ -157,11 +175,12 @@ export function computeDeceleration(input: DecelerationInput): DecelerationResul
   const tiltDeg = input.tiltDeg ?? 0;
 
   const effectiveSurfaceBiasKv = biasKv + chargeShiftKv;
-  const eLandingKeV = vColKv - effectiveSurfaceBiasKv;
-  const mirrorMode = eLandingKeV <= 0.02;
-  const mirrorTurnHeightMm = mirrorMode
-    ? Math.max(0, wdMm * (1 - vColKv / Math.max(effectiveSurfaceBiasKv, vColKv)))
-    : null;
+  const { state, energy: eLandingKeV, depth } = gapOutcome(vColKv, effectiveSurfaceBiasKv, wdMm);
+  const mirrorMode = state === 'reflected';
+  const mirrorTurnHeightMm = mirrorMode ? wdMm - depth : null;
+  const fieldTilt = tiltDeg !== 0 && effectiveSurfaceBiasKv > 0;
+  const transportReady = !fieldTilt && transportDomain(eLandingKeV);
+  const signalReady = transportReady;
 
   const gapFieldKvPerMm = effectiveSurfaceBiasKv / wdMm;
   const arcRiskLevel: 'safe' | 'caution' | 'redline' =
@@ -203,14 +222,14 @@ export function computeDeceleration(input: DecelerationInput): DecelerationResul
     bseEnergyMaxKeV,
     energyGapEv,
     filterThresholdKv,
-    sePassedFraction: mirrorMode ? 0 : passFrac(seEnergyMinKeV, seEnergyMaxKeV, filterThresholdKv),
-    bsePassedFraction: mirrorMode ? 0 : passFrac(bseEnergyMinKeV, bseEnergyMaxKeV, filterThresholdKv),
+    sePassedFraction: !signalReady ? 0 : passFrac(seEnergyMinKeV, seEnergyMaxKeV, filterThresholdKv),
+    bsePassedFraction: !signalReady ? 0 : passFrac(bseEnergyMinKeV, bseEnergyMaxKeV, filterThresholdKv),
   };
 
-  if (mirrorMode) {
-    const slopeVis = 0.22; // 间隙内可视化束锥参考倾角，保持轨迹清晰可读
+  if (state !== 'landed') {
+    const slopeVis = 0.9 / (2 * depth);
     const rays = [-1, -0.5, 0, 0.5, 1].map((frac) =>
-      traceRetardingGapRay(frac * 0.9, frac * slopeVis, vColKv, effectiveSurfaceBiasKv, wdMm, tiltDeg, 48),
+      traceRetardingGapRay(frac * 0.9, frac * slopeVis, vColKv, effectiveSurfaceBiasKv, wdMm, 0, 48),
     );
     return {
       vColKv,
@@ -218,7 +237,12 @@ export function computeDeceleration(input: DecelerationInput): DecelerationResul
       chargeShiftKv,
       effectiveSurfaceBiasKv,
       eLandingKeV,
-      mirrorMode: true,
+      wdMm,
+      state,
+      fieldTilt,
+      transportReady,
+      signalReady,
+      mirrorMode,
       mirrorTurnHeightMm,
       ratioR: null,
       alphaColMrad: input.alphaColMrad,
@@ -322,7 +346,7 @@ export function computeDeceleration(input: DecelerationInput): DecelerationResul
   const tiltLateralShiftUm = Math.abs(0.5 * aGap * sinTilt * tauEnd * tauEnd) * 1000;
 
   // 构造聚焦于样品表面 z = WD 的对称束锥抛物线（使无倾角时零像差恰好汇聚于样品中心 r=0）
-  const visHalfR = 0.78;
+  const visHalfR = Math.min(0.78, alphaColMrad * 0.001 * tauEnd * 24);
   const slopeToHitCenter = visHalfR / tauEnd;
   const rays = [-1, -0.5, 0, 0.5, 1].map((frac) =>
     traceRetardingGapRay(
@@ -342,7 +366,12 @@ export function computeDeceleration(input: DecelerationInput): DecelerationResul
     chargeShiftKv,
     effectiveSurfaceBiasKv,
     eLandingKeV,
-    mirrorMode: false,
+    wdMm,
+    state,
+    fieldTilt,
+    transportReady,
+    signalReady,
+    mirrorMode,
     mirrorTurnHeightMm: null,
     ratioR,
     alphaColMrad,
@@ -381,6 +410,16 @@ export interface AxialEnergyStage {
  * 沿镜筒四段（电子枪引出 → 镜筒聚光/物镜巡航 → 极靴减速间隙 → 样品着陆）对比四种方案的电子能量演化。
  * 直观破除“枪内减速已经解决镜筒色差”的常见混淆。
  */
+export function stageProfile(result: DecelerationResult) {
+  const stages = buildAxialEnergyProfile(result.vColKv, result.eLandingKeV);
+  const end = stages[stages.length - 1];
+  if (result.mirrorTurnHeightMm !== null) {
+    end.s = 1 - 0.18 * result.mirrorTurnHeightMm / result.wdMm;
+    end.label = '折返';
+  }
+  return stages;
+}
+
 export function buildAxialEnergyProfile(vColKv: number, eLandingKeV: number): AxialEnergyStage[] {
   const eLand = Math.max(0, eLandingKeV);
   const gunExtract = Math.max(4, Math.min(5, vColKv));

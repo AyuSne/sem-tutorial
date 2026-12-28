@@ -6,6 +6,7 @@
     baseline,
     materials,
     modelVersion,
+    transportNote,
     type ElementId,
   } from '../../physics/electron-transport/model';
   import {
@@ -168,12 +169,13 @@
       type="range"
       min="1"
       max="30"
+      step="0.01"
       value={v.keV}
       on:input={(e) => {
         v.keV = +e.currentTarget.value;
         run();
       }}
-    />{v.keV} keV
+    />{+v.keV.toFixed(6)} keV
   </label>
   <label>
     倾角 <input
@@ -247,6 +249,7 @@
 {:else if v.mode === 2}<label>
     投影方位<input type="range" min="-180" max="180" bind:value={v.az} />{v.az}°
   </label>{/if}
+{#if transportNote(v.element, v.keV)}<div class="hint">{transportNote(v.element, v.keV)}</div>{/if}
 {#if stats && m && l}
   <div class="readout">
     <span>沉积 D90　{nm(m.D)}</span><span>
@@ -311,7 +314,7 @@
     data-cross-chapter-link
     data-origin-anchor="ch05-transport-lab"
     href={chapter(4, 'deceleration')}
-    on:click={() => transfer('deceleration', { element: v.element, keV: v.keV })}
+    on:click={() => transfer('deceleration', { element: v.element, keV: v.keV, seed: v.seed })}
   >
-    对比第四篇 {v.keV} keV 束减速方案 ↗
+    对比第四篇 {+v.keV.toFixed(6)} keV 束减速方案{v.tilt ? "（改用正入射）" : ""} ↗
   </a>{/if}

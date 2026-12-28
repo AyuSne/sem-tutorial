@@ -2,7 +2,7 @@
   import { keepSignal } from './selected';
   import { onMount } from 'svelte';
   import { chapter, transfer, take } from '../../stores/experiment-transfer';
-  import { baseline, materials } from '../../physics/electron-transport/model';
+  import { baseline, materials, transportNote } from '../../physics/electron-transport/model';
   import { physical, spread } from '../../physics/imaging/response';
   import type { ProbeOpticalSpec } from '../../physics/aberration/psf';
   import { grid, continuous } from '../../physics/imaging/sampling';
@@ -26,7 +26,8 @@
     probeSpec: undefined as ProbeOpticalSpec | undefined,
     probeLabel: '',
   };
-  let v = { ...restore('6-resolution', init), ...take<typeof init>('resolution') };
+  const carry = take<typeof init>('resolution');
+  let v = carry ? { ...init, ...carry } : restore('6-resolution-v2', init);
   let kernels: Float64Array[] | undefined, engine: ReturnType<typeof compute<'response'>> | undefined;
   onMount(() => {
     engine = compute(lab, 'response', (data) => (kernels = data));
@@ -46,7 +47,7 @@
       engine?.destroy();
     };
   });
-  $: save('6-resolution', v);
+  $: save('6-resolution-v2', v);
   $: engine?.request({ element: v.element, keV: v.keV, seed: v.seed, tilt: 0 });
   $: base = physical(v.beam, v.gap, v.contrast, v.probeSpec);
   $: kernel =
@@ -65,8 +66,8 @@
 
 {#if v.probeSpec}
   <div class="hint" style="margin-bottom:6px">
-    沿用第四篇二维物理束斑核 · {v.probeLabel || '自定义像差束斑'}（真实非高斯/各向异性核）。
-    <button on:click={() => ((v.probeSpec = undefined), (v.probeLabel = ''))}>切回标量高斯束斑</button>
+    沿用第四篇二维物理束斑核 · {v.probeLabel || '自定义像差束斑'}。调整着陆能量会切回 1 nm 高斯对照。
+    <button on:click={() => { v.probeSpec = undefined; v.probeLabel = ''; v.beam = init.beam; }}>切回 1 nm 高斯束斑</button>
   </div>
 {/if}
 <div class="row">
@@ -74,7 +75,7 @@
     束斑 <input
       type="range"
       min="0"
-      max="5"
+      max={Math.max(5, v.beam)}
       step=".1"
       value={v.beam}
       on:input={(e) => {
@@ -88,7 +89,15 @@
   <select aria-label="来源材料" bind:value={v.element}>
     {#each Object.keys(materials) as el}<option>{el}</option>{/each}
   </select>
-  <label>着陆 <input type="range" min="1" max="30" bind:value={v.keV} />{v.keV} keV</label>
+  <label>着陆 <input type="range" min="1" max="30" step="0.01" value={v.keV}
+    on:input={(event) => {
+      if (v.probeSpec) {
+        v.probeSpec = undefined;
+        v.probeLabel = '';
+        v.beam = init.beam;
+      }
+      v.keV = +event.currentTarget.value;
+    }} />{+v.keV.toFixed(6)} keV</label>
 </div>
 <div class="row">
   {#each ['旁路扩散', 'SE1', 'SE2', 'BSE', '混合 SE'] as name, i}<button
@@ -104,8 +113,9 @@
     </label>{/if}
   <button on:click={() => (v = { ...init })}>恢复原例</button>
 </div>
+{#if v.channel && transportNote(v.element, v.keV)}<div class="hint">{transportNote(v.element, v.keV)}</div>{/if}
 {#if !kernels && v.channel}<div style="min-height:330px">
-    正在按 {v.element} · {v.keV} keV 重算来源分布…
+    正在按 {v.element} · {+v.keV.toFixed(6)} keV 重算来源分布…
   </div>
 {:else}
   <div class="sheet">

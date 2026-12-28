@@ -2,14 +2,14 @@
   import { onMount } from 'svelte';
   import { chapter, transfer, take } from '../../stores/experiment-transfer';
   import {
-    buildAxialEnergyProfile,
+    stageProfile,
     computeDeceleration,
     GUN_PRESETS,
     LENS_PRESETS,
     type GunId,
     type ProbeOpticalSpec,
   } from '../../physics/aberration';
-  import { materials, modelVersion, rangeKO, type ElementId } from '../../physics/electron-transport/model';
+  import { baseline, materials, modelVersion, rangeKO, transportNote, type ElementId, type Input } from '../../physics/electron-transport/model';
   import { measures, type Accumulator } from '../../physics/electron-transport/statistics';
   import { accept, protocolVersion, type Job, type Result } from '../../workers/transport-protocol';
   import { listen, nm, restore, save } from '../ch05/shared';
@@ -17,7 +17,7 @@
 
   export let lab: HTMLElement;
 
-  type DecelCarry = { keV?: number; element?: ElementId };
+  type DecelCarry = Partial<Input>;
 
   const init = {
     vColKv: 10,
@@ -31,6 +31,7 @@
     chargeShiftKv: 0,
     filterOffsetEv: 150, // 相对表面偏压的额外过滤门槛 (eV)，便于自动跟随 biasKv 演示 SE/BSE 分离
     element: 'Si' as ElementId,
+    seed: baseline.seed,
     highlightGunVsStage: false,
     yaw: 18,
     pitch: 10,
@@ -41,8 +42,9 @@
     ? {
         ...init,
         element: carry.element ?? init.element,
-        vColKv: Math.max(5, (carry.keV ?? 1) + 4),
-        biasKv: Math.max(0, Math.max(5, (carry.keV ?? 1) + 4) - (carry.keV ?? 1)),
+        seed: carry.seed ?? init.seed,
+        vColKv: Math.min(20, Math.max(5, (carry.keV ?? 1) + 4)),
+        biasKv: Math.max(0, Math.min(20, Math.max(5, (carry.keV ?? 1) + 4)) - (carry.keV ?? 1)),
       }
     : restore('4-deceleration', init);
 
@@ -63,27 +65,17 @@
   let mcTimer: ReturnType<typeof setTimeout> | undefined;
   const instanceId = 'ch04-decel-' + performance.now();
 
-  function runTransport(el: ElementId, landKeV: number) {
+  function runTransport(input: Input | null) {
     clearTimeout(mcTimer);
-    if (workerFailed || landKeV <= 0.02) {
-      mcStats = undefined;
-      mcBusy = false;
-      return;
-    }
-    const clampedKeV = Math.max(1, Math.min(30, Number(landKeV.toFixed(1))));
-    mcJob = {
-      protocolVersion,
-      modelVersion,
-      instanceId,
-      revision: ++mcRev,
-      input: { element: el, keV: clampedKeV, seed: 5027, tilt: 0 },
-      target: 2048,
-    };
-    mcBusy = true;
     worker?.postMessage(null);
-    if (mcVisible) {
-      mcTimer = setTimeout(() => worker?.postMessage(mcJob), 90);
-    }
+    mcJob = undefined;
+    mcStats = undefined;
+    mcBusy = false;
+    if (!input || !mcVisible || workerFailed || !worker) return;
+    const job: Job = { protocolVersion, modelVersion, instanceId, revision: ++mcRev, input, target: 4096 };
+    mcJob = job;
+    mcBusy = true;
+    mcTimer = setTimeout(() => worker?.postMessage(job), 90);
   }
 
   function applyAction(action: string) {
@@ -147,12 +139,13 @@
       });
       worker.onerror = () => {
         workerFailed = true;
-        mcBusy = false;
+        runTransport(null);
       };
       worker.onmessage = ({ data }: MessageEvent<Result>) => {
         if (!mcJob || !accept(mcJob, data, mcStats?.count ?? 0)) return;
         if (data.phase === 'error') {
-          mcBusy = false;
+          workerFailed = true;
+          runTransport(null);
           return;
         }
         mcStats = data.stats;
@@ -163,14 +156,9 @@
     }
 
     const io = new IntersectionObserver((entries) => {
-      mcVisible = entries[0].isIntersecting;
-      if (mcVisible && !decel.mirrorMode && !mcStats) {
-        runTransport(v.element, decel.eLandingKeV);
-      } else if (!mcVisible && mcBusy) {
-        clearTimeout(mcTimer);
-        worker?.postMessage(null);
-        if (mcJob) mcJob = { ...mcJob, revision: ++mcRev };
-      }
+      mcVisible = entries.at(-1)!.isIntersecting;
+      if (mcVisible && !mcStats) runTransport(transport);
+      else if (!mcVisible && mcBusy) runTransport(null);
     });
     io.observe(lab);
 
@@ -222,20 +210,23 @@
     filterThresholdKv,
   });
 
-  $: axialStages = buildAxialEnergyProfile(v.vColKv, Math.max(0.2, decel.eLandingKeV));
-  $: koColNm = rangeKO({ element: v.element, keV: v.vColKv, tilt: 0, seed: 5027 });
-  $: koLandNm = decel.mirrorMode ? 0 : rangeKO({ element: v.element, keV: Math.max(0.2, decel.eLandingKeV), tilt: 0, seed: 5027 });
-
-  // 当材料或着陆能量变化时重算第五篇真实蒙特卡洛作用区
+  $: axialStages = stageProfile(decel);
+  $: landed = decel.state === 'landed';
+  $: transport = decel.transportReady
+    ? { element: v.element, keV: decel.eLandingKeV, tilt: v.tiltDeg, seed: v.seed }
+    : null;
+  $: energyText = Number(decel.eLandingKeV.toFixed(6)) + ' keV';
+  $: stopped = decel.fieldTilt ? '倾斜减速场只作示意，回到 0° 可计算样品响应。'
+    : decel.mirrorMode ? '电子在样品前折返，未进入样品。'
+    : !landed ? '临界状态，法向动能在表面降至零。'
+    : !transport ? '超出 1–30 keV 输运范围，保留光学对照。' : '';
+  $: note = transport ? transportNote(transport.element, transport.keV) : '';
   let lastMcKey = '';
   $: {
-    const k = decel.mirrorMode
-      ? 'mirror'
-      : `${v.element}|${Math.max(1, Math.min(30, Number(decel.eLandingKeV.toFixed(1))))}`;
-    if (k !== lastMcKey) {
-      lastMcKey = k;
-      mcStats = undefined;
-      if (!decel.mirrorMode) runTransport(v.element, decel.eLandingKeV);
+    const key = JSON.stringify(transport);
+    if (key !== lastMcKey) {
+      lastMcKey = key;
+      runTransport(transport);
     }
   }
 
@@ -250,15 +241,13 @@
     });
   }
 
-  // 在同一物理尺度（由 E_col 或当前作用区决定）绘制第五篇真实 MC 轨迹与能量沉积，并叠加高压对照深度虚线
-  $: if (mcCanvas) drawInteractionComparison(mcCanvas, mcStats, decel.mirrorMode, koColNm, koLandNm, nightTheme);
+  $: if (mcCanvas && transport) drawInteractionComparison(mcCanvas, mcStats, transport, workerFailed, nightTheme);
 
   function drawInteractionComparison(
     canvas: HTMLCanvasElement,
     stats: Accumulator | undefined,
-    mirror: boolean,
-    colRangeNm: number,
-    landRangeNm: number,
+    input: Input,
+    unavailable: boolean,
     isNight: boolean,
   ) {
     const ctx = canvas.getContext('2d');
@@ -278,34 +267,23 @@
     ctx.lineTo(W, topY);
     ctx.stroke();
 
-    if (mirror) {
-      ctx.fillStyle = isNight ? '#ea9b70' : '#a34219';
-      ctx.font = '13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('电子反射镜模式：入射电子在样品上方即被弹回，无样品内相互作用区', W / 2, H / 2);
-      return;
-    }
-
-    const spanNm = Math.max(80, stats ? stats.span : landRangeNm * 1.6);
-    const scaleX = (W * 0.44) / (spanNm * 0.5);
-    const scaleZ = (H - topY - 18) / spanNm;
-
-    // 绘制能量沉积热图（来自第五篇真实蒙特卡洛 stats）
+    const spanNm = stats?.span ?? 1;
+    const scale = Math.min(W * 0.44, H - topY - 26) / spanNm;
     if (stats) {
       const layer = stats.layers[0];
       const g = stats.grid;
       let peak = 0;
       for (let i = 0; i < layer.map.length; i++) if (layer.map[i] > peak) peak = layer.map[i];
       if (peak > 0) {
-        const cellW = (W * 0.88) / g;
-        const cellH = (H - topY - 18) / g;
+        const cellW = 2 * spanNm * scale / g;
+        const cellH = spanNm * scale / g;
         for (let iz = 0; iz < g; iz++) {
           for (let ix = 0; ix < g; ix++) {
             const val = layer.map[iz * g + ix];
             if (val <= 0) continue;
             const alpha = Math.pow(val / peak, 0.45) * 0.82;
             ctx.fillStyle = `rgba(4, 126, 116, ${alpha.toFixed(3)})`;
-            ctx.fillRect(W * 0.06 + ix * cellW, topY + iz * cellH, cellW + 0.6, cellH + 0.6);
+            ctx.fillRect(W / 2 - spanNm * scale + ix * cellW, topY + iz * cellH, cellW + 0.6, cellH + 0.6);
           }
         }
       }
@@ -315,15 +293,15 @@
       for (const tr of stats.traces.slice(0, 28)) {
         ctx.beginPath();
         for (let k = 0; k < tr.length; k++) {
-          const px = W / 2 + tr[k][0] * scaleX;
-          const pz = topY + tr[k][2] * scaleZ;
+          const px = W / 2 + tr[k][0] * scale;
+          const pz = topY + tr[k][2] * scale;
           if (k === 0) ctx.moveTo(px, pz);
           else ctx.lineTo(px, pz);
         }
         ctx.stroke();
       }
       const m = measures(stats);
-      const dLineY = topY + m.D * scaleZ;
+      const dLineY = topY + m.D * scale;
       ctx.strokeStyle = '#047e74';
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -334,39 +312,20 @@
       ctx.fillStyle = isNight ? '#65c5b7' : '#047e74';
       ctx.font = '12px sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(`着陆 ${nm(m.D)} (D90) · 宽 ${nm(m.R * 2)}`, 10, H - 8);
+      ctx.fillText(`D90  ${nm(m.D)}`, 10, H - 7);
+      ctx.textAlign = 'right';
+      ctx.fillText(`视野宽 ${nm(2 * spanNm)}`, W - 10, H - 7);
     } else {
-      // 无 Worker 或等待中：画出 Kanaya–Okayama 深度估算圆弧并诚实标明
-      const rPix = Math.min(H - topY - 12, landRangeNm * scaleZ);
-      ctx.fillStyle = 'rgba(4, 126, 116, 0.18)';
-      ctx.beginPath();
-      ctx.arc(W / 2, topY, rPix, 0, Math.PI);
-      ctx.fill();
       ctx.fillStyle = isNight ? '#b5bcc0' : '#555';
-      ctx.font = '12px sans-serif';
+      ctx.font = '14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(
-        workerFailed
-          ? `Worker 已禁用 · KO 射程参考 ${nm(landRangeNm)}`
-          : `正在调用第五篇蒙特卡洛输运内核（${v.element} · ${Math.max(1, decel.eLandingKeV).toFixed(1)} keV）…`,
-        W / 2,
-        H - 12,
-      );
+      ctx.fillText(unavailable ? '输运不可用，未绘制沉积分布' : '正在计算沉积分布…', W / 2, H / 2);
+      if (unavailable) ctx.fillText(`KO 射程参考 ${nm(rangeKO(input))}`, W / 2, H / 2 + 24);
     }
-
-    // 标示若不做减速直接用镜筒高压 E_col 轰击的 KO 射程对照
-    ctx.fillStyle = isNight ? '#ea9b70' : '#a34219';
-    ctx.font = '12px sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(
-      `若不减速（${v.vColKv} keV）KO 射程 ≈ ${nm(colRangeNm)}`,
-      W - 10,
-      16,
-    );
   }
 
   $: decelProbeSpec =
-    !decel.mirrorMode && decel.decelBudget
+    transport && decel.decelBudget
       ? ({
           voltageKv: decel.eLandingKeV,
           alphaMrad: decel.alphaLandMrad!,
@@ -383,6 +342,7 @@
 
   $: mcSummary = mcStats ? measures(mcStats) : null;
   $: axialEMax = Math.max(10, v.vColKv) * 1.12;
+  $: endStage = axialStages[axialStages.length - 1];
   const axialX = (s: number) => 38 + s * 324;
   const axialY = (e: number, maxE: number) => 148 - (e / maxE) * 124;
 
@@ -394,30 +354,30 @@
 </script>
 
 <div class="row">
-  <button aria-pressed={!decel.mirrorMode && v.vColKv === 10 && v.biasKv === 9 && v.wdMm <= 2.5 && v.tiltDeg === 0} on:click={() => applyAction('stage')}>
+  <button aria-pressed={!v.chargeShiftKv && v.vColKv === 10 && v.biasKv === 9 && v.wdMm <= 2.5 && v.tiltDeg === 0} on:click={() => applyAction('stage')}>
     束减速 10→1 kV（短 WD 2 mm）
   </button>
-  <button aria-pressed={v.vColKv === 10 && v.biasKv === 9 && v.wdMm >= 9} on:click={() => applyAction('long-wd')}>
+  <button aria-pressed={v.vColKv === 10 && v.biasKv === 9 && !v.chargeShiftKv && !v.tiltDeg && v.wdMm >= 9} on:click={() => applyAction('long-wd')}>
     拉长 WD 10 mm（间隙色差反噬）
   </button>
-  <button aria-pressed={v.biasKv === 0 && v.vColKv === 1} on:click={() => applyAction('conv-low')}>
+  <button aria-pressed={!v.chargeShiftKv && v.biasKv === 0 && v.vColKv === 1} on:click={() => applyAction('conv-low')}>
     常规 1 kV（无减速）
   </button>
   <button aria-pressed={v.highlightGunVsStage} on:click={() => applyAction('gun-vs-stage')}>
     对比枪内减速
   </button>
-  <button aria-pressed={v.tiltDeg >= 20} on:click={() => applyAction('tilt')}>
-    红线：倾斜 25°
+  <button aria-pressed={v.tiltDeg === 25 && decel.fieldTilt} on:click={() => applyAction('tilt')}>
+    倾斜 25° 示意
   </button>
   <button aria-pressed={decel.mirrorMode} on:click={() => applyAction('mirror')}>
-    红线：荷电镜面反射
+    荷电镜面反射
   </button>
   <button on:click={() => applyAction('reset')}>恢复原例</button>
 </div>
 
 <div class="row">
-  <label>镜筒加速 V_col <input type="range" min="1" max="20" step="0.5" bind:value={v.vColKv} />{v.vColKv.toFixed(1)} kV</label>
-  <label>样品负偏压 |V_bias| <input type="range" min="0" max={Math.max(0, v.vColKv)} step="0.5" bind:value={v.biasKv} />−{v.biasKv.toFixed(1)} kV</label>
+  <label>镜筒加速 V_col <input type="range" min="1" max="20" step="0.01" value={v.vColKv} on:input={(event) => { v.vColKv = +event.currentTarget.value; v.biasKv = Math.min(v.biasKv, v.vColKv); }} />{v.vColKv} kV</label>
+  <label>样品负偏压 |V_bias| <input type="range" min="0" max={Math.max(0, v.vColKv)} step="0.01" bind:value={v.biasKv} />−{v.biasKv.toFixed(2)} kV</label>
   <label>工作距离 WD <input type="range" min="2" max="10" step="0.5" bind:value={v.wdMm} />{v.wdMm.toFixed(1)} mm</label>
   <select aria-label="电子源" bind:value={v.gun}>
     {#each Object.values(GUN_PRESETS) as g}<option value={g.id}>{g.label}</option>{/each}
@@ -433,7 +393,7 @@
   <label>绝缘荷电漂移 <input type="range" min="0" max="3" step="0.2" bind:value={v.chargeShiftKv} />−{v.chargeShiftKv.toFixed(1)} kV</label>
   <label>
     过滤栅网门槛
-    <input type="range" min="0" max="1200" step="20" bind:value={v.filterOffsetEv} />
+    <input type="range" min="0" max="1200" step="1" bind:value={v.filterOffsetEv} />
     +{v.filterOffsetEv} eV
   </label>
   <select aria-label="样品材料" bind:value={v.element}>
@@ -441,40 +401,39 @@
   </select>
 </div>
 
-{#if decel.mirrorMode}
-  <div class="notice warn">
-    已触发电子反射镜模式！表面有效负电位 −{decel.effectiveSurfaceBiasKv.toFixed(2)} kV 超过镜筒加速电压 {v.vColKv.toFixed(1)} kV，入射电子在距样品表面 <strong>{decel.mirrorTurnHeightMm?.toFixed(2)} mm</strong> 处竖直速度归零并被弹回空中。
+<div class="landing" aria-live="polite">
+  <strong>{decel.fieldTilt ? '轴向参考 · ' : ''}{decel.mirrorMode ? '镜面反射' : landed ? '着陆 ' + energyText : '表面临界'}</strong>
+  <span>能量余量　{v.vColKv} − {v.biasKv} − {v.chargeShiftKv} = {Number((v.vColKv - v.biasKv - v.chargeShiftKv).toFixed(6))} keV</span>
+  {#if decel.mirrorTurnHeightMm !== null}
+    <span>距样品 {decel.mirrorTurnHeightMm.toFixed(3)} mm 折返</span>
+  {:else if decel.ratioR}
+    <span>减速比 {+decel.ratioR.toPrecision(4)}　半角 {decel.alphaColMrad.toFixed(2)} → {decel.alphaLandMrad?.toFixed(2)} mrad</span>
+  {/if}
+</div>
+{#if stopped}
+  <div class="notice warn">{stopped}
+    {#if decel.fieldTilt}<button on:click={() => (v.tiltDeg = 0)}>转回水平</button>{/if}
   </div>
-{:else if decel.arcRiskLevel === 'redline' || v.tiltDeg >= 15}
-  <div class="notice warn">
-    工程红线提示：
-    {#if decel.arcRiskLevel === 'redline'}
-      间隙平均场强达 <strong>{decel.gapFieldKvPerMm.toFixed(2)} kV/mm</strong>（尖刺/松散粉末存在高压拉弧与吸粉风险）。
-    {/if}
-    {#if v.tiltDeg >= 15}
-      样品倾斜 {v.tiltDeg}° 使减速电场歪斜，一阶估算低能着陆电子横向偏折约 {decel.tiltLateralShiftUm.toFixed(0)} μm 并引入额外像差与漂移。
-    {/if}
-  </div>
+{/if}
+{#if decel.arcRiskLevel === 'redline'}
+  <div class="hint">间隙平均场强 {decel.gapFieldKvPerMm.toFixed(2)} kV/mm。高场下存在放电与吸粉风险。</div>
 {/if}
 
 {#if !webglFailed}
   <div class="stage-box" bind:this={stageHost}>
     <span class="stage-badge">
-      接地极靴（0 V）· 过滤栅网 · 负偏压样品台（−{decel.effectiveSurfaceBiasKv.toFixed(1)} kV）· 孔口等势面示意
+      极靴 0 V　样品 −{decel.effectiveSurfaceBiasKv.toFixed(2)} kV　束锥放大 · 等势面示意
     </span>
   </div>
   <div class="row">
     <button on:click={() => ((v.yaw = 18), (v.pitch = 10))}>斜视全局</button>
     <button on:click={() => ((v.yaw = 0), (v.pitch = 2))}>极靴间隙正视</button>
     <button on:click={() => ((v.yaw = 36), (v.pitch = -12))}>仰视极靴通孔</button>
-    <output>
-      着陆能量 {decel.mirrorMode ? '0（已反射）' : decel.eLandingKeV.toFixed(2) + ' keV'}
-      {#if decel.ratioR} · 减速比 R = {decel.ratioR.toFixed(2)}× · α_col {decel.alphaColMrad.toFixed(2)} → α_land {decel.alphaLandMrad?.toFixed(2)} mrad{/if}
-    </output>
+    <small>{decel.fieldTilt ? '倾斜面与侧偏作示意，数值按水平样品计算。' : '橙色入射 · 青色减速 · 红色折返'}</small>
   </div>
 {:else}
   <div class="stage-fallback">
-    当前环境未启用 WebGL 2，三维极靴减速间隙视图已静默降级；下方能量曲线、色差拆分与相互作用区保持实时计算。
+    三维视图不可用，可沿下图查看轴向能量。
   </div>
 {/if}
 
@@ -483,8 +442,8 @@
     <!-- 图 A：沿光轴能量演化（区分枪内减速 vs 样品台束减速） -->
     <div class="panel">
       <div class="panel-title">
-        <strong>A · 沿镜筒能量分段演化 E(z)</strong>
-        <span>破除“枪内减速=束减速”混淆</span>
+        <strong>沿镜筒的动能变化</strong>
+        <span>keV · 分段示意</span>
       </div>
       <svg class="svg-frame" viewBox="0 0 380 180" aria-label="四种工作模式下沿镜筒的能量演化曲线">
         <rect x={axialX(0.28)} y="20" width={axialX(0.82) - axialX(0.28)} height="128" fill="var(--teal)" opacity="0.07" />
@@ -492,6 +451,7 @@
           镜筒与物镜段（决定色差）
         </text>
         <path d="M38 20V148H362" stroke="var(--rule)" fill="none" />
+        {#if landed}
         <path
           d={axialStages.map((p, i) => (i ? 'L' : 'M') + axialX(p.s).toFixed(1) + ',' + axialY(p.conventionalHighKeV, axialEMax).toFixed(1)).join('')}
           stroke="var(--dim)"
@@ -512,12 +472,14 @@
           stroke-width="1.6"
           fill="none"
         />
+        {/if}
         <path
           d={axialStages.map((p, i) => (i ? 'L' : 'M') + axialX(p.s).toFixed(1) + ',' + axialY(p.stageDecelKeV, axialEMax).toFixed(1)).join('')}
           stroke="var(--teal)"
           stroke-width="2.6"
           fill="none"
         />
+        <circle cx={axialX(endStage.s)} cy={axialY(endStage.stageDecelKeV, axialEMax)} r="3.5" fill="var(--teal)" />
         {#each [0, 0.28, 0.82, 1] as sx, i}
           <text x={axialX(sx)} y="166" text-anchor="middle" fill="var(--dim)" font-size="10">
             {['枪', '出枪口', '物镜底', '样品'][i]}
@@ -527,14 +489,20 @@
         <text x="34" y="150" text-anchor="end" fill="var(--dim)" font-size="10">0</text>
       </svg>
       <div class="hint">
-        青粗线：样品台束减速（全程 {v.vColKv} keV 过物镜，落地前刹至 {Math.max(0, decel.eLandingKeV).toFixed(1)} keV）；棕虚线：枪内减速（出枪即已降压，物镜仍吃满色差）。
+        {#if landed}
+          青线在物镜后减至 {energyText}。棕色虚线在出枪时就已降至同一能量。
+        {:else if decel.mirrorMode}
+          动能在样品前降至零，曲线止于折返点。负余量表示势垒高出入射能量。
+        {:else}
+          轴向动能恰在样品表面耗尽，匀场模型不判定接触后的过程。
+        {/if}
       </div>
     </div>
 
     <!-- 图 B：磁/电色差拆分与短 WD 实证 -->
     <div class="panel">
       <div class="panel-title">
-        <strong>B · 等效色差拆分与衍射抵消核验</strong>
+        <strong>同着陆能量下的色差</strong>
         <span>WD = {v.wdMm.toFixed(1)} mm</span>
       </div>
       {#if !decel.mirrorMode && decel.decelBudget && decel.conventionalLowKvBudget}
@@ -568,39 +536,31 @@
           </tbody>
         </table>
       {:else}
-        <div class="hint">反射镜模式下无着陆束斑；减小荷电漂移或偏压使 E_land &gt; 0 即可恢复对比。</div>
+        <div class="hint">无可计算的着陆束斑。减小偏压或荷电，恢复正的着陆能量。</div>
       {/if}
     </div>
 
-    <!-- 图 C：第五篇真实蒙特卡洛相互作用区对照 -->
+    {#if transport}
     <div class="panel">
       <div class="panel-title">
-        <strong>C · 样品内相互作用区（复用第五篇输运内核）</strong>
-        <span>{v.element} · 着陆 {decel.mirrorMode ? '反射' : decel.eLandingKeV.toFixed(1) + ' keV'}</span>
+        <strong>样品内的沉积与散射</strong>
+        <span>{transport.element} · {energyText} · 倾角 {transport.tilt}°</span>
       </div>
-      <canvas class="mc-canvas" width="420" height="190" bind:this={mcCanvas} aria-label="着陆能量下的真实蒙特卡洛相互作用区剖面"></canvas>
-      <div class="hint">
-        {#if mcSummary && !decel.mirrorMode}
-          统计 {mcStats?.count} 颗{mcBusy ? '（计算中…）' : ''} · 沉积深度 D90 = {nm(mcSummary.D)}，背散射 η = {(mcSummary.eta * 100).toFixed(1)}%。
-          {#if decel.eLandingKeV < 1}（注：输运核下限 1 keV，当前按 1 keV 示浅表尺度）{/if}
-        {:else if !decel.mirrorMode}
-          着陆能量越低，电子穿透越浅、表面细节越纯；束减速同时保住浅穿透与细束斑。
+        <canvas class="mc-canvas" width="420" height="190" bind:this={mcCanvas} aria-label="蒙特卡洛沉积剖面与代表轨迹"></canvas>
+        {#if mcSummary}
+          <div class="hint">{mcStats?.count} 颗{mcBusy ? '（预览）' : ''} · 沉积 D90 {nm(mcSummary.D)} · 背散射率 {(mcSummary.eta * 100).toFixed(1)}%</div>
         {/if}
-      </div>
+        {#if note}<div class="hint">{note}</div>{/if}
+
     </div>
 
     <!-- 图 D：倒飞 SE / BSE 能量分流与过滤栅网 -->
     <div class="panel">
       <div class="panel-title">
-        <strong>D · 倒飞信号电子能谱与过滤栅网分流</strong>
+        <strong>返回电子与过滤栅网</strong>
         <span>能沟 {decel.signalReturn.energyGapEv.toFixed(0)} eV</span>
       </div>
       <svg class="svg-frame" viewBox="0 0 380 156" aria-label="倒飞 SE 与 BSE 加速后能量区间与过滤门槛图">
-        {#if decel.mirrorMode}
-          <text x="190" y="82" text-anchor="middle" fill="var(--accent)" font-size="12">
-            反射镜模式：入射电子未撞击样品，无倒飞 SE / BSE 信号
-          </text>
-        {:else}
           <path d="M24 112H356" stroke="var(--rule)" stroke-width="1.4" />
           <!-- SE 窄能带 -->
           <rect
@@ -639,7 +599,6 @@
           </text>
           <text x="24" y="138" fill="var(--dim)" font-size="11">{srLow.toFixed(2)} keV</text>
           <text x="356" y="138" text-anchor="end" fill="var(--dim)" font-size="11">{srHigh.toFixed(2)} keV</text>
-        {/if}
       </svg>
       <div class="readout">
         <span>SE 通过 {(sr.sePassedFraction * 100).toFixed(0)}%</span>
@@ -647,10 +606,11 @@
         <span>间隙场强 {decel.gapFieldKvPerMm.toFixed(2)} kV/mm</span>
       </div>
     </div>
+    {/if}
   </div>
 </div>
 
-{#if !decel.mirrorMode && decelProbeSpec}
+{#if transport && decelProbeSpec}
   <div>
     <a
       class="l5-transfer"
@@ -659,12 +619,11 @@
       href={chapter(5, 'transport')}
       on:click={() =>
         transfer('transport', {
-          element: v.element,
-          keV: Math.max(1, Math.min(30, Math.round(decel.eLandingKeV))),
+          ...transport,
           layer: 1,
         })}
     >
-      带当前着陆能量（{Math.max(1, Math.round(decel.eLandingKeV))} keV）去第五篇追踪轨迹 ↗
+      到第五篇追踪 {v.element} · {energyText} ↗
     </a>
     <a
       class="l5-transfer"
@@ -673,14 +632,32 @@
       href={chapter(6, 'resolution')}
       on:click={() =>
         transfer('resolution', {
+          ...transport,
+          channel: 1,
+          fromTilt: v.tiltDeg,
           probeSpec: decelProbeSpec,
-          probeLabel: `束减速 ${v.vColKv}→${decel.eLandingKeV.toFixed(1)} keV (WD=${v.wdMm} mm)`,
+          probeLabel: `束减速 ${v.vColKv}→${energyText} (WD=${v.wdMm} mm)`,
           beam: Number((decel.decelBudget?.dTotalNm ?? 3.5).toFixed(2)),
-          keV: Math.max(1, Math.min(30, Math.round(decel.eLandingKeV))),
           pA: v.currentPa,
         })}
     >
-      用当前束减速束斑去第六篇检验四道关卡 ↗
+      到第六篇检验束斑与信号扩散{v.tiltDeg ? "（改用正入射）" : ""} ↗
     </a>
   </div>
 {/if}
+
+<style>
+  .landing {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    padding: 10px 0;
+    margin-top: 10px;
+    border-block: 1px solid var(--rule);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-item { grid-template-columns: 6em minmax(0, 1fr) 5.6em; }
+  .landing strong { color: var(--teal); font-size: 17px; }
+</style>
