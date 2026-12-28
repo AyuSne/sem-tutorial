@@ -97,8 +97,9 @@ export function recordCrossChapterJump(params: {
   const snippet = (params.fromSnippet ?? detected.snippet).trim();
   const anchorEl = anchor ? document.getElementById(anchor) : null;
   const rawOffset = anchorEl ? Math.round(anchorEl.getBoundingClientRect().top) : null;
+  const visibleExperiment = anchorEl?.matches('section[data-atlas-added]') && anchorEl.getBoundingClientRect().bottom > 40;
   const fromAnchorOffsetTop =
-    rawOffset !== null && rawOffset >= -160 && rawOffset <= window.innerHeight - 40
+    rawOffset !== null && (rawOffset >= -160 || visibleExperiment) && rawOffset <= window.innerHeight - 40
       ? rawOffset
       : null;
   const fromUrl = `${fromPathname}${window.location.search}${anchor ? `#${anchor}` : ''}`;

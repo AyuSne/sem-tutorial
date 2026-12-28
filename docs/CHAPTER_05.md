@@ -2,6 +2,10 @@
 
 [作者原稿](../05-电子与样品相互作用及探测系统.md) · [MDX](../src/content/chapters/05-beam-sample-interaction-and-detectors.mdx) · [实验源码](../src/experiments/ch05/) · [统计原始记录](../simulation/transport/reference.json) · [验收记录](CHAPTER_05_CHECKS.md)
 
+## 接到第六篇
+
+SE1、SE2 和 BSE 可按当前材料、能量与种子送入[第六篇](CHAPTER_06.md)的正入射空间响应实验。样品对照站传递物理位置和通道，计数站可在完整原画幅复算同一位置的访问序列，或按当前增益、偏置重现截断后的灰度。
+
 ## 怎样审阅
 
 在正式站点打开 `/chapters/05-beam-sample-interaction-and-detectors/`。先点原文的「1 kV」，锁定比例和 20 kV 比较，再解除锁定读数。第二次试读从「形貌模式」开始，点下排凸脊，交换左右，沿用该像素观察计数。返回原句恢复焦点，关闭展开只收起实验。

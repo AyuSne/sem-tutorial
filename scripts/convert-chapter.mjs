@@ -2,6 +2,7 @@
 // 支持单章（如 `node scripts/convert-chapter.mjs 08`）或全书（`--all`）。
 // 处理：单行/缩进/引用块内 `$$...$$` 块级规范化；第三篇保留 7 三维站、5 二维图、宽屏并读与 30 处短语锚定。
 import { enhanceChapter05 } from './enhance-chapter05.mjs';
+import { enhanceChapter06 } from './enhance-chapter06.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -198,7 +199,9 @@ function convertChapter(meta) {
   let body = normalized;
   let phraseBindings = 0;
 
-  if (meta.number === 5) {
+  if (meta.number === 6) {
+    ({ body, phraseBindings } = enhanceChapter06(normalized));
+  } else if (meta.number === 5) {
     ({ body, phraseBindings } = enhanceChapter05(normalized));
   } else if (meta.number === 3) {
     const enhanced = enhanceChapter03(normalized);

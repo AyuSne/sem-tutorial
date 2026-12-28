@@ -17,6 +17,7 @@
 | 改首页、中文阅读、动效 | [设计规范](docs/DESIGN_SYSTEM.md)、[参考画板](docs/REFERENCES.md) | [A 版首页](第一阶段-视觉样稿/画板/A首页.png)、[宽版实图](第一阶段-视觉样稿/宽版.png) |
 | 改第三篇实验、公式、模型 | [第三篇档案](docs/CHAPTER_03.md)、[验收](docs/QUALITY.md) | [模型参数与数值记录](第三篇-电磁透镜精修/阅读与模型说明.md)、[第三篇原文](03-电磁透镜与扫描系统.md) |
 | 第五篇散射、探测与计数 | [第五篇档案](docs/CHAPTER_05.md)、[验收记录](docs/CHAPTER_05_CHECKS.md) | [输运基准](simulation/transport/reference.json)、[四站源码](src/experiments/ch05/) |
+| 第六篇分辨率、采样与扫描 | [第六篇档案](docs/CHAPTER_06.md)、[验收记录](docs/CHAPTER_06_CHECKS.md) | [配准记录](simulation/imaging/reference.json)、[成像内核](src/physics/imaging/) |
 | 给某段加交互、制作新组件 | [融合与科学表达](docs/VISUALIZATION.md)、[操作手册](docs/PLAYBOOK.md) | 对应原稿和配图，再查[各组件观察任务](SEM-Atlas-项目设计与技术方案.md#每个组件独有的观察任务) |
 | 做整机、索引、正式工程 | [架构](docs/ARCHITECTURE.md)、[决策](docs/DECISIONS.md) | [总体方案](SEM-Atlas-项目设计与技术方案.md)里的八篇教学设计、整机与术语部分 |
 | 只做审查、发布检查或交接 | [验收](docs/QUALITY.md)、[操作手册](docs/PLAYBOOK.md) | 对应版本实际页面、源码、变更记录和未决项 |
@@ -35,7 +36,7 @@
 |---|---|---|
 | 用户明确选择或否决 | [PROJECT](docs/PROJECT.md) 记偏好，[DECISIONS](docs/DECISIONS.md) 记有取舍的决定 | [REFERENCES](docs/REFERENCES.md) 链接证据，说明认可范围 |
 | 版式、交互或科学表达规则改变 | [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) 或 [VISUALIZATION](docs/VISUALIZATION.md) | 用具体例子补充验收，避免多份规则互相矛盾 |
-| 代码、模型或试验变化 | 对应章节档案，现有 [CHAPTER_03](docs/CHAPTER_03.md) 和 [CHAPTER_05](docs/CHAPTER_05.md) | 输入、误差和验证结果放在模型记录，架构文档记录跨章约定 |
+| 代码、模型或试验变化 | 对应章节档案，现有 [CHAPTER_03](docs/CHAPTER_03.md)、[CHAPTER_05](docs/CHAPTER_05.md) 和 [CHAPTER_06](docs/CHAPTER_06.md) | 输入、误差和验证结果放在模型记录，架构文档记录跨章约定 |
 | 实现进度、已知问题、下一步 | [STATUS](docs/STATUS.md) 维护持久状态，[HANDOFF](docs/HANDOFF.md) 只留最近交接 | 旧交接保存在 Git 历史。只改发生变化的部分 |
 
 只读咨询无需机械更新。文档中的路径从所在文件出发，命令默认在项目根目录运行。提交前查失效链接、误改原稿、遗漏的依赖。新章节真正开工后再按第三篇档案的分工建档。

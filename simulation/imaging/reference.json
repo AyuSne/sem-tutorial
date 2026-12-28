@@ -1,0 +1,118 @@
+{
+  "standard": {
+    "mode": "dcfi",
+    "nx": 512,
+    "ny": 384,
+    "total": 30,
+    "passes": 16,
+    "lineFly": 0,
+    "frameFly": 0,
+    "pitch": 0.5,
+    "pA": 50,
+    "seed": 601,
+    "speed": 1,
+    "hz": 0,
+    "read": 0,
+    "curved": false,
+    "pattern": "gold"
+  },
+  "seeds": [
+    601,
+    602,
+    603,
+    604,
+    605
+  ],
+  "results": [
+    {
+      "name": "标称",
+      "changes": {},
+      "accepted": 75,
+      "attempted": 75,
+      "rmsePx": 0.024923777890467045,
+      "worstPx": 0.04659085671030321,
+      "common": 71920,
+      "rawMSE": 0.0415420186433762,
+      "alignedMSE": 0.002519487930436121
+    },
+    {
+      "name": "零漂移",
+      "changes": {
+        "speed": 0
+      },
+      "accepted": 75,
+      "attempted": 75,
+      "rmsePx": 0.030830517889476546,
+      "worstPx": 0.05633673867912484,
+      "common": 79632,
+      "rawMSE": 0.0025101422849282302,
+      "alignedMSE": 0.0024993309478613837
+    },
+    {
+      "name": "低计数",
+      "changes": {
+        "pA": 5
+      },
+      "accepted": 60,
+      "attempted": 75,
+      "rmsePx": 0.08868039632429113,
+      "worstPx": 0.16175798516302073,
+      "common": 0,
+      "rawMSE": null,
+      "alignedMSE": null
+    },
+    {
+      "name": "极低计数",
+      "changes": {
+        "pA": 1
+      },
+      "accepted": 11,
+      "attempted": 75,
+      "rmsePx": 0.18351152932371115,
+      "worstPx": 0.3515134538876144,
+      "common": 0,
+      "rawMSE": null,
+      "alignedMSE": null
+    },
+    {
+      "name": "平坦",
+      "changes": {
+        "pattern": "flat"
+      },
+      "accepted": 0,
+      "attempted": 75,
+      "rmsePx": null,
+      "worstPx": null,
+      "common": 0,
+      "rawMSE": null,
+      "alignedMSE": null
+    },
+    {
+      "name": "周期",
+      "changes": {
+        "pattern": "bars"
+      },
+      "accepted": 0,
+      "attempted": 75,
+      "rmsePx": null,
+      "worstPx": null,
+      "common": 0,
+      "rawMSE": null,
+      "alignedMSE": null
+    },
+    {
+      "name": "非线性与工频",
+      "changes": {
+        "curved": true,
+        "hz": 50
+      },
+      "accepted": 59,
+      "attempted": 75,
+      "rmsePx": 1.8413973776671175,
+      "worstPx": 3.30895799287624,
+      "common": 0,
+      "rawMSE": null,
+      "alignedMSE": null
+    }
+  ]
+}

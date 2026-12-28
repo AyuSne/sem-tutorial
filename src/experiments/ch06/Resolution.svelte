@@ -1,0 +1,153 @@
+<script lang="ts">
+  import { keepSignal } from './selected';
+  import { onMount } from 'svelte';
+  import { chapter, transfer, take } from '../../stores/experiment-transfer';
+  import { baseline, materials } from '../../physics/electron-transport/model';
+  import { physical, spread } from '../../physics/imaging/response';
+  import { grid, continuous } from '../../physics/imaging/sampling';
+  import { listen, restore, save, jump } from '../ch05/shared';
+  import View from './View.svelte';
+  import Curve from './Curve.svelte';
+  import { compute } from './compute';
+  export let lab: HTMLElement;
+  const init = {
+    ...baseline,
+    channel: 1,
+    beam: 1,
+    gap: 2,
+    weight: 0.35,
+    contrast: 1,
+    step: 0.75,
+    dwell: 2,
+    pA: 50,
+    noise: true,
+    fromTilt: 0,
+  };
+  let v = { ...restore('6-resolution', init), ...take<typeof init>('resolution') };
+  let kernels: Float64Array[] | undefined, engine: ReturnType<typeof compute<'response'>> | undefined;
+  onMount(() => {
+    engine = compute(lab, 'response', (data) => (kernels = data));
+    lab.classList.add('ready');
+    const stop = listen(lab, (a) => {
+      v = { ...init };
+      if (a === 'spot') v.beam = 4.5;
+      if (a === 'signal') v.channel = 2;
+      if (a === 'grid') v.step = 2.75;
+      if (a === 'rose') {
+        v.contrast = 0.12;
+        v.dwell = 0.4;
+      }
+    });
+    return () => {
+      stop();
+      engine?.destroy();
+    };
+  });
+  $: save('6-resolution', v);
+  $: engine?.request({ element: v.element, keV: v.keV, seed: v.seed, tilt: 0 });
+  $: base = physical(v.beam, v.gap, v.contrast);
+  $: kernel =
+    kernels && v.channel
+      ? v.channel === 4
+        ? kernels[0].map((x, i) => x * (1 - v.weight) + kernels![1][i] * v.weight)
+        : kernels[v.channel - 1]
+      : undefined;
+  $: signal = kernel ? spread(base.probe, kernel, 0.12) : base.probe;
+  $: scale = (v.pA * v.dwell * 0.2) / 0.1602176634;
+  $: image = v.step ? grid(v.step, 0, continuous(signal), v.noise ? scale : 0, v.seed) : signal;
+  const line = (img: Float64Array) => img.slice(8192, 8320);
+  $: peak = Math.max(...line(signal));
+  $: cnr = (peak - 0.12) * Math.sqrt(scale / 0.12);
+</script>
+
+<div class="row">
+  <label>
+    束斑 <input type="range" min="0" max="5" step=".1" bind:value={v.beam} />{v.beam
+      ? v.beam + ' nm'
+      : '旁路'}
+  </label>
+  <label>暗缝 <input type="range" min=".5" max="4" step=".25" bind:value={v.gap} />{v.gap} nm</label>
+  <select aria-label="来源材料" bind:value={v.element}>
+    {#each Object.keys(materials) as el}<option>{el}</option>{/each}
+  </select>
+  <label>着陆 <input type="range" min="1" max="30" bind:value={v.keV} />{v.keV} keV</label>
+</div>
+<div class="row">
+  {#each ['旁路扩散', 'SE1', 'SE2', 'BSE', '混合 SE'] as name, i}<button
+      aria-pressed={v.channel === i}
+      on:click={() => (v.channel = i)}
+    >
+      {name}
+    </button>{/each}
+  {#if v.channel === 4}<label>
+      SE2 权重<input type="range" min="0" max="1" step=".05" bind:value={v.weight} />{Math.round(
+        v.weight * 100,
+      )}%
+    </label>{/if}
+  <button on:click={() => (v = { ...init })}>恢复原例</button>
+</div>
+{#if !kernels && v.channel}<div style="min-height:330px">
+    正在按 {v.element} · {v.keV} keV 重算来源分布…
+  </div>
+{:else}
+  <div class="sheet">
+    <div class="strip">
+      <View data={base.truth} label="01　已知样品" marker={64} />
+      <View data={signal} label="02　束斑与来源" marker={64} />
+      <View data={image} label="03　记录结果" marker={64} />
+    </div>
+    <Curve
+      lines={[line(signal), line(base.probe), line(image)]}
+      labels={['物理响应', '仅束斑 · 虚线', '记录值 · 16 nm 横截线']}
+    />
+  </div>
+  <div class="readout">
+    背景 SNR {Math.sqrt(0.12 * scale).toFixed(2)}　峰对背景 CNR {cnr.toFixed(2)}　{cnr >= 5
+      ? '超过参考值 5'
+      : '弱于参考值 5'}　{kernel
+      ? '局部核权重 ' + (100 * kernel.reduce((a, b) => a + b, 0)).toFixed(2) + '%'
+      : ''}
+  </div>
+{/if}
+<div class="row">
+  <label>
+    间距 <input type="range" min="0" max="3" step=".125" bind:value={v.step} />{v.step
+      ? v.step + ' nm'
+      : '连续'}
+  </label>
+  <label>
+    反差<input type="range" min=".02" max="1" step=".02" bind:value={v.contrast} />{Math.round(
+      v.contrast * 100,
+    )}%
+  </label>
+  <label><input type="checkbox" bind:checked={v.noise} disabled={!v.step} />计数噪声</label>
+</div>
+<div class="row">
+  <label>束流<input type="range" min="1" max="100" bind:value={v.pA} />{v.pA} pA</label><label>
+    驻留<input type="range" min=".1" max="30" step=".1" bind:value={v.dwell} />{v.dwell} μs
+  </label>
+  <button on:click={() => v.seed++}>换种子</button>
+  <button
+    disabled={!kernels && !!v.channel}
+    on:click={(e) => {
+      keepSignal(signal);
+      jump(e.currentTarget, 'sampling', 'pair:' + v.beam + ':' + (v.step || 0.75) + ':' + v.gap);
+    }}
+  >
+    继续检查网格 ↓
+  </button>
+</div>
+{#if v.channel >= 1 && v.channel <= 3}<a
+    class="l5-transfer"
+    data-cross-chapter-link
+    data-origin-anchor="ch06-resolution-lab"
+    href={chapter(5, 'transport')}
+    on:click={() =>
+      transfer('transport', { element: v.element, keV: v.keV, seed: v.seed, layer: v.channel })}
+  >
+    用当前条件追溯电子轨迹 ↗
+  </a>{/if}
+<small>
+  点入射统计 · {v.fromTilt ? '已从倾斜切至正入射 · ' : ''}圆盘靶上的均匀材料核近似。CNR
+  取采样前横截线峰值，不能单独判定双峰可分。束流与束斑独立可调。
+</small>

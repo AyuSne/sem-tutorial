@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { chapter, transfer, take } from '../../stores/experiment-transfer';
   import { onMount } from 'svelte';
   import {
     baseline,
@@ -18,7 +19,8 @@
   import { plot } from './projection';
   export let lab: HTMLElement;
   const initial = { ...baseline, mode: 0, layer: 0, az: 0, fixed: false, surface: false, step: 1 };
-  let v = restore('mc', initial),
+  const carry = take<typeof initial>('transport');
+  let v = carry ? { ...initial, ...carry } : restore('mc', initial),
     canvas: HTMLCanvasElement,
     stats: Accumulator | undefined,
     worker: Worker | undefined,
@@ -276,3 +278,20 @@
     另取样本
   </button><small>种子 {v.seed} · {modelVersion}</small>
 </div>
+
+{#if v.layer >= 1 && v.layer <= 3}<a
+    class="l5-transfer"
+    data-cross-chapter-link
+    data-origin-anchor="ch05-transport-lab"
+    href={chapter(6, 'resolution')}
+    on:click={() =>
+      transfer('resolution', {
+        element: v.element,
+        keV: v.keV,
+        seed: v.seed,
+        channel: v.layer === 3 ? 3 : v.layer === 2 ? 2 : 1,
+        fromTilt: v.tilt,
+      })}
+  >
+    观察信号扩散 ↗
+  </a>{/if}

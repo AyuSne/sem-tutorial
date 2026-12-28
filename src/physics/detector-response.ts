@@ -7,6 +7,16 @@ export function mix(l: number, r: number) {
   const sum = l + r;
   return { sum, diff: l - r, ratio: sum > 0 ? (l - r) / sum : null };
 }
+export function responseAt(p: ReturnType<typeof point>, ideal: boolean) {
+  const e = eta[p.material],
+    a = visible(p.x, p.y, p.h, -1),
+    b = visible(p.x, p.y, p.h, 1);
+  const slope = 0.82 * p.nx;
+  const l = e * 0.5 * (ideal ? 1 - slope : Math.max(0, p.nz - slope) * (a ? 1 : 0.25));
+  const r = e * 0.5 * (ideal ? 1 + slope : Math.max(0, p.nz + slope) * (b ? 1 : 0.25));
+  const se = 0.42 + 0.15 * e + 0.45 * (1 - p.nz) - 0.24 * p.nx - (a ? 0 : 0.23);
+  return { l, r, se };
+}
 export function field(ideal: boolean) {
   const left = new Float32Array(width * height),
     right = left.slice(),
@@ -14,13 +24,10 @@ export function field(ideal: boolean) {
     z = left.slice();
   for (let i = 0; i < left.length; i++) {
     const p = point(i),
-      e = eta[p.material],
-      a = visible(p.x, p.y, p.h, -1),
-      b = visible(p.x, p.y, p.h, 1);
-    const slope = 0.82 * p.nx;
-    left[i] = e * 0.5 * (ideal ? 1 - slope : Math.max(0, p.nz - slope) * (a ? 1 : 0.25));
-    right[i] = e * 0.5 * (ideal ? 1 + slope : Math.max(0, p.nz + slope) * (b ? 1 : 0.25));
-    se[i] = 0.42 + 0.15 * e + 0.45 * (1 - p.nz) - 0.24 * p.nx - (a ? 0 : 0.23);
+      { l, r, se: value } = responseAt(p, ideal);
+    left[i] = l;
+    right[i] = r;
+    se[i] = value;
     z[i] = p.h;
   }
   return { left, right, se, z };

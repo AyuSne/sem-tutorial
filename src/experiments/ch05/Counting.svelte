@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { chapter, transfer } from '../../stores/experiment-transfer';
   import { onMount } from 'svelte';
   import { defaultProbe, point } from '../../data/teaching-samples/atlas01';
   import { field } from '../../physics/detector-response';
@@ -101,3 +102,30 @@
 <div class="hint">
   铜色虚线指向选中像素。调整增益和偏置时保留原始计数。驻留 ×4 提高理论 SNR 至两倍，单次计数仍有波动。
 </div>
+
+<a
+  class="l5-transfer"
+  data-cross-chapter-link
+  data-origin-anchor="ch05-counting-lab"
+  href={chapter(6, 'scan')}
+  on:click={() =>
+    transfer('scan', {
+      total: dwell,
+      passes: frames,
+      seed,
+      mode: frames === 1 ? 'slow' : 'frame',
+      probe,
+    })}
+>
+  沿用计数条件扫描 ↗
+</a>
+
+<a
+  class="l5-transfer"
+  data-cross-chapter-link
+  data-origin-anchor="ch05-counting-lab"
+  href={chapter(6, 'metrology')}
+  on:click={() => transfer('metrology', { gain, offset, probe, fromCount: true, dwell, frames, seed })}
+>
+  检查截断后的边缘 ↗
+</a>

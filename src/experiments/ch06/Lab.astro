@@ -1,0 +1,31 @@
+---
+import {withBase,getChapterPath,CHAPTER_CATALOG} from '../../data/catalog'
+import '../ch05/labs.css'
+import './labs.css'
+const specs={
+resolution:['01','暗缝在哪一步消失？','双颗粒 · 直径 2 nm','束斑和信号来源先改变连续响应，采样与计数再改变记录值。','双颗粒为平坦背景上的圆盘。束斑用高斯半高全宽。第五篇输运核统计 4096 颗正入射电子，按径向贡献旋转平均，视野外保留背景。SE 混合权重为教学设定。CNR 以已知背景的泊松标准差为分母，5 仅供观察任务参考。'],
+sampling:['02','把网格平移半格','等距点采样 · 局部窗口','同一细节落在不同的采样位置，记录的峰谷会不同。显示放大只改变观看范围。','以局部中心为采样原点，水平方向可平移。方格显示最近采样值。样品 01 按原几何与同一方向响应重新求值，束斑近似为点。纳米双颗粒是独立标样。全帧时间、剂量按 4:3 光栅计算，无回扫。'],
+scan:['03','同样的电子，何时到达？','逐点时序 · 原始帧配准','同样总驻留下，直接叠加会把漂移写入边缘。对齐需要足够纹理。','纳米标样为 512 × 384，样品 01 为 320 × 240。单向光栅显示选点附近 128²。先按驻留中点采样运动标样，再抽取泊松电子数，另可加独立高斯读出噪声。相位相关估计相对首帧的平移，拒绝弱峰。真值仅供比较，帧内畸变仍会保留。'],
+budget:['04','只有十秒，怎样分配？','解析预算 · 入射剂量','增加像素数时，固定时间会减少每个像素的驻留，固定驻留会增加帧时间。','按未消隐的有效驻留计算剂量，忽略回扫。半响应像素按收集系数 0.2 × 相对响应 0.5 估算。连续驻留和重访间隔只描述暴露条件，不能预测荷电或损伤。'],
+metrology:['05','量一条边，再看频谱','25%–75% · 二维 FFT','在高反差边缘量出灰度上升距离。增加噪声也能使频谱外围变亮。','Au on C 为合成标样。测量沿标线方向，取首尾各 5 点为平台，线性插值交点。截断、低衬度、多交点、欠采样时拒绝。FFT 去均值后加 Hann 窗，功率取对数显示。频率与锐度指标不能直接替代仪器分辨率。']
+}
+interface Props{kind:keyof typeof specs}
+const {kind}=Astro.props
+const s=specs[kind]
+const links:Record<string,[number,string,string][]>={
+resolution:[[5,'ch05-transport-lab','信号来源'],[5,'ch05-counting-lab','泊松计数']],
+sampling:[[5,'ch05-contrast-lab','回到样品 01']],
+scan:[[5,'ch05-counting-lab','计数与增益'],[7,'ch07-specimen-drift','样品漂移']],
+budget:[[6,'ch06-scan-lab','扫描对照']],
+metrology:[[5,'ch05-counting-lab','灰度截断'],[6,'ch06-scan-lab','检查原始帧']]
+}
+---
+<section id={'ch06-'+kind+'-lab'} class="lab5 lab6" data-kind={kind} data-atlas-added data-pagefind-ignore="all" tabindex="-1" aria-label={s[1]}>
+<div class="l5-head"><b><i>{s[0]}</i>{s[1]}</b><small>教学模拟合成 · {s[2]}</small></div>
+<div class="l5-fallback"><img loading="lazy" width="918" height="390" src={withBase('images/ch06/'+kind+'.png',import.meta.env.BASE_URL)} alt={s[3]}/><small>{s[3]}</small></div>
+<div class="l5-mount"></div>
+<div class="l5-foot">
+<details><summary>模型与边界</summary>{s[4]}</details>
+{links[kind].map(([n,id,label])=><a data-cross-chapter-link data-origin-anchor={'ch06-'+kind+'-lab'} href={getChapterPath(CHAPTER_CATALOG[n-1].slug,import.meta.env.BASE_URL)+'#'+id}>{label} ↗</a>)}
+<button class="l5-back" hidden>返回原句</button><button class="l5-expand" hidden>展开</button>
+</div></section>

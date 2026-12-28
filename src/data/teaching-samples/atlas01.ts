@@ -20,6 +20,9 @@ function relief(x: number, y: number) {
 export function point(index: number) {
   const x = ((index % width) + 0.5) / 20,
     y = (Math.floor(index / width) + 0.5) / 20;
+  return sampleAt(x,y)
+}
+export function sampleAt(x:number,y:number){
   const column = Math.floor(x / 4),
     inlay = Math.hypot(x - 2 - column * 4, y - 3.4) < 1.52;
   const material: ElementId = inlay ? elements[column] : y < 5.65 ? (x < 8 ? 'Cu' : 'C') : 'Cu';

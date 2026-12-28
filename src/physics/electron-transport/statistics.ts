@@ -28,6 +28,7 @@ function channel(grid: number) {
 }
 
 export class Accumulator {
+  project?: (channel:number,x:number,y:number,weight:number)=>void;
   count = 0;
   bse = 0;
   failed = 0;
@@ -51,6 +52,7 @@ export class Accumulator {
     return Math.floor(Math.sqrt(z / this.span) * bins);
   }
   private add(k: number, x: number, y: number, z: number, w: number, detected: number, origin = z) {
+    this.project?.(k,x,y,detected)
     const l = this.layers[k],
       b = this.depth(z),
       a = this.depth(origin);

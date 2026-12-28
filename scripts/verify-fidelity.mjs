@@ -127,11 +127,17 @@ for (const meta of CHAPTER_CATALOG) {
     continue;
   }
 
-  if (meta.number === 5) {
+  if (meta.number === 5 || meta.number === 6) {
+    const fifth = meta.number === 5;
+    const paths = fifth
+      ? ['transport', 'chamber', 'contrast', 'counting']
+      : ['resolution', 'sampling', 'scan', 'budget', 'metrology'];
+    const expected = fifth ? 16 : 18;
+    const prefix = 'ch0' + meta.number;
     const ignored = '[data-atlas-added][data-pagefind-ignore="all"]';
-    for (const kind of ['transport', 'chamber', 'contrast', 'counting']) {
-      const id = 'ch05-' + kind + '-lab';
-      if (!fs.existsSync(path.join(distDir, 'images', 'ch05', kind + '.png')))
+    for (const kind of paths) {
+      const id = prefix + '-' + kind + '-lab';
+      if (!fs.existsSync(path.join(distDir, 'images', prefix, kind + '.png')))
         failures.push('降级图未打包 ' + kind);
       if (
         article.querySelectorAll('#' + id).length !== 1 ||
@@ -141,8 +147,11 @@ for (const meta of CHAPTER_CATALOG) {
         failures.push('实验或降级入口异常 ' + id);
     }
     const actions = article.querySelectorAll('button[data-lab-action]' + ignored);
-    if (actions.length !== 16 || new Set(actions.map((a) => a.getAttribute('data-lab-action'))).size !== 16)
-      failures.push('第五篇短语联动缺失或重复');
+    if (
+      actions.length !== expected ||
+      new Set(actions.map((a) => a.getAttribute('data-lab-action'))).size !== expected
+    )
+      failures.push(prefix + ' 短语联动缺失或重复');
   }
   const authorTree = parse(article.innerHTML);
   authorTree

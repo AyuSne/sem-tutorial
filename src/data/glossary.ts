@@ -1,4 +1,4 @@
-// 首批类型化核心术语库（23 条核心概念，覆盖全书八篇主线与第八篇数学推导）。
+// 首批类型化核心术语库（27 条核心概念，覆盖全书八篇主线与第八篇数学推导）。
 // 主讲位置经人工审定并显式区分身份；所有 (slug, anchor) 与 insideDetails 均由自动化门禁校验真实 DOM。
 import type { ColumnRegionId } from '../instrument/reference-column.ts';
 
@@ -63,6 +63,118 @@ export interface GlossaryTerm {
 }
 
 export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
+  {
+    id: 'rose-cnr',
+    zhName: 'Rose 判据与目标可见性',
+    enName: 'Contrast-to-noise ratio',
+    abbr: ['CNR', '罗斯判据', '对比噪声比'],
+    pinyin: 'luo si pan ju',
+    summary: '目标相对背景的可见性取决于反差、观察范围和噪声。',
+    aliases: [],
+    symbols: [],
+    topic: 'sampling',
+    primary: {
+      slug: '06-resolution-sampling-and-scan',
+      chapterNumber: 6,
+      anchor: 'ch06-gate-snr',
+      label: '第六篇 · Rose 判据与目标可见性',
+      role: 'primary',
+    },
+    related: [
+      {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-resolution-lab',
+        label: '第六篇实验 · Rose 判据与目标可见性',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['dcfi-snr'],
+  },
+  {
+    id: 'phase-correlation',
+    zhName: '相位相关',
+    enName: 'Phase correlation',
+    abbr: ['图像配准', '亚像素配准'],
+    pinyin: 'xiang wei xiang guan',
+    summary: '用互功率谱相位估计帧间平移，弱纹理和周期结构可能产生歧义。',
+    aliases: [],
+    symbols: [],
+    topic: 'sampling',
+    primary: {
+      slug: '06-resolution-sampling-and-scan',
+      chapterNumber: 6,
+      anchor: 'ch06-dcfi',
+      label: '第六篇 · 相位相关',
+      role: 'primary',
+    },
+    related: [
+      {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-scan-lab',
+        label: '第六篇实验 · 相位相关',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['dcfi-snr'],
+  },
+  {
+    id: 'edge-width',
+    zhName: '边缘锐度',
+    enName: 'Edge spread function',
+    abbr: ['ESF', '25%–75%', '边缘宽度'],
+    pinyin: 'bian yuan rui du',
+    summary: '以边缘灰度跨越指定比例所需的距离，测量指定方向的锐度。',
+    aliases: [],
+    symbols: [],
+    topic: 'sampling',
+    primary: {
+      slug: '06-resolution-sampling-and-scan',
+      chapterNumber: 6,
+      anchor: 'ch06-resolution-measurement',
+      label: '第六篇 · 边缘锐度',
+      role: 'primary',
+    },
+    related: [
+      {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-metrology-lab',
+        label: '第六篇实验 · 边缘锐度',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['spot-size'],
+  },
+  {
+    id: 'spatial-frequency',
+    zhName: '空间频率与二维频谱',
+    enName: 'Spatial frequency',
+    abbr: ['FFT', '二维傅里叶变换', 'Nyquist', '奈奎斯特'],
+    pinyin: 'kong jian pin lv',
+    summary: '用单位长度内的周期数描述图像细节。频谱也包含噪声功率。',
+    aliases: [],
+    symbols: [],
+    topic: 'sampling',
+    primary: {
+      slug: '06-resolution-sampling-and-scan',
+      chapterNumber: 6,
+      anchor: 'ch06-resolution-measurement',
+      label: '第六篇 · 空间频率与二维频谱',
+      role: 'primary',
+    },
+    related: [
+      {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-metrology-lab',
+        label: '第六篇实验 · 空间频率与二维频谱',
+        role: 'experiment',
+      },
+    ],
+    relatedTermIds: ['hfw-empty-magnification'],
+  },
   {
     id: 'characteristic-x-rays',
     zhName: '特征 X 射线与能谱',
@@ -438,6 +550,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     },
     related: [
       {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-resolution-lab',
+        label: '第六篇实验 · 四道关卡',
+        role: 'experiment',
+      },
+      {
         chapterNumber: 1,
         slug: '01-imaging-intuition',
         anchor: 'ch01-resolution-factors',
@@ -692,6 +811,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     },
     related: [
       {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-metrology-lab',
+        label: '第六篇实验 · 穿焦与频谱',
+        role: 'experiment',
+      },
+      {
         chapterNumber: 6,
         slug: '06-resolution-sampling-and-scan',
         anchor: 'ch06-six-blur-fingerprints',
@@ -860,6 +986,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     },
     related: [
       {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-resolution-lab',
+        label: '第六篇实验 · 信号扩散',
+        role: 'experiment',
+      },
+      {
         slug: '05-beam-sample-interaction-and-detectors',
         chapterNumber: 5,
         anchor: 'ch05-transport-lab',
@@ -904,6 +1037,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
     },
     related: [
       {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-sampling-lab',
+        label: '第六篇实验 · 网格相位',
+        role: 'experiment',
+      },
+      {
         chapterNumber: 1,
         slug: '01-imaging-intuition',
         anchor: 'ch01-magnification',
@@ -947,6 +1087,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-scan-lab',
+        label: '第六篇实验 · 位移配准',
+        role: 'experiment',
+      },
       {
         slug: '05-beam-sample-interaction-and-detectors',
         chapterNumber: 5,
@@ -998,6 +1145,13 @@ export const CORE_GLOSSARY: readonly GlossaryTerm[] = [
       role: 'primary',
     },
     related: [
+      {
+        slug: '06-resolution-sampling-and-scan',
+        chapterNumber: 6,
+        anchor: 'ch06-budget-lab',
+        label: '第六篇实验 · 暴露条件',
+        role: 'experiment',
+      },
       {
         chapterNumber: 7,
         slug: '07-vacuum-artifacts-and-automation',

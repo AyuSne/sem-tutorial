@@ -1,8 +1,8 @@
 # 最近一次交接
 
-第五篇在独立仓库基线 `fcd9229` 上完成四站接入。先看 [第五篇档案](CHAPTER_05.md)、[数值与浏览器证据](CHAPTER_05_CHECKS.md) 及 [全书状态](STATUS.md)。
+第六篇基于 `993bd22` 建立五个实验入口。读[第六篇档案](CHAPTER_06.md)、[数值与浏览器验收](CHAPTER_06_CHECKS.md)、[第五篇输运依据](CHAPTER_05.md) 和[全书状态](STATUS.md)。
 
-1. 运行 `npm run preview`，从首页「探测器」进入第五篇。侧栏实验项可直达四站。默认构建位于 dist，部署子目录需在构建时显式设置 ATLAS_BASE。
-2. 先从「1 kV」观察锁尺，再切换 SE1/SE2、Cu 的 Kα 阈值。试 ET 负偏压、In-lens 和环形 BSE。点下排铜凸脊，交换左右，追踪到计数图，先调增益再驻留乘四。
-3. 调整段落联动请改 [出版增强脚本](../scripts/enhance-chapter05.mjs) 再运行 `node scripts/convert-chapter.mjs 05`。调整模型先对比 [参考 JSON](../simulation/transport/reference.json)。涉及首帧时，按种子 5027、Si 20 keV 正入射 4096 颗及各站恢复原例，重新导出绘图区到 public/images/ch05，保持 assets 只读。
-4. 两种部署路径均执行 verify:all，分别保留独立构建供浏览器复查。复验模板见验收记录。真实手机触控、长时间显存、专业科学审校和作者视觉签收仍开放。
+1. 在独立仓库执行 `npm run preview`。先点第五篇 SE2 的「观察信号扩散」，选择电压后点「用当前条件追溯电子轨迹」。再选铜凸脊，去第六篇检查网格和计数。采集站恢复原例，切换漂移、平坦区、计数与配准，测量合成帧。
+2. 两章共用实验挂载、按需加载、展开与原句返回。第五篇到第六篇的条件通过一次性快照传递。微区样品与纳米标样尺度不同，切换要标明。
+3. 改第六篇出版层后跑 `node scripts/convert-chapter.mjs 06`。重算配准用 `node simulation/imaging/report.mjs`，独立对照 reference.json。静态首帧取各站恢复原例后 .sheet 的实际绘图区，保存至 public/images/ch06。
+4. 双路径各执行 verify:all。保留独立构建验证路由、Worker、静态图、术语和 Pagefind，最后保留默认路径 dist。原稿和 assets 仍只读。重点复查第五篇计数、低剂量配准拒绝、跨章返回与小屏布局。

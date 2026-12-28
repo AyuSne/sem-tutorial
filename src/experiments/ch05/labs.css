@@ -222,3 +222,4 @@ body:has(.l5-dialog[open]) {
     min-height: 36px;
   }
 }
+.lab5 .l5-transfer{display:inline-block;color:var(--accent);font-size:14px;margin:8px 18px 0 0}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { chapter, transfer } from '../../stores/experiment-transfer';
   import { onMount } from 'svelte';
   import { defaultProbe, point } from '../../data/teaching-samples/atlas01';
   import { field, signals, intensity, mix } from '../../physics/detector-response';
@@ -114,3 +115,22 @@
     追踪此处 SE 计数 ↓
   </button>
 </div>
+
+<a
+  class="l5-transfer"
+  data-cross-chapter-link
+  data-origin-anchor="ch05-contrast-lab"
+  href={chapter(6, 'sampling')}
+  on:click={() =>
+    transfer('sampling', {
+      probe: v.probe,
+      channel: v.channel,
+      swap: v.swap,
+      ideal: v.ideal,
+      atlas: true,
+      hfw: 16000,
+      nx: 320,
+    })}
+>
+  沿用此处采样 ↗
+</a>
