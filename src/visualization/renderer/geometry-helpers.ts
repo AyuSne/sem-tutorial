@@ -57,7 +57,8 @@ export function createGeometryHelpers(
   root: THREE.Group,
   mats: AlloyLibrary,
   shell: THREE.Object3D[],
-  cut: THREE.Object3D[]
+  cut: THREE.Object3D[],
+  sharpShoulders = false
 ): GeometryHelpers {
   const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const basic = (color: number, opacity = 1) =>
@@ -89,7 +90,23 @@ export function createGeometryHelpers(
     const vs = arr.map(([x, y]) => new THREE.Vector2(x, y));
     const shape = new THREE.Shape(vs);
     for (const [i, start] of ([PI / 2, -PI / 2] as const).entries()) {
-      const item = mesh(g, new THREE.LatheGeometry(vs.concat([vs[0]]), segs, start, PI), m);
+      // 车削肩两侧各用本段法线，避免孔内壁和水平端面被插值成鼓包。
+      const profile = sharpShoulders
+        ? vs.flatMap((v,j) => [v,vs[(j+1)%vs.length]])
+        : vs.concat([vs[0]]);
+      const lathe = new THREE.LatheGeometry(profile, segs, start, PI);
+      if (sharpShoulders) {
+        for (let j=0;j<profile.length;j+=2) {
+          const tangent = profile[j+1].clone().sub(profile[j]).normalize();
+          for (let k=0;k<=segs;k++) {
+            const angle = start + PI*k/segs;
+            const i0 = k*profile.length+j;
+            for(let idx=i0;idx<=i0+1;idx++) lathe.attributes.normal.setXYZ(idx,
+              tangent.y*Math.sin(angle), -tangent.x, tangent.y*Math.cos(angle));
+          }
+        }
+      }
+      const item = mesh(g,lathe,m);
       if (i === 1) shell.push(item);
     }
     if (face) {

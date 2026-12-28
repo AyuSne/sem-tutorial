@@ -37,7 +37,7 @@ export const HOME_COLUMN_PINS: readonly ColumnPinSpec[] = [
     region: 'gun',
     chapterNumber: 2,
     targetAnchor: 'ch02-assembly-lab',
-    anchor3d: [2.1, 13.2, 0.2],
+    anchor3d: [1.10, 13.55, 0.02],
     side: 1,
   },
   {
@@ -63,7 +63,7 @@ export const HOME_COLUMN_PINS: readonly ColumnPinSpec[] = [
     region: 'detectors',
     chapterNumber: 5,
     targetAnchor: 'ch05-detectors',
-    anchor3d: [-4.6, -5.8, 0.2],
+    anchor3d: [-4.36, -5.78, 0.2],
     side: -1,
   },
   {
@@ -71,7 +71,7 @@ export const HOME_COLUMN_PINS: readonly ColumnPinSpec[] = [
     label: '样品台',
     region: 'stage',
     chapterNumber: 6,
-    anchor3d: [2.2, -7.8, 0.2],
+    anchor3d: [.58, -7.74, .2],
     side: 1,
   },
 ] as const;
@@ -106,3 +106,16 @@ export const COLUMN_REGION_CAMERA: Record<ColumnRegionId, ColumnCameraTarget> = 
   vacuum: { yaw: -0.28, pitch: 0.15, cy: -1.0, zoom: 1.02 },
   'objective-math': { yaw: -0.14, pitch: 0.11, cy: -0.3, zoom: 1.05 },
 };
+
+// 轴向观察位置，仅用于装配定位。孔片处的横坐标由当前构型的示意束线提供。
+export const beamStops = [
+  { name:'发射端', y:13.13, chapter:2, anchor:'ch02-assembly-lab', note:'从枪尖沿轴向下，找出加速阳极的中心孔。' },
+  { name:'C1 第一聚光镜', y:9.8, chapter:3, anchor:'condense', note:'先看上组铜绕组，再找两组之间的喷射光阑。' },
+  { name:'喷射光阑', y:8.35, chapter:3, anchor:'condense', note:'位于两级聚光镜之间，限制进入下一级的束流。' },
+  { name:'C2 第二聚光镜', y:6.95, chapter:3, anchor:'condense', note:'与 C1 配合改变缩倍，下方的两级对中调节入射位置和方向。' },
+  { name:'双级对中', y:4.78, chapter:3, anchor:'aperture3d', note:'上下两组配合，把束心送到选定的孔。' },
+  { name:'选孔平面', y:3.215, chapter:3, anchor:'sap', note:'在镜筒近景可切换机械、三级与四级选孔。' },
+  { name:'扫描偏转', y:.75, chapter:3, anchor:'pivot', note:'上下两级偏转共同控制扫描支点，八极消像散器紧邻下方。' },
+  { name:'物镜极靴', y:-3.48, chapter:4, anchor:'ch04-spot-lab', note:'极靴中心留出通孔，束线在样品表面附近会聚。' },
+  { name:'样品落点', y:-6.43, chapter:5, anchor:'ch05-chamber-lab', note:'入射束止于样品。青色路径示意从表面出发的二次电子。' },
+] as const;

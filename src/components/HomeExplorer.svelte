@@ -1,11 +1,15 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { ease, type ChamberTarget } from '../instrument/chamber-transition';
+  import { sources, ids } from '../physics/source';
+  import type { GunId } from '../physics/aberration/optical-model';
+  import Gun from '../experiments/ch02/Gun.svelte';
+  import '../experiments/ch02/labs.css';
   import Chamber from '../experiments/ch05/Chamber.svelte';
   import '../experiments/ch05/labs.css';
   import { CHAPTER_CATALOG, getChapterPath } from '@/data/catalog';
   import {
-    COLUMN_REGION_CAMERA,
+    COLUMN_REGION_CAMERA, beamStops,
     type ColumnConfiguration,
     type ColumnRegionId,
     HOME_COLUMN_PINS,
@@ -29,7 +33,11 @@
   // 默认高亮第三篇（保留 A 版视觉焦点，全部 8 篇目录与 5 组引线均直达真实路由）
   let highlightedChapter = $state<number>(3);
   let settledChapter = $state<number>(3);
-  let inChamber = $state(false);
+  let exterior = $state(false);
+  let inLocal = $state(false);
+  let gunId = $state<GunId>("tungsten");
+  let gunMode = $state(false);
+  let gunButton: HTMLButtonElement;
   let openButton: HTMLButtonElement;
   let returnButton: HTMLButtonElement;
   let changing = $state(false);
@@ -42,7 +50,7 @@
   let localHeight = $state(0);
   let motionFrame = 0;
   let revision = 0;
-  const blend = $derived(ease((travel - .68) / .28));
+  const blend = $derived(gunMode ? ease((travel - .825) / .135) : ease((travel - .68) / .28));
   const labels = $derived(1 - ease(travel / .26));
   const opening = $derived(ease((travel - .45) / .43));
   const controls = $derived(ease((travel - .84) / .16));
@@ -50,8 +58,32 @@
     ? 'inset(' + target.top * opening + 'px 0 ' +
       Math.max(0, columnHeight - target.top - target.height) * opening + 'px)'
     : 'none');
-  async function showChamber(show: boolean) {
-    if (show === inChamber) return;
+  function framing() {
+    if (!gunMode) return experiment?.framing(local);
+    const machine = local.querySelector<HTMLElement>('.machine');
+    if (!machine?.offsetHeight) return;
+    const box = machine.getBoundingClientRect(), area = local.getBoundingClientRect();
+    return {
+      gun: true, center: 0, middle: 13.38, half: Math.max(3.18, 3.76*box.height/box.width),
+      yaw: -14, pitch: 10, top: box.top-area.top, height: box.height,
+      horizontal: (box.left-area.left+box.width/2)/area.width-.5
+    };
+  }
+  function selectLocal(gun: boolean) {
+    gunMode = gun;
+    savedChapter = settledChapter;
+    highlightedChapter = gun ? 2 : 5;
+  }
+  function revealLocal() {
+    if (inLocal && local && matchMedia('(max-width: 820px)').matches) {
+      local.parentElement?.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+
+  async function showLocal(show: boolean, gun = false) {
+    if (show === inLocal) return;
+    if (show) { exterior=false; selectLocal(gun); }
+    else highlightedChapter = savedChapter;
     const token = ++revision;
     cancelAnimationFrame(motionFrame);
     if (!changing) {
@@ -61,10 +93,11 @@
     }
     changing = true;
     if (dwellTimer) clearTimeout(dwellTimer);
-    inChamber = show;
+    inLocal = show;
     const url = new URL(location.href);
-    if (show) url.searchParams.set('chamber', '1');
-    else url.searchParams.delete('chamber');
+    url.searchParams.delete('chamber');
+    url.searchParams.delete('gun');
+    if (show) url.searchParams.set(gunMode ? 'gun' : 'chamber', '1');
     history.replaceState(history.state, '', url);
     await tick();
     if (token !== revision) return;
@@ -74,10 +107,11 @@
       target = undefined;
       await tick();
       if (token !== revision) return;
-      (show ? returnButton : openButton)?.focus({ preventScroll: true });
+      (show ? returnButton : gunMode ? gunButton : openButton)?.focus({ preventScroll: true });
+      if (show) revealLocal();
       if (!show) requestRender();
     };
-    target = experiment?.framing(local);
+    target = framing();
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (!target || motion.matches || !ctrl) return finish();
     columnHeight = instrument.offsetHeight;
@@ -98,6 +132,36 @@
     renderColumn();
     motionFrame = requestAnimationFrame(move);
   }
+  let stop = $state(-1);
+  let savedCamera = { yaw: 0,pitch: 0,cy: 0,zoom:1 };
+  let savedChapter = 3;
+  let savedDrag = false;
+  let tourButton: HTMLButtonElement;
+  let exitTour: HTMLButtonElement;
+  function inspect(index: number) {
+    exterior=false;
+    if (dwellTimer) clearTimeout(dwellTimer);
+    if (index < 0) {
+      stop=-1;
+      Object.assign(camTarget,savedCamera);
+      userDragged=savedDrag;
+      settledChapter=highlightedChapter=savedChapter;
+      tick().then(()=>tourButton?.focus({preventScroll:true}));
+    } else {
+      if (stop<0) {
+        savedCamera={...camCur};
+        savedDrag=userDragged;
+        savedChapter=settledChapter;
+        tick().then(()=>exitTour?.focus({preventScroll:true}));
+      }
+      stop=index;
+      const item=beamStops[index];
+      userDragged=false;
+      settledChapter=highlightedChapter=item.chapter;
+      Object.assign(camTarget,{yaw:-.12,pitch:.085,cy:item.y-1.8,zoom:index===8?1.83:2.5});
+    }
+    requestRender();
+  }
   let detail = $state(false);
   let configuration = $state<ColumnConfiguration>('mechanical');
   const options = [
@@ -107,6 +171,7 @@
   ] as const;
   const detailCamera = { yaw: -0.15, pitch: 0.12, cy: 2.12, zoom: 1.89 };
   function setView(show: boolean, choice = configuration) {
+    exterior=false;
     detail = show;
     configuration = choice;
     if (dwellTimer) clearTimeout(dwellTimer);
@@ -142,7 +207,13 @@
   const camCur = { yaw: -0.24, pitch: 0.14, cy: 0.4, zoom: 1.04 };
   const camTarget = { yaw: -0.24, pitch: 0.14, cy: 0.4, zoom: 1.04 };
 
+  function gunChapter(id: GunId) {
+    const [path,hash] = resolvePinHref(HOME_COLUMN_PINS[0]).split('#');
+    return path + '?gunSource=' + id + '#' + hash;
+  }
+
   function previewChapter(num: number, immediate = false) {
+    if (stop >= 0 || inLocal || changing) return;
     highlightedChapter = num;
     if (dwellTimer) {
       clearTimeout(dwellTimer);
@@ -151,7 +222,7 @@
     const apply = () => {
       settledChapter = num;
       const meta = CHAPTER_CATALOG.find((c) => c.number === num);
-      if (meta && !userDragged && !detail && !inChamber) {
+      if (meta && !userDragged && !detail && !inLocal) {
         const target = COLUMN_REGION_CAMERA[meta.columnRegionId as ColumnRegionId];
         Object.assign(camTarget, target);
       }
@@ -183,7 +254,7 @@
 
   function loop(now: number) {
     rafId = 0;
-    if (!ctrl || changing || inChamber || document.hidden || !visible) return;
+    if (!ctrl || changing || inLocal || document.hidden || !visible) return;
     const dt = Math.min(60, Math.max(0, now - lastFrame));
     lastFrame = now;
 
@@ -211,7 +282,7 @@
     if (!ctrl) return;
     const settledMeta = CHAPTER_CATALOG.find((c) => c.number === settledChapter) || CHAPTER_CATALOG[2];
     const out = ctrl.render({
-      detail, configuration,
+      detail, configuration, exterior, gun: gunId, inspect: beamStops[stop],
       passage: changing && target ? { target, progress: travel } : undefined,
       activeRegion: detail ? 'condenser-column' : settledMeta.columnRegionId as ColumnRegionId,
       yaw: camCur.yaw,
@@ -220,7 +291,7 @@
       zoom: camCur.zoom,
       t: animT,
     });
-    pins = out.pins;
+    pins = stop < 0 ? out.pins : out.pins.filter(pin => Math.abs(pin.xy[1]-out.h/2)<out.h*.42);
     stages = out.stages;
     stageW = out.w;
     stageH = out.h;
@@ -253,6 +324,7 @@
   }
 
   function resetCamera() {
+    if (stop>=0) return inspect(stop);
     userDragged = false;
     const meta = CHAPTER_CATALOG.find((c) => c.number === settledChapter) || CHAPTER_CATALOG[2];
     Object.assign(camTarget, detail ? detailCamera : COLUMN_REGION_CAMERA[meta.columnRegionId as ColumnRegionId]);
@@ -261,6 +333,10 @@
 
   onMount(() => {
     hydrated = true;
+    try {
+      const source = JSON.parse(sessionStorage.getItem('atlas5-1-2-assembly') || '{}').gun;
+      if (ids.includes(source)) gunId = source;
+    } catch { /* 存储受限时采用钨灯丝 */ }
 
     const nightBtn = document.getElementById('night');
     const onNight = () => {
@@ -270,6 +346,7 @@
       } catch {
         // 忽略受限存储
       }
+      document.dispatchEvent(new Event('atlas-themechange'));
       requestRender();
     };
     nightBtn?.addEventListener('click', onNight);
@@ -278,12 +355,15 @@
       ctrl = createSemColumnScene(canvasEl);
       if (ctrl) {
         webglReady = true;
-        const initial = new URLSearchParams(location.search).get('column');
+        const query = new URLSearchParams(location.search);
+        const initial = query.get('column');
         const option = options.find(item => String(item.id) === initial);
         if (option) setView(true, option.id);
-        else if (new URLSearchParams(location.search).get('chamber') === '1') {
-          inChamber = true;
+        else if (query.get('gun') === '1' || query.get('chamber') === '1') {
+          selectLocal(query.get('gun') === '1');
+          inLocal = true;
           travel = 1;
+          void tick().then(revealLocal);
         }
         lastFrame = performance.now();
         requestRender();
@@ -291,8 +371,8 @@
     }
 
     const ro = new ResizeObserver(() => {
-      if (changing && experiment && local) {
-        target = experiment.framing(local);
+      if (changing && local) {
+        target = framing();
         localHeight = local.offsetHeight;
         columnHeight = instrument.offsetHeight;
       }
@@ -326,10 +406,13 @@
   });
 </script>
 
-<svelte:window onkeydown={event => { if (event.key === 'Escape' && inChamber) showChamber(false); }} />
+<svelte:window onkeydown={event => { if (event.key !== 'Escape') return;
+  if (inLocal) showLocal(false);
+  else if (stop>=0) inspect(-1); }} />
 <main class="folio">
   <section class="folio-toc" aria-label="全书目录">
     <h1>扫描电子显微镜</h1>
+    <a class="jump-instrument" href="#instrument">看整机 ↓</a>
 
     <nav class="chapter-list" aria-label="章节顺序">
       {#each CHAPTER_CATALOG as chapter}
@@ -351,11 +434,11 @@
     </nav>
   </section>
 
-  <section class="column-panel" class:changing
+  <section id="instrument" class="column-panel" class:changing
     style:height={changing && columnHeight ? columnHeight + (localHeight - columnHeight) * ease(travel) + 'px' : undefined}
     style:--labels={String(labels)} style:--controls={String(controls)} aria-label="扫描电子显微镜整机结构参照">
-    <div class="instrument" bind:this={instrument} hidden={inChamber && !changing}
-      inert={inChamber || changing} style:clip-path={cut} style:opacity={1 - ease((travel - .90) / .08)}>
+    <div class="instrument" bind:this={instrument} hidden={inLocal && !changing}
+      inert={inLocal || changing} style:clip-path={cut} style:opacity={1 - ease((travel - .90) / .08)}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="column-stage"
@@ -431,6 +514,7 @@
               href={resolvePinHref(pin)}
               class="column-pin"
               class:chosen={active}
+              class:trace={pin.id==="trace"}
               style={`top:${(pin.xy[1] - 14).toFixed(1)}px;${pin.side > 0 ? 'right:14px' : 'left:14px'}`}
               onpointerenter={(e) => !detail && e.pointerType === 'mouse' && previewChapter(pin.chapterNumber)}
               onfocus={() => !detail && previewChapter(pin.chapterNumber)}
@@ -459,9 +543,19 @@
 
     {#if webglReady}
       <div class="optics-switch" role="group" aria-label="镜筒构型">
+        {#if stop>=0}
+          <button type="button" bind:this={exitTour} onclick={() => inspect(-1)}>← 整机</button>
+          <button type="button" disabled={stop===0} onclick={() => inspect(stop-1)}>上一步</button>
+          <input aria-label="沿束位置" type="range" min="0" max={beamStops.length-1} value={stop} oninput={e=>inspect(Number(e.currentTarget.value))}/>
+          <button type="button" disabled={stop===beamStops.length-1} onclick={() => inspect(stop+1)}>下一步</button>
+        {:else}
+        {#if !detail}
+          <button type="button" aria-pressed={exterior} onclick={() => {exterior=!exterior; requestRender()}}>{exterior?'看半剖':'看外观'}</button>
+          <button type="button" bind:this={tourButton} onclick={() => inspect(0)}>沿束观察</button>
+          <button type="button" bind:this={gunButton} onclick={() => showLocal(true, true)}>放大电子枪</button>{/if}
         <button type="button" onclick={() => setView(!detail)}>{detail ? '← 整机' : '放大镜筒'}</button>
         {#if !detail}
-          <button type="button" bind:this={openButton} onclick={() => showChamber(true)}>放大样品室</button>
+          <button type="button" bind:this={openButton} onclick={() => showLocal(true)}>放大样品室</button>
         {:else}
           {#each options as option}
             <button type="button" aria-pressed={configuration === option.id}
@@ -469,10 +563,17 @@
           {/each}
           <button type="button" onclick={resetCamera}>复位</button>
         {/if}
+        {/if}
       </div>
     {/if}
     <div class="column-caption" aria-live="polite">
-      {#if detail}
+      {#if exterior}
+        <strong>外观</strong>　拖动观察枪室压环、镜筒调节杆和样品室侧法兰。切回半剖可保持当前角度。
+      {:else if stop>=0}
+        {@const item=beamStops[stop]}
+        <strong>{stop+1} / {beamStops.length}　{item.name}</strong>　{item.note}
+        <a href={resolvePinHref({chapterNumber:item.chapter,targetAnchor:stop===5 && configuration==='mechanical'?'aperture3d':item.anchor})}>看对应实验 →</a>
+      {:else if detail}
         {#if configuration === 'mechanical'}
           移动五孔钼片，将选定孔送到光轴上。
         {:else}
@@ -485,15 +586,22 @@
       {/if}
     </div>
     <div class="column-meta-note">
-      钨灯丝教学构型 · 束路与尺寸示意 · 拖动观察，双击复位
+      {sources[gunId].name}教学构型 · 束路与尺寸示意 · 拖动观察，双击复位
     </div>
     </div>
-    {#if inChamber || changing}
-      <div class="lab5 chamber-detail" bind:this={local} style:opacity={blend} inert={!inChamber}>
-        <button type="button" bind:this={returnButton} onclick={() => showChamber(false)}>← 整机</button>
+    {#if inLocal || changing}
+      <div class="lab5 chamber-detail ready" class:lab2={gunMode} bind:this={local} style:opacity={blend} inert={!inLocal}>
+        <button type="button" bind:this={returnButton} onclick={() => showLocal(false)}>← 整机</button>
+        {#if gunMode}
+          <strong>电子枪</strong>
+          <div class="l5-mount" inert={changing}>
+            <Gun onGun={(id: GunId) => { gunId = id; }} chapterHref={gunChapter(gunId)} />
+          </div>
+        {:else}
         <div inert={changing}>
           <Chamber bind:this={experiment} href={resolvePinHref({ chapterNumber: 5, targetAnchor: 'ch05-chamber-lab' })} />
         </div>
+        {/if}
       </div>
     {/if}
   </section>
@@ -503,11 +611,23 @@
   .instrument:not([hidden]) {display:flex;flex-direction:column;align-items:center;width:100%}
   .changing {overflow:clip;overflow-anchor:none}
   .changing .chamber-detail > button,
-  .changing .chamber-detail > div > :global(:not(.chamber)),
+  .changing .chamber-detail:not(.lab2) > div > :global(:not(.chamber)),
+  .changing .lab2 :global(.l5-mount > :not(.bench)), .changing .lab2 strong,
   .changing .chamber-detail :global(.chamber-notes),
   .changing .chamber-detail :global(.l5-tag) {opacity:var(--controls)}
   .changing .instrument, .changing .chamber-detail {position:absolute;top:0;left:0;width:100%}
   .changing :is(.column-pins,.column-lines,.optics-switch,.column-caption,.column-meta-note) {opacity:var(--labels)}
   .chamber-detail {width:100%;min-width:0;margin:0;border:0;font-size:14px}
+  .changing .lab2 :global(.bench aside), .changing .lab2 :global(.machine svg) {opacity:var(--controls)}
+  .chamber-detail strong {margin-left:1.5em;font:600 20px var(--serif)}
+  .chamber-detail.lab2 :global(.machine) {height:clamp(290px,57cqw,470px)}
+  .optics-switch input{accent-color:var(--accent);width:clamp(74px,13vw,180px)}
+  .optics-switch button:disabled{opacity:.4;cursor:default}
+  .column-pin.trace {background:var(--bg);min-height:24px;line-height:22px;padding-inline:4px}
+  .jump-instrument{display:none}
+  .column-panel{scroll-margin-top:64px}
+  @media(max-width:820px){
+    .jump-instrument{display:inline-block;color:var(--accent);margin-bottom:12px}
+  }
   .chamber-detail button {color:var(--accent)}
 </style>

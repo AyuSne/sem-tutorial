@@ -36,7 +36,7 @@
 
 `npm run verify:review` 先运行完整自动化，再用本机 Chrome 检查本次构建。已有同一 `ATLAS_BASE` 的成品时可运行 `npm run verify:browser`。锁文件包含 playwright-core，默认使用已安装的 Chrome，未捆绑浏览器。可用 `ATLAS_BROWSER` 指定已安装的 Playwright 浏览器通道。脚本启动回环地址的临时 Astro 预览并在结束时关闭。
 
-- [脚本](../scripts/verify-browser.mjs)覆盖首页镜筒与样品室、第五篇收集到第六篇采样。检查中断和焦点恢复、12 种切换、ET 反例、断点、条长与读数、遮片、台缘干涉、转台、跨章条件和降级。修改其他组件时补做相应读者路径。
+- [脚本](../scripts/verify-browser.mjs)覆盖整机外观与半剖、电子行程播放与拖动、两档热枪偏压和双间隙出口、首页旋转、束路、电子枪到第二篇、镜筒与样品室、第五篇收集到第六篇采样再后退、第七篇三个真空预设。另看 rear、gun、axial、gun-mobile 和 vacuum 截图。检查中断和焦点恢复、12 种切换、ET 反例、断点、条长与读数、遮片、台缘干涉、转台、跨章条件和降级。修改其他组件时补做相应读者路径。
 - 终端打印 `_scratch/review/` 下的独立目录。先看 `frames.png` 的六行，依次为进入、四个通道切换和返回，再对照 `column.png`、`et.png`、`light.png`、`mobile-320.png`、`mobile-390.png` 和 `tilt.png`。每行四帧。像素变化只排查画面冻结，不能评价运动质量。失败时查 `result.json` 和可用的 `failure.png`。
 - [工作流](../.github/workflows/atlas-review.yml)按根路径与子路径分别执行，保存临时证据供审阅。长期保留的对照、判断和未测范围归入对应章节验收档案，不在自动化中写入“视觉通过”。
 

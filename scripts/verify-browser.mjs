@@ -153,6 +153,14 @@ async function reader() {
   await sampling.getByText(/四瓣 · WD 8\.8 mm/).waitFor();
   assert.match(await sampling.innerText(), /样品 90°\s*·\s*遮住 A/);
   checked('第五篇成像到第六篇采样保留 WD、转台和遮片');
+  await page.goBack();
+  assert.equal(new URL(page.url()).hash, '#ch05-contrast-lab');
+  await contrast.locator('.l5-transfer').waitFor();
+  await page.waitForFunction(() => {
+    const box=document.getElementById('ch05-contrast-lab')?.getBoundingClientRect();
+    return box && box.bottom>100 && box.top<innerHeight/2;
+  });
+  checked('浏览器后退回到发起采样的反差站');
   await page.close();
 }
 
@@ -223,12 +231,209 @@ async function shotsDiffer(first, second) {
   return changed > before.length * .01;
 }
 
+async function fieldAndEmission() {
+  await open();
+  await click('放大电子枪');
+  await settle();
+  await panel().locator('.machine canvas').waitFor();
+  await click('韦内尔特杯');
+  await click('看这里的电场 →');
+  const field = panel().locator('.field-view');
+  await field.locator('canvas').waitFor();
+  const force = field.locator('.force');
+  const voltage = field.locator('strong');
+  assert.match(await force.innerText(),/↓/);
+  assert.equal(await voltage.innerText(),'13 V');
+  await click('杯极 −500 V');
+  assert.match(await force.innerText(),/↑/);
+  assert.equal(await voltage.innerText(),'-11 V');
+  await click('偏轴');
+  await field.getByText(/偏轴探针/).waitFor();
+  await click('回轴');
+  await click('全枪');
+  await click('纵剖');
+  await click('场方向');
+  await page.getByLabel('轴上探针').press('End');
+  await click('肖特基');
+  await click('阳极');
+  await click('阳极 20 kV');
+  assert.match(await force.innerText(),/↓/);
+  await click('阳极 1 kV');
+  assert.match(await force.innerText(),/↑/);
+  await capture('field-retard',panel());
+  await click('▷ 电子行程');
+  await click('减速');
+  const pos=await page.getByLabel('电子行程进度').inputValue();
+  await click('空间电场');
+  await click('回到行程');
+  assert.equal(await page.getByLabel('电子行程进度').inputValue(),pos);
+  await button('播放').waitFor();
+  for (const [source,reading] of [['肖特基','降低 0.38 eV'],['冷场','1.50 nm'],['钨灯丝','× 1.00'],['LaB₆','× 1.00']]) {
+    await click(source);
+    await click('发射');
+    assert.equal(await panel().locator('.surface-note b').innerText(),reading);
+    if(source==='冷场'){
+      await page.getByLabel('表面局部场强').press('End');
+      assert.equal(await panel().locator('.surface-note b').innerText(),'0.90 nm');
+    }
+    if(source==='钨灯丝'){
+      await page.getByLabel('加热温度').press('End');
+      assert.equal(await panel().locator('.surface-note b').innerText(),'× 3.98');
+    }
+  }
+  await click('冷场');
+  await click('发射');
+  await click('切换明暗');
+  for(const width of [320,390]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await panel().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await capture('surface-'+width,panel());
+  }
+  await click('空间电场');
+  assert.ok(await panel().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await capture('field-mobile',panel());
+  await click('← 看装配');
+  await panel().locator('.machine canvas').waitFor();
+  await page.close();
+  checked('枪室等势面、偏轴探针、力的反向、行程复位、四源表面机制和窄屏');
+}
+
+async function gunReplay(){
+  await open();
+  await click('看外观');
+  await page.locator('.column-pin').first().waitFor({state:'hidden'});
+  await capture('housing', panel());
+  await click('看半剖');
+  await page.locator('.column-pin').first().waitFor();
+  await click('放大电子枪');
+  await settle();
+  await panel().locator('.machine canvas').waitFor();
+  await click('▷ 电子行程');
+  const ruler=page.getByLabel('电子行程进度');
+  await page.waitForFunction(()=>Number(document.querySelector('[aria-label="电子行程进度"]').value)>4);
+  await click('暂停');
+  const position=await ruler.inputValue();
+  await page.waitForTimeout(140);
+  assert.equal(await ruler.inputValue(),position);
+  await click('穿过杯孔');
+  await capture('gun-cup',panel());
+  await click('出枪');
+  await panel().getByText('10.00 keV',{exact:true}).waitFor();
+  await click('−500 V');
+  await click('折返');
+  await capture('gun-cutoff',panel());
+  await click('回到阴极');
+  await panel().getByText('0.20 eV',{exact:true}).waitFor();
+  await click('肖特基');
+  await click('20 kV');
+  await click('引出极');
+  await panel().getByText('4.00 keV',{exact:true}).waitFor();
+  await capture('gun-extraction',panel());
+  await ruler.press('End');
+  await panel().getByText('20.00 keV',{exact:true}).waitFor();
+  await click('1 kV');
+  await click('出枪');
+  await panel().getByText('1.00 keV',{exact:true}).waitFor();
+  await click('切换明暗');
+  for (const width of [390,320]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await panel().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await capture('flight-'+width,panel());
+  }
+  await click('← 看装配');
+  await button('尖端 ×3').waitFor();
+  await page.close();
+  await open({reducedMotion:'reduce'});
+  await click('放大电子枪');
+  await panel().locator('.machine canvas').waitFor();
+  await click('▷ 电子行程');
+  assert.equal(await page.getByLabel('电子行程进度').inputValue(),'0');
+  await button('播放').waitFor();
+  await page.keyboard.press('Escape');
+  await button('放大电子枪').waitFor();
+  checked('同角度外观与剖切、热枪通过与折返、双间隙加减速、播放和键盘、暗色窄屏和减动效');
+  await page.close();
+}
+
+async function gunAndVacuum() {
+  await open();
+  await button('放大电子枪').waitFor();
+  const canvas = page.locator('.column-canvas');
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x+box.width*.25,box.y+box.height*.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.25+420,box.y+box.height*.5,{steps:15});
+  await page.mouse.up();
+  await page.locator('.column-pin').first().waitFor({state:'hidden'});
+  await capture('rear',panel());
+  await canvas.dblclick();
+  await page.locator('.column-pin').first().waitFor();
+  await click('沿束观察');
+  await page.getByLabel('沿束位置').press('End');
+  await panel().getByText(/9.*样品落点/).waitFor();
+  await page.keyboard.press('Escape');
+  await click('放大电子枪');
+  await panel().locator('.machine canvas').waitFor();
+  await page.keyboard.press('Escape');
+  await settle();
+  await click('放大电子枪');
+  await settle();
+  await click('肖特基');
+  await page.reload();
+  await panel().locator('.machine canvas').waitFor();
+  assert.equal(await button('肖特基').getAttribute('aria-pressed'),'true');
+  assert.match(await page.locator('.chapter-row.chosen').innerText(), /电子源/);
+  await click('引出极');
+  await capture('gun',panel());
+  await click('尖端 ×3');
+  await click('沿孔看');
+  await panel().getByText('阳极孔',{exact:true}).waitFor();
+  await capture('axial',panel());
+  await click('沿孔看');
+  await panel().getByText('ZrO/W(100)',{exact:true}).first().waitFor();
+  assert.equal(await button('尖端 ×3').getAttribute('aria-pressed'),'true');
+  await panel().locator('.continue').click();
+  const assembly = page.locator('#ch02-assembly-lab');
+  await assembly.locator('.machine canvas').waitFor();
+  assert.equal(await button('肖特基',assembly).getAttribute('aria-pressed'),'true');
+  for (const name of ['钨灯丝','LaB₆','肖特基','冷场']) {
+    await click(name,assembly);
+    assert.equal(await button(name,assembly).getAttribute('aria-pressed'),'true');
+    assert.equal(await button('引出极',assembly).count(),Number(['肖特基','冷场'].includes(name)));
+  }
+  await click('复位',assembly);
+  await assembly.getByRole('slider',{name:'拆解'}).press('End');
+  await click('沿孔看',assembly);
+  await click('沿孔看',assembly);
+  assert.equal(await assembly.getByRole('slider',{name:'拆解'}).inputValue(),'100');
+  for (const width of [320,390,1024,1440]) {
+    await page.setViewportSize({width,height:844});
+    assert.ok(await assembly.evaluate(a=>a.scrollWidth<=a.clientWidth+1));
+    if(width===390) await capture('gun-mobile',assembly);
+  }
+  await page.goto(home+'chapters/07-vacuum-artifacts-and-automation/#ch07-vacuum-lab');
+  const vacuum = page.locator('#ch07-vacuum-lab');
+  await vacuum.getByRole('slider',{name:'转动剖面'}).waitFor();
+  for (const [preset,pressure] of [['高真空','1.0e-4 Pa'],['局部低真空','8.0e+1 Pa'],
+      ['常压起点','1.0e+5 Pa'],['高真空','1.0e-4 Pa'],['局部低真空','8.0e+1 Pa']]) {
+    await click(preset,vacuum);
+    assert.equal(await button(preset,vacuum).getAttribute('aria-pressed'),'true');
+    assert.ok((await vacuum.innerText()).includes(pressure));
+  }
+  await capture('vacuum',vacuum);
+  checked('背面遮挡、沿束定位、枪型与视角恢复、窄屏、真空预设连续切换');
+  await page.close();
+}
+
 async function alternatives() {
   await open({reducedMotion:'reduce'});
   await click('放大样品室');
   await chamber().waitFor();
   assert.equal(await page.locator('.column-panel.changing').count(), 0);
   assert.equal(await page.getByLabel('回放进度').inputValue(), '1');
+  await page.reload();
+  await chamber().waitFor();
+  assert.match(await page.locator('.chapter-row.chosen').innerText(), /探测/);
   await click('镜筒内 In-lens');
   assert.equal(await page.locator('[data-switching]').count(),0);
   await page.keyboard.press('Escape');
@@ -258,6 +463,9 @@ try {
   browser = await chromium.launch({channel:process.env.ATLAS_BROWSER || 'chrome',
     args:['--enable-unsafe-swiftshader']});
   report.browser = browser.version();
+  await fieldAndEmission();
+  await gunReplay();
+  await gunAndVacuum();
   await reader();
   await frames();
   await alternatives();

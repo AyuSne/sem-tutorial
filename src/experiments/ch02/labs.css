@@ -67,6 +67,7 @@
 }
 .lab2 button[aria-pressed='true'] {
   box-shadow: inset 0 -1px var(--accent);
+  text-decoration:none;
 }
 .lab2 output {
   font-variant-numeric: tabular-nums;

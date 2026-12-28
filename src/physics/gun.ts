@@ -73,7 +73,7 @@ export function solve(geom: Geometry, step = 0.025) {
     cutoff: plate[cols] / cup[cols],
   };
 }
-export function shoot(field: ReturnType<typeof solve>, bias: number, volts: number, substeps = 5) {
+export function shoot(field: ReturnType<typeof solve>, bias: number, volts: number, substeps = 5, sampleEvery = substeps) {
   const { step, rows, cols, geom, plate, cup } = field;
   const potential = plate.map((value, index) => value * volts + cup[index] * bias);
   function read(radial: number, distance: number) {
@@ -103,7 +103,7 @@ export function shoot(field: ReturnType<typeof solve>, bias: number, volts: numb
       vz += (dt * (read(midR, midZ + half) - read(midR, midZ - half))) / step;
       radial = midR + (vr * dt) / 2;
       distance = midZ + (vz * dt) / 2;
-      if (tick % substeps === 0) points.push([radial, distance]);
+      if (tick % sampleEvery === 0) points.push([radial, distance]);
       if (distance < 0) {
         stop = '返回';
         break;

@@ -32,3 +32,9 @@ it('沿最短角度跨越正负 180° 并沿同一轨道折返', () => {
     expect(camera.range).toBeCloseTo(approach(start, 32, 684, end, 1 - (20 - index) / 20).range);
   }
 });
+
+it('电子枪沿用本身尺度，推进时对准局部枪室中心而非样品台', () => {
+  const end = approach(full, 32, 684, { ...destination, center: 0, middle: 13.38, half: 3.18, gun: true }, 1);
+  expect(end.focus).toBeCloseTo(13.38);
+  expect(684 / end.range).toBeCloseTo(destination.height / 6.36);
+});

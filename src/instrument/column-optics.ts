@@ -1,3 +1,4 @@
+import { collar } from './machining';
 import * as THREE from 'three';
 import { APERTURE_HOLES } from '@/physics/aperture-optics';
 import { computeSelectorOptics, SELECTOR_AXIAL_Y, SELECTOR_DISK_HOLES, SELECTOR_RING_RADIUS } from '@/physics/deflector-selector';
@@ -17,6 +18,11 @@ export function buildOpticalInsert(geometry: GeometryHelpers, shell: THREE.Objec
     barrel(sleeve, 2.74, 3.32, bottom, top, 'shield', 'section', 48);
     barrel(sleeve, 2.72, 3.48, bottom, bottom + 0.12, 'lip', 'section', 48);
   }
+  // 保留钼片导杆的出口槽，只合拢后侧的屏蔽套。
+  const cover = mesh(sleeve,new THREE.CylinderGeometry(3.3,3.3,.36,56,1,true,
+    Math.PI/2+.19,Math.PI-.19),'edge');
+  cover.position.y=3.215;
+  barrel(sleeve,2.75,3.49,2.90,3.04,'steel','section');
   const pairedCoils = (parent: THREE.Group, height: number, size: number, kind: 'align' | 'select' | 'scan' | 'stig') => {
     const carrier = group(parent);
     carrier.position.y = height;
@@ -75,7 +81,12 @@ export function buildOpticalInsert(geometry: GeometryHelpers, shell: THREE.Objec
   for (let index = 0; index < 8; index++) {
     barrel(pushRod, 0.12, 0.33, 3.42 + index * 0.13, 3.52 + index * 0.13, 'steel', 'lip', 24);
   }
-  mesh(pushRod, new THREE.CylinderGeometry(0.36, 0.36, 0.52, 28), 'brass').position.y = 5.1;
+  barrel(pushRod,.115,.46,3.24,3.55,'steel','section');
+  barrel(pushRod,.115,.36,4.39,4.86,'edge','edge');
+  mesh(pushRod,new THREE.CylinderGeometry(.42,.39,.18,48),'steel').position.y=4.82;
+  collar(geometry,pushRod,.50,4.9,.65,'shield');
+  mesh(pushRod,new THREE.CylinderGeometry(.41,.47,.10,48),'brass').position.y=5.59;
+  mesh(pushRod,new THREE.CylinderGeometry(.32,.32,.06,48),'steel').position.y=5.67;
   const disk = new THREE.Shape();
   disk.absarc(0, 0, 2.12, 0, 2 * Math.PI, false);
   const radialScale = 0.92 / SELECTOR_RING_RADIUS;
@@ -124,5 +135,9 @@ export function buildOpticalInsert(geometry: GeometryHelpers, shell: THREE.Objec
       height, text: 'D' + (index + 1),
     }));
   }
-  return { configure, beamRadius, labels };
+  function setBeamVisible(visible: boolean) {
+    straight.visible &&= visible;
+    for (const route of routes) route.trace.visible &&= visible;
+  }
+  return { configure, beamRadius, labels, setBeamVisible };
 }

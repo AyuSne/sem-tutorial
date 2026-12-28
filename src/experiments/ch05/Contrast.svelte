@@ -28,6 +28,15 @@
   $: engine?.request({ wd: state.wd, ideal: state.ideal });
   $: save('quadrants', state);
 
+  function sendToSampling(event: MouseEvent) {
+    // 由样品室在页内跳到反差站时，原地址仍可能指向样品室。
+    // 保留同页历史长度，使浏览器后退与阅读返回都能找到发起采样的实验。
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && location.hash !== '#'+lab.id) {
+      history.replaceState(history.state, '', '#' + lab.id);
+    }
+    transfer('sampling', { probe: state.probe, channel: state.channel, detector: state, atlas: true, hfw: 16000, nx: 320 });
+  }
+
   function picture(data: Float32Array, settings: typeof initial, channel: number) {
     const image = new Uint8ClampedArray(width * height);
     for (let index = 0; index < image.length; index++) {
@@ -147,7 +156,7 @@
   <button on:click={(event) => jump(event.currentTarget, 'chamber', ['ring',state.wd,state.mask,state.turn,state.probe].join(':'))}>查看收集方向 ↑</button>
   <button on:click={(event) => jump(event.currentTarget, 'counting', 'pixel:' + state.probe)}>追踪此处 SE 计数 ↓</button>
   <a class="l5-transfer" data-cross-chapter-link data-origin-anchor="ch05-contrast-lab" href={chapter(6, 'sampling')}
-    on:click={() => transfer('sampling', { probe: state.probe, channel: state.channel, detector: state, atlas: true, hfw: 16000, nx: 320 })}>沿用此处采样 ↗</a>
+    on:click={sendToSampling}>沿用此处采样 ↗</a>
 </div>
 
 <style>

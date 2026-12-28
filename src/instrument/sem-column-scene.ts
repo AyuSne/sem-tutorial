@@ -1,12 +1,16 @@
+import {socketRing} from './machining';
 // 首页可交互 SEM 整机教学参考构型半剖三维场景（复用第三篇同源车削/拉丝 Shader 材质库）。
 // 自上而下：高压电子枪 → C1/C2 双聚光镜 → 光阑/偏转扫描段 → 锥形极靴物镜 → 真空样品室（ET/BSE 探测器、五轴样品台、侧向抽气法兰）。
-import { approach, chamberScale, type ChamberTarget } from './chamber-transition';
+import { chamberWall } from "./housing";
+import { ease, approach, chamberScale, type ChamberTarget } from './chamber-transition';
 import { traceET, atTime } from '../physics/collection';
 import { accessories, sampleStage } from './chamber-assembly';
 import { defaultWD } from '../physics/chamber';
-import { cartridge } from './gun-assembly';
+import type { GunId } from '../physics/aberration/optical-model';
+import { cartridge, gunHousing } from './gun-assembly';
 import * as THREE from 'three';
-import { type AlloyName, createAlloyLibrary } from '@/visualization/renderer/alloy-materials';
+import { instrumentAlloys, contactPass } from '../visualization/renderer/instrument-studio';
+import { type AlloyName } from '@/visualization/renderer/alloy-materials';
 import { createGeometryHelpers } from '@/visualization/renderer/geometry-helpers';
 import { buildOpticalInsert } from './column-optics';
 import { type ColumnConfiguration, type ColumnRegionId, HOME_COLUMN_PINS, opticalPins } from './reference-column';
@@ -28,6 +32,9 @@ export interface DeflectorLabel {
 
 export interface SemColumnRenderState {
   detail: boolean;
+  gun?: GunId;
+  exterior?: boolean;
+  inspect?: {name:string; y:number; chapter:number; anchor:string};
   passage?: { target: ChamberTarget; progress: number };
   configuration: ColumnConfiguration;
   activeRegion: ColumnRegionId;
@@ -68,6 +75,7 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
 
   const PI = Math.PI;
   const tau = PI * 2;
+  const studio = contactPass();
   const scene = new THREE.Scene();
   const cam = new THREE.OrthographicCamera(-18, 18, 16, -16, 0.1, 240);
   const root = new THREE.Group();
@@ -75,19 +83,19 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
 
   // 为整机不同功能分区建立独立材质克隆，便于按 8 篇目录精准高亮对应结构
   const regionMats: Record<string, Record<AlloyName, THREE.ShaderMaterial>> = {
-    gun: createAlloyLibrary(),
-    condenser: createAlloyLibrary(),
-    objective: createAlloyLibrary(),
-    detectors: createAlloyLibrary(),
-    stage: createAlloyLibrary(),
-    vacuum: createAlloyLibrary(),
+    gun: instrumentAlloys(),
+    condenser: instrumentAlloys(),
+    objective: instrumentAlloys(),
+    detectors: instrumentAlloys(),
+    stage: instrumentAlloys(),
+    vacuum: instrumentAlloys(),
   };
 
   const shell: THREE.Object3D[] = [];
   const cut: THREE.Object3D[] = [];
 
   function makeRegionHelpers(regionKey: keyof typeof regionMats) {
-    return createGeometryHelpers(root, regionMats[regionKey], shell, cut);
+    return createGeometryHelpers(root, regionMats[regionKey], shell, cut, true);
   }
 
   const hGun = makeRegionHelpers('gun');
@@ -101,23 +109,22 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   // 1. 电子枪总成（y = +7.8 .. +12.4）
   // -------------------------------------------------------------------------
   const gunGroup = hGun.group();
-  // 顶部高压接口座与陶瓷绝缘体
-  hGun.barrel(gunGroup, 0.55, 1.35, 11.4, 12.25, 'steel', 'section', 64);
-  hGun.barrel(gunGroup, 1.05, 2.25, 10.65, 11.4, 'ceramic', 'ceramic', 64);
-  // 枪室外壳与真空顶法兰
-  hGun.barrel(gunGroup, 2.25, 2.85, 8.05, 10.95, 'iron', 'section', 72);
-  hGun.barrel(gunGroup, 2.15, 3.25, 10.65, 11.02, 'lip', 'lip', 72);
-  hGun.barrel(gunGroup, 2.2, 3.3, 7.85, 8.22, 'iron', 'section', 72);
-  hGun.barrel(gunGroup, 2.2, 3.32, 8.22, 8.28, 'lip', 'lip', 72);
   const insert = hGun.group(gunGroup);
   insert.position.y = 9.53;
-  insert.scale.set(.97, .73, .97);
-  cartridge(insert, hGun, 'tungsten');
-  for (let j = 0; j < 8; j++) {
-    const a = ((j + 0.5) * tau) / 8;
-    const bolt = hGun.mesh(gunGroup, new THREE.CylinderGeometry(0.12, 0.12, 0.14, 12), 'steel');
-    bolt.position.set(2.95 * Math.cos(a), 8.32, 2.95 * Math.sin(a));
-    if (bolt.position.z > 0) shell.push(bolt);
+  const gunScale = new THREE.Vector3(1.075,.84,1.075), localScale = new THREE.Vector3(1,1,1);
+  gunHousing(insert,hGun,shell);
+  hGun.barrel(gunGroup,.74,1.06,12.21,12.49,'steel','section');
+  hGun.barrel(gunGroup,2.2,3.3,7.85,8.02,'edge','edge');
+  const cartridges = new Map<GunId, THREE.Group>();
+  function selectGun(id: GunId) {
+    if (!cartridges.has(id)) {
+      const holder=hGun.group(insert);
+      const start = shell.length;
+      cartridge(holder,hGun,id);
+      for (let k=start;k<shell.length;k++) shell[k].visible=false;
+      cartridges.set(id,holder);
+    }
+    for (const [key,model] of cartridges) model.visible = key===id;
   }
 
   // -------------------------------------------------------------------------
@@ -140,6 +147,12 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
     }
   }
 
+  // 上下级外套的车削肩与压环
+  for (const low of [2.3,5.05]) {
+    hCond.part(condGroup,[[3.74,low],[3.96,low],[3.96,low+.16],[3.82,low+.34],
+      [3.82,low+2.13],[3.96,low+2.3],[3.74,low+2.3]],'iron','section');
+    hCond.barrel(condGroup,3.75,3.97,low+2.30,low+2.39,'edge','edge');
+  }
   // 两级聚光镜电磁铁芯 + 铜绕组（经典暖铜剖面视觉锚点）
   function buildSmallLens(yCenter: number) {
     const lg = hCond.group(condGroup);
@@ -205,6 +218,10 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   // 外磁轭壳体
   hObj.barrel(objGroup, 2.55, 3.62, -1.85, 0.55, 'iron', 'section', 72);
   hObj.barrel(objGroup, 1.5, 3.62, 0.15, 0.55, 'iron', 'section', 72);
+  // 环形承座连接外磁轭与腔顶，不封住最内侧物镜通孔。
+  hObj.part(objGroup,[[3.5,-1.98],[3.72,-1.98],[4.13,-2.46],[4.44,-2.46],
+    [4.44,-2.73],[3.37,-2.73],[3.06,-2.1]],'steel','section');
+  hObj.barrel(objGroup,3.25,3.78,-2.02,-1.83,'edge','edge');
   // 标志性斜锥形物镜下极靴（尖端直指样品台上方）
   hObj.part(
     objGroup,
@@ -241,7 +258,12 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
     84
   );
   // 物镜励磁铜线圈
-  hObj.barrel(objGroup, 1.58, 2.48, -1.45, 0.05, 'wire', 'copper', 64);
+  hObj.barrel(objGroup, 1.58, 2.48, -1.45, 0.05, 'wire', 'liner', 64);
+  for(let index=0;index<6;index++){
+    const lap=hObj.mesh(objGroup,new THREE.TorusGeometry(1.61,.09,8,56,PI),'wire');
+    lap.rotation.x=-PI/2;
+    lap.position.y=-1.28+index*.22;
+  }
   const objDisk = new THREE.InstancedMesh(new THREE.CircleGeometry(0.085, 10), regionMats.objective.copper, 48);
   let odi = 0;
   for (const s of [-1, 1]) {
@@ -259,46 +281,42 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   // -------------------------------------------------------------------------
   const vacGroup = hVac.group();
   // 主真空腔圆筒（半剖）
-  hVac.barrel(vacGroup, 5.85, 6.55, -10.35, -3.25, 'iron', 'section', 96);
+  chamberWall(hVac, vacGroup, shell, cut);
   // 样品室上盖板（连接物镜基座）
   hVac.barrel(vacGroup, 3.35, 6.95, -3.3, -2.8, 'iron', 'section', 96);
   hVac.barrel(vacGroup, 3.35, 6.98, -2.8, -2.72, 'lip', 'lip', 96);
-  // 底部厚重机座底座
-  hVac.barrel(vacGroup, 0.02, 7.25, -10.85, -10.25, 'iron', 'section', 96);
-  const plinth = hVac.mesh(vacGroup, new THREE.BoxGeometry(15.2, 0.95, 11.4), 'shield');
-  plinth.position.set(0, -11.35, -1.8);
-  const plinthTop = hVac.mesh(vacGroup, new THREE.BoxGeometry(15.4, 0.14, 11.6), 'lip');
-  plinthTop.position.set(0, -10.84, -1.8);
-
-  // 腔顶螺钉圈
-  for (let j = 0; j < 14; j++) {
-    const a = ((j + 0.5) * tau) / 14;
-    const b = hVac.mesh(vacGroup, new THREE.CylinderGeometry(0.14, 0.14, 0.15, 12), 'steel');
-    b.position.set(6.48 * Math.cos(a), -2.66, 6.48 * Math.sin(a));
-    if (b.position.z > 0) shell.push(b);
-  }
-
-  // 左侧大口径前级/分子泵真空法兰口
-  const leftPort = hVac.group(vacGroup);
-  leftPort.position.set(-6.5, -6.9, 0.4);
-  leftPort.rotation.z = PI / 2;
-  hVac.mesh(leftPort, new THREE.CylinderGeometry(1.55, 1.55, 1.1, 36), 'steel').position.y = 0.55;
-  hVac.mesh(leftPort, new THREE.CylinderGeometry(2.05, 2.05, 0.34, 36), 'iron').position.y = 1.22;
-  hVac.mesh(leftPort, new THREE.CylinderGeometry(1.25, 1.25, 0.38, 32), 'shadow').position.y = 1.25;
-  for (let j = 0; j < 8; j++) {
-    const a = (j * tau) / 8;
-    const b = hVac.mesh(leftPort, new THREE.CylinderGeometry(0.11, 0.11, 0.15, 10), 'lip');
-    b.position.set(1.78 * Math.cos(a), 1.44, 1.78 * Math.sin(a));
-  }
-
-  // 右侧抽气/观察法兰口
+  socketRing(hVac,vacGroup,-2.72,6.36,16,.183,shell);
+  hVac.barrel(vacGroup,4.46,5.19,-2.735,-2.54,'steel','section');
+  hVac.barrel(vacGroup,5.18,5.37,-2.735,-2.66,'edge','edge');
+  hVac.barrel(vacGroup,6.47,6.81,-3.86,-3.59,'steel','section');
+  hVac.barrel(vacGroup,6.49,6.68,-3.97,-3.85,'edge','edge');
+  // Auxiliary port is explicitly capped. It does not imply a working pump line.
   const rightPort = hVac.group(vacGroup);
-  rightPort.position.set(6.5, -7.2, -0.3);
-  rightPort.rotation.z = -PI / 2;
-  hVac.mesh(rightPort, new THREE.CylinderGeometry(1.22, 1.22, 1.0, 32), 'steel').position.y = 0.5;
-  hVac.mesh(rightPort, new THREE.CylinderGeometry(1.68, 1.68, 0.32, 32), 'iron').position.y = 1.1;
+  rightPort.position.set(6.33,-7.2,-.32);
+  rightPort.rotation.z=-PI/2;
+  for(const [back,front,r,finish] of [
+    [0,.42,1.51,'edge'],[.37,1.21,1.24,'steel'],[1.12,1.46,1.77,'iron'],
+    [1.46,1.53,1.69,'edge'],[1.53,1.76,1.77,'steel'],[1.76,1.82,1.19,'shield'],
+    [1.82,1.87,1.06,'iron']
+  ] as const) hVac.mesh(rightPort,new THREE.CylinderGeometry(r,r,front-back,64),finish).position.y=(front+back)/2;
+  socketRing(hVac,rightPort,1.76,1.45,8,.14);
+  // Vertical stiffeners land on both flanges; keep the section unobstructed.
+  for(const sign of [-1,1]){
+    const rib=hVac.group(vacGroup);
+    rib.rotation.y=sign*1.11;
+    for(const [r,w,d,finish] of [[6.54,.58,.34,'shield'],[6.73,.27,.08,'lip']] as const)
+      hVac.mesh(rib,new THREE.BoxGeometry(w,5.98,d),finish).position.set(0,-6.94,-r);
+  }
 
   // -------------------------------------------------------------------------
+  // Front stiffeners complete the same pitch when the half section closes.
+  for (const side of [-1,1]) {
+    const rib=hVac.group(vacGroup);
+    shell.push(rib);
+    rib.rotation.y=side*.79;
+    hVac.mesh(rib,new THREE.BoxGeometry(.58,5.98,.34),'shield').position.set(0,-6.94,6.54);
+    hVac.mesh(rib,new THREE.BoxGeometry(.27,5.98,.08),'lip').position.set(0,-6.94,6.73);
+  }
   // 5. 探测系统：左侧 ET 二次电子探测器 + 物镜下环形 BSE 探头（y = -6.5 .. -3.8）
   // -------------------------------------------------------------------------
   const detGroup = hDet.group();
@@ -311,6 +329,9 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   // 6. 五轴精密样品台与样品托（y = -10.2 .. -5.9）
   // -------------------------------------------------------------------------
   const stageGroup = hStage.group();
+  hStage.mesh(stageGroup,new THREE.CylinderGeometry(2.48,2.7,.25,64),'edge').position.y=-10.215;
+  for(const x of [-1.3,1.3])
+    hStage.mesh(stageGroup,new THREE.BoxGeometry(.26,.18,3.4),'lip').position.set(x,-9.55,-.35);
   // 底部 X/Y 直线滑轨座
   hStage.mesh(stageGroup, new THREE.BoxGeometry(4.4, 0.58, 3.8), 'iron').position.set(0, -9.85, -0.35);
   hStage.mesh(stageGroup, new THREE.BoxGeometry(3.4, 0.52, 3.2), 'steel').position.set(0, -9.2, -0.3);
@@ -371,6 +392,11 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   focusHalo.rotation.x = PI / 2;
   focusHalo.position.set(0, -6.38, 0);
 
+  // 导览标记属于屏幕定位，不代表电子束的实际直径。
+  const locator = hCond.mesh(beamOverlay, new THREE.RingGeometry(.32,.38,48),hCond.basic(0xa84212));
+  // 仅在朝向剖面时可见。
+  (locator.material as THREE.MeshBasicMaterial).depthTest = false;
+  locator.renderOrder = 6;
   // 束流流动电子粒子
   const particleCount = 14;
   const particles = new THREE.InstancedMesh(
@@ -381,6 +407,34 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   particles.frustumCulled = false;
   beamOverlay.add(particles);
 
+  // Basic materials normally receive the canvas sRGB transform. Our depth
+  // pass composites into a display-referred target instead.
+  const adjusted = new Set<THREE.Material>();
+  root.traverse(o=>{
+    if (!(o instanceof THREE.Line || o instanceof THREE.Mesh)) return;
+    const m=o.material;
+    if ((m instanceof THREE.LineBasicMaterial || m instanceof THREE.MeshBasicMaterial) && !adjusted.has(m)){
+      m.color.convertLinearToSRGB();
+      adjusted.add(m);
+    }
+  });
+
+  const ground = new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    uniforms:{strength:{value:0}},
+    vertexShader:`varying vec2 q;
+      void main(){q=2.*uv-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 q;uniform float strength;
+      void main(){
+        vec2 p=abs(q);
+        float base=1.-smoothstep(.42,.96,length(p));
+        float foot=exp(-60.*dot(p-vec2(.52,.57),p-vec2(.52,.57)));
+        gl_FragColor=vec4(.042,.047,.055,strength*(.18*base+.52*foot));
+      }`,
+  });
+  const shadow=hVac.mesh(vacGroup,new THREE.PlaneGeometry(22.3,19.3),ground);
+  shadow.rotation.x=-PI/2;
+  shadow.position.y=-12.29;
   // 半剖默认仅显露后半壳 + 剖面截面
   shell.forEach((m) => (m.visible = false));
   cut.forEach((m) => (m.visible = true));
@@ -418,7 +472,7 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
     }
 
     for (const [key, lib] of Object.entries(regionMats)) {
-      const hi = activeKeys.has(key) ? 0.58 : 0;
+      const hi = activeKeys.has(key) ? 0.18 : 0;
       for (const mat of Object.values(lib)) {
         mat.uniforms.night.value = isNight;
         mat.uniforms.selectPart.value = hi;
@@ -435,18 +489,44 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
     const [w, h] = ensureSize();
     if (!renderer || !w || !h) return { pins: [], stages: [], w: 0, h: 0 };
 
+    selectGun(state.gun ?? 'tungsten');
     applyRegionHighlight(state.activeRegion);
+    const enteringGun = state.passage?.target.gun ? state.passage.progress : 0;
+    insert.scale.lerpVectors(gunScale,localScale,ease((enteringGun-.42)/.42));
+    insert.position.y = 9.53 - .11*ease((enteringGun-.42)/.42);
 
     insertOptics.configure(state.configuration, state.detail);
     gunGroup.visible = vacGroup.visible = detGroup.visible = stageGroup.visible = !state.detail;
-    const baseRange = Math.max(32.8, (state.detail ? 29 : 25.8) * h / w) / state.zoom;
+    let baseRange = Math.max(32.8, (state.detail ? 29 : 25.8) * h / w) / state.zoom;
+    if(!state.detail && !state.inspect && state.zoom<1.15){
+      // At oblique views the front corners of the square base project below
+      // the round chamber. Keep them inside the aperture of the view.
+      const reach=7.83*Math.abs(Math.sin(state.yaw))+7.45*Math.abs(Math.cos(state.yaw));
+      const axis=Math.cos(state.pitch),rise=Math.abs(Math.sin(state.pitch));
+      const bottom=(11.92+state.cy+1.8)*axis+reach*rise;
+      const top=(16.09-state.cy-1.8)*axis+1.42*rise;
+      baseRange=Math.max(baseRange,2.09*Math.max(bottom,top));
+    }
     const { center, focus, range, yaw, pitch, offset } = state.passage
       ? approach(state, baseRange, h, state.passage.target, state.passage.progress)
       : { center: 0, focus: state.cy + 1.8, range: baseRange, yaw: state.yaw, pitch: state.pitch, offset: 0 };
+    // 剖面只在前方可读。背面与大俯仰角不显示透视射线或内部引线。
+    const closed=!!state.exterior;
+    for(const m of shell)m.visible=closed;
+    for(const m of cut)m.visible=!closed;
+    ground.uniforms.strength.value=THREE.MathUtils.smoothstep(pitch,.01,.14);
+    const facing = !closed && Math.cos(yaw) > .68 && Math.abs(pitch) < .57;
+    beamOverlay.visible = facing && enteringGun < .67;
+    insertOptics.setBeamVisible(facing);
     cam.top = range * (.5 + offset);
     cam.bottom = cam.top - range;
     cam.right = range * .5 * w / h;
     cam.left = -cam.right;
+    if (state.passage?.target.gun) {
+      const shift = (state.passage.target.horizontal ?? 0) * (cam.right - cam.left) * ease(state.passage.progress/.84);
+      cam.left -= shift;
+      cam.right -= shift;
+    }
     cam.updateProjectionMatrix();
 
     cam.position.set(
@@ -457,6 +537,12 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
     cam.lookAt(center, focus, 0);
     cam.updateMatrixWorld();
 
+    locator.visible = !!state.inspect;
+    if (state.inspect?.y !== undefined) {
+      locator.position.set(insertOptics.beamRadius(state.inspect.y,state.configuration),state.inspect.y,0);
+      locator.quaternion.copy(cam.quaternion);
+      locator.scale.setScalar(range/h*29);
+    }
     const m4 = new THREE.Matrix4();
     for (let k = 0; k < particleCount; k++) {
       const u = (state.t + k / particleCount) % 1;
@@ -467,7 +553,7 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
 
     signal.visible = seArc.visible;
     signal.position.copy(toScene(atTime(flight, (state.t * 4) % 1)));
-    renderer.render(scene, cam);
+    studio.render(renderer,scene,cam);
 
     const project = (pt: [number, number, number]): [number, number] => {
       const v = new THREE.Vector3(pt[0], pt[1], pt[2]).project(cam);
@@ -475,12 +561,16 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
     };
 
     const pinSet = state.detail ? detailPins.get(state.configuration)! : HOME_COLUMN_PINS;
-    const pins: HomePinProjection[] = pinSet.map((pin) => ({
+    const pins: HomePinProjection[] = !facing ? [] : state.inspect ? [{
+      id:'trace', label:state.inspect.name, chapterNumber:state.inspect.chapter,
+      targetAnchor:state.inspect.anchor==='sap' && state.configuration==='mechanical' ? 'aperture3d' : state.inspect.anchor,
+      region:state.activeRegion, side:-1, xy:project([locator.position.x,locator.position.y,0])
+    }] : pinSet.map((pin) => ({
       ...pin,
       xy: project(pin.anchor3d),
     }));
 
-    const stages = state.detail && Math.abs(state.yaw) < 0.6 && Math.abs(state.pitch) < 0.38
+    const stages = state.detail && Math.cos(yaw) > Math.cos(.6) && Math.abs(state.pitch) < 0.38
       ? insertOptics.labels(state.configuration).map(label => ({
           text: label.text, xy: project([3.1, label.height, 0]),
         }))
@@ -499,6 +589,8 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
         if (!(object.material instanceof THREE.ShaderMaterial)) object.material.dispose();
       }
     });
+    studio.dispose();
+    ground.dispose();
     renderer?.dispose();
   }
 

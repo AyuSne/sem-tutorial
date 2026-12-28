@@ -1,4 +1,4 @@
-import { annulus, defaultWD, mount, radians } from '../../physics/chamber';
+import { clearance, annulus, defaultWD, mount, radians } from '../../physics/chamber';
 import type { View } from './chamber-scene';
 import * as THREE from 'three';
 
@@ -52,7 +52,8 @@ export function annotations(host: HTMLElement) {
       const anchorY = (1 - position.y) * height / 2;
       const targetX = Math.max(36, Math.min(width-36, width * left));
       const targetY = height * top;
-      const color = emphasis ? '#9f401d' : '#333c39';
+      const night = document.body.classList.contains('night');
+      const color = night ? (emphasis ? '#ffb780' : '#ecebe0') : emphasis ? '#9f401d' : '#333c39';
       const stem = document.createElementNS(ns,'path');
       const dot = document.createElementNS(ns,'circle');
       const label = document.createElementNS(ns,'text');
@@ -72,10 +73,16 @@ export function annotations(host: HTMLElement) {
       label.setAttribute('text-anchor','middle');
       label.setAttribute('dominant-baseline','central');
       label.setAttribute('font-size',String(font));
-      label.setAttribute('stroke','#f7f6ef');
+      label.setAttribute('stroke',night ? '#22292c' : '#f7f6ef');
       label.setAttribute('stroke-width','4');
       label.setAttribute('paint-order','stroke');
       sheet.append(stem,dot,label);
+    }
+    if (clearance(wd,view.tilt,inserted)<=0) {
+      const tilt = view.tilt*radians;
+      note('台缘上限',[-mount.holder*Math.cos(tilt),mount.holder*Math.sin(tilt),0],.18,.55,true);
+      note(inserted?'探头下缘':'护圈下缘',[inserted ? 3.7 : 2,wd-(inserted ? annulus.offset : .24),0],.83,.32,true);
+      return;
     }
     if (full) {
       note('ET', [-10,level,0], .16, .18);

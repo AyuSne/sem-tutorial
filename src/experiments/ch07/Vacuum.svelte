@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { withBase } from '../../data/catalog';
   import { onMount } from 'svelte';
   import { listen, restore, save } from '../ch05/shared';
   import { pumping, transmission } from '../../physics/environment/vacuum';
@@ -42,10 +43,12 @@
   $: if (scene)
     scene.render({
       activeRegion: region,
+      configuration: 'mechanical',
+      detail: false,
       yaw: (state.yaw * Math.PI) / 180,
       pitch: 0.07,
-      zoom: 1.25,
-      cy: -1,
+      zoom: 1.02,
+      cy: 0.25,
       t: 0.5,
     });
   const electrons = Array.from({ length: 64 }, (_, index) => (((index * 37) % 64) + 0.5) / 64);
@@ -68,7 +71,7 @@
 <div class="plates still">
   <div class="machine">
     <canvas class:absent={!scene} bind:this={canvas} aria-label="电子枪、镜筒与样品室半剖"></canvas>
-    {#if !scene}<div class="flat">枪室<br />↓<br />聚光与物镜<br />↓<br />样品室</div>{/if}
+    {#if !scene}<img class="flat" src={withBase('images/home/sem-column-still.png', import.meta.env.BASE_URL)} alt="枪室、聚光与物镜、样品室静态剖面" />{/if}
   </div>
   <svg class="chart" viewBox="0 0 265 310" role="img" aria-label="限流孔两侧的稳态压力和抽气路径">
     <defs>
@@ -204,7 +207,7 @@
   }
   .flat {
     position: absolute;
-    inset: 8%;
+    inset: 0; width: 100%; height: 100%; object-fit: contain;
     display: grid;
     place-items: center;
     line-height: 2;

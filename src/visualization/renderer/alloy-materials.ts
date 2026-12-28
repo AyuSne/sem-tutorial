@@ -9,6 +9,7 @@ export type AlloyName =
   | 'edge'
   | 'shadow'
   | 'liner'
+  | 'filament'
   | 'wire'
   | 'copper'
   | 'section'
@@ -90,6 +91,7 @@ export function createAlloyLibrary(): AlloyLibrary {
   alloy('edge', 0x59626a, 0.75);
   alloy('shadow', 0x252d35, 0.3, 0.015);
   alloy('liner', 0x532b19, 0.25);
+  alloy('filament', 0x9d7354, 0.59, 0.018);
   alloy('wire', 0xd4783a, 0.78);
   alloy('copper', 0xffb874, 0.4, 0.07);
   alloy('section', 0xc3c9cc, 0.28, 0.072);

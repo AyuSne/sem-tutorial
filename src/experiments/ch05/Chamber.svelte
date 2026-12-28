@@ -106,6 +106,8 @@
       schedule();
     });
     observer.observe(host);
+    const repaint = () => stage?.draw({ ...v }, tracks);
+    document.addEventListener('atlas-themechange', repaint);
     document.addEventListener('visibilitychange', schedule);
     const stop = listen(lab ?? host, (a) => {
       if (a.startsWith('ring:')) {
@@ -134,6 +136,7 @@
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      document.removeEventListener('atlas-themechange', repaint);
       document.removeEventListener('visibilitychange', schedule);
       motion.removeEventListener('change', preference);
       stage?.destroy();
@@ -231,8 +234,10 @@
       <span>每百个入射电子合计 {(sum * 100).toFixed(2)} · 左右归一差 {sum ? (difference / sum).toFixed(3) : '—'}</span>
       <span>整环 {solidAngle(v.wd).toFixed(3)} sr · 扣缝与遮片 {activeAngle(v.wd,v.mask).toFixed(3)} sr</span>
     </div>
-    {#if !v.tilt && lab}<button on:click={(event) => jump(event.currentTarget,'contrast',['ring',v.wd,v.mask,v.turn,v.probe].join(':'))}>
-      在{point(v.probe).id}比较四瓣 ↓</button>{/if}
+    {#if lab}
+      {#if v.tilt}<small>整帧对比使用水平样品。这里保留 {v.tilt}° 倾角。</small>{/if}
+      <button on:click={(event) => jump(event.currentTarget,'contrast',['ring',v.wd,v.mask,v.turn,v.probe].join(':'))}>
+      {v.tilt ? "按 0° " : "在" + point(v.probe).id}比较四瓣 ↓</button>{/if}
     <small>沿束俯视左 A、B，右 C、D。青箭头为选点法线，线条仅抽示方向。试转台 90°。</small>
   {:else}<output>探头已退出</output>{/if}
 {:else}

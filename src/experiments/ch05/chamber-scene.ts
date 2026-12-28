@@ -268,7 +268,11 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       label.style.left = 50 + 50 * projected.x + '%';
       label.style.top = 50 - 50 * projected.y + '%';
     });
-    renderer!.setClearColor(0xf7f6ef, 1);
+    const night = document.body.classList.contains('night');
+    renderer!.setClearColor(night ? 0x22292c : 0xf7f6ef, 1);
+    se.color.setHex(night ? 0x61d7be : 0x008576);
+    bse.color.setHex(night ? 0xff9458 : 0xc3450a);
+    beam.color.setHex(night ? 0xffac65 : 0xc45a20);
     animate(phase, true);
   }
   let phase = 1, selected = -1;

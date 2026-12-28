@@ -27,7 +27,7 @@ function hookContextLoss(hubCanvas: HTMLCanvasElement) {
 
 export function createStageSlot(
   host: HTMLElement,
-  options: { ariaLabel: string; onFailure: () => void; onThemeChange?: () => void },
+  options: { ariaLabel: string; onFailure: () => void; onThemeChange?: () => void; draw?: (r:THREE.WebGLRenderer,s:THREE.Scene,c:THREE.Camera)=>void },
 ): StageSlot {
   const hub = getStageHub();
   const renderer = hub.renderer;
@@ -80,7 +80,8 @@ export function createStageSlot(
     }
 
     hub.renderer.setClearColor(isNight() ? darkClearHex : lightClearHex, 1);
-    hub.renderer.render(scene, camera);
+    if (options.draw) options.draw(hub.renderer,scene,camera);
+    else hub.renderer.render(scene, camera);
 
     if (canvas.width !== pw || canvas.height !== ph) {
       canvas.width = pw;

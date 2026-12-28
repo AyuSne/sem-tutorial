@@ -1,5 +1,7 @@
 # 全书状态与能力索引
 
+整机支持[同角度外观与剖面、电子行程](CHAPTER_02_CHECKS.md#外观及电子行程)。热枪比较通过与折返，场发射两例比较同一引出条件下的加速和减速。另有[九处束路定位与电子枪双视图](CHAPTER_02_CHECKS.md#整机与电子枪审片)，与第二篇共用装配，未增加正文实验数。第七篇真空预设与剖面已定向复查。
+
 本页含[样品室剖面、动态读出与视觉复验](CHAMBER_CHECKS.md)、[样品室与四瓣复验](CHAPTER_05_CHECKS.md#四瓣与样品室复验)、`4fccbca` 镜筒与 `eb7d558` 后的[低能链复验](CHAPTER_04_CHECKS.md#低能链复验)。它给出查找能力和验收证据的入口。最新会话见 [HANDOFF](HANDOFF.md)，未解决的问题按编号见 [BACKLOG](BACKLOG.md)。查新变化可运行 `git diff --stat 4fccbca HEAD`，另查未提交改动。
 
 ## 八篇与实验索引
