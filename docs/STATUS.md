@@ -1,32 +1,37 @@
-# 当前项目状态
+# 全书状态与能力索引
 
-本页只记录现场。选择理由见 [DECISIONS](DECISIONS.md)，下一次工作见 [HANDOFF](HANDOFF.md)。如有后续提交，先对照 `git log -3 --oneline` 和本地未提交改动。
+本页对应正式工程 `4fccbca`。它给出查找能力和验收证据的入口。最新会话见 [HANDOFF](HANDOFF.md)，未解决的问题按编号见 [BACKLOG](BACKLOG.md)。查新变化可运行 `git diff --stat 4fccbca HEAD`，另查未提交改动。
 
-| 范围 | 已有结果与证据 | 尚未成立 |
+## 八篇与实验索引
+
+打开 [章节目录数据](../src/data/catalog.ts) 可得到固定路由。正式路径为站点根下的 `chapters/<slug>/`，下表每个 MDX 文件名去掉扩展名就是 slug。除第三、八篇外，站名简写按 `#chNN-站名-lab` 展开，例如 `#ch05-contrast-lab`。第三篇直接加 `#`。按构建 HTML 核对，前七篇共 41 个交互位置，含第三篇 7 个三维站与 5 个二维图。数量只描述覆盖面。
+
+| 章节档案 | 正式 MDX 与入口 | 从哪里开始复核 |
 |---|---|---|
-| 原稿 | 七篇主线、一篇数学专题。8 篇引用 124 张不同 PNG，分篇为 11、16、27、19、18、4、11、18。[原稿清单](../SEM-Atlas-项目设计与技术方案.md#内容清单) | 全书正式发布、逐式科学审校 |
-| 设计方向 | 作者已选择 A，要求加宽正文、深化交互、完整表达组件。[参考画板](REFERENCES.md) | A 初稿所有视觉细节或具体像素均获确认 |
-| [三版视觉样稿](../第一阶段-视觉样稿/index.html) | 原样保留作为历史对照基准，零改动 | 无需继续开发 |
-| [第三篇独立精修](../第三篇-电磁透镜精修/index.html) | 原样保留作为离线对照基准，零改动。[章节档案](CHAPTER_03.md) | 无需继续开发（新迭代在正式工程推进） |
-| 正式出版工程（Astro + MDX + Svelte 5 + Three.js + Pagefind） | A 版首页、8 篇正文、统一侧栏、作者原图两段缩放、31 条术语、⌘K 中文检索与跨章往返。[第一篇](CHAPTER_01.md) 5 站 / 19 短语。[第二篇](CHAPTER_02.md) 6 站 / 28 短语。第三篇 7 三维站 / 5 二维图 / 30 短语。第四篇 4 站（2 三维 + 2 二维）/ 22 短语。第五篇 4 站 / 16 短语。第六篇 5 站 / 18 短语。[第七篇](CHAPTER_07.md) 5 站 / 19 短语。四至七篇共享按需挂载、束斑/着陆能量跨章传递与原句返回 | 第八篇深度交互、触屏真机和作者视觉签收 |
-| [镜筒精修](CHAPTER_03_CHECKS.md) | 首页近景包含双聚光、喷射光阑、双级对中、三种选孔机构、双扫描和八极。正式版第三篇复核 355 组对中与 1,998 组选孔，保留截图 | 仅教学构型，真机触屏、读者观察与视觉签收待做 |
-| 模型 | 纯 TypeScript 数值层（`src/physics/`）通过 Vitest 11 文件 68 项回归，含第二篇发射、三极枪与跨章计数，第三篇 196 组电磁透镜基准与聚光镜/光阑/选孔单测；第四篇真实磁场 RK4 球差/色差/四极/离轴追迹、统一二维 PSF 与束减速运动学 13 项单测；第五、六篇输运与成像单测，第七篇环境模型 5 项单测；术语库与数学规范化 5 项单测；离线磁场数据 `public/data/lens-field.json` 由第三、四篇按需共享 | 外部独立求解器对照、极靴孔口三维静电有限元、实机标定与基于真实工程图纸的商用整机 CAD 装配 |
-| [第四篇像差与束减速](CHAPTER_04.md) | 复用第三篇磁场 RK4 追迹、统一二维物理束斑 PSF、离轴三像差、光阑双口径权衡、束减速与第五篇实时作用区、第六篇真实二维 PSF 传入及反向模糊追溯。双路径 `verify:all` 与 Chrome 159 全量通过。[数值与浏览器证据](CHAPTER_04_CHECKS.md) | 极靴孔口三维静电求解、相干波前干涉、真机触控与作者审阅 |
-| [第五篇信号与探测](CHAPTER_05.md) | 固定种子输运、独立 Worker、标准样品、样品室与统计成像。双路径 verify:all 各 24 项测试通过。[数值与浏览器证据](CHAPTER_05_CHECKS.md) | 低能高 Z 系统偏差、异质样品输运和设备标定 |
-| [第六篇成像与测量](CHAPTER_06.md) | 标准样品跨章复现、信号核、采样与时序、原始帧相位相关、预算、截线与频谱。双路径各 34 项测试通过。[五种子统计与实机依据](CHAPTER_06_CHECKS.md) | 极低计数、非刚性形变、实机标定与作者评审 |
-| 内容保真 | `scripts/verify-fidelity.mjs` 自动化门禁覆盖全书 8 篇通过：99,416 字出版文本按第七篇授权清单校验、0 处残留 `**`/`*`、188 个 `h1–h5` 稳定语义标题锚点（含第八篇 `<details>` 内 3 个 `h5` 与 `<details id="ch08-proof-oblique-incidence">`）、2,237 个 KaTeX 公式源（含 161 处块级公式及第四篇 2 处引用块公式）、124 张作者原图顺序/宽高/`dist/assets/` 精准文件集（排除 8 张未引用 PNG 及 `.excalidraw.md`）、26 张表格单元格、51 处带圈序号、第一/二/四/五/六/七篇 122 处短语联动与 29 处实验站/静态降级图，及 31 条术语 130 处跨章 DOM 锚点 100% 校验通过；八篇原稿与 `assets/` 零改动 | 逐篇逐式外部专家科学审校 |
-| 协作 | [从这里接手](../START_HERE.md)提供入口，文档和当前成果由本地 Git 管理 | 远程备份、对外发布、无上下文模型的实际独立试做 |
+| [01 成像直觉](CHAPTER_01.md) | [正文](../src/content/chapters/01-imaging-intuition.mdx) · `scale room birth relief zoom` | [五站](../src/experiments/ch01/) · [像素时序](../src/physics/imaging/pixel.ts) · [复验](CHAPTER_01_CHECKS.md) |
+| [02 电子源](CHAPTER_02.md) | [正文](../src/content/chapters/02-electron-source-and-gun.mdx) · `assembly barrier wehnelt anodes origin compare` | [六站](../src/experiments/ch02/) · [发射](../src/physics/emission.ts) · [枪体](../src/physics/gun.ts) · [复验](CHAPTER_02_CHECKS.md) |
+| [03 电磁透镜与扫描](CHAPTER_03.md) | [正文](../src/content/chapters/03-electromagnetic-lens-and-scan.mdx) · `lens0 lens1 lens2 lens3 condense aperture3d sap` · `busch distance wobble raster pivot` | [工作台与图解](../src/experiments/ch03/) · [整机](../src/instrument/) · [镜筒复验](CHAPTER_03_CHECKS.md) |
+| [04 像差与低电压](CHAPTER_04.md) | [正文](../src/content/chapters/04-aberrations-and-low-voltage.mdx) · `spot offaxis tradeoff deceleration` | [四站](../src/experiments/ch04/) · [像差内核](../src/physics/aberration/) · [复验](CHAPTER_04_CHECKS.md) |
+| [05 相互作用与探测](CHAPTER_05.md) | [正文](../src/content/chapters/05-beam-sample-interaction-and-detectors.mdx) · `transport chamber contrast counting` | [四站](../src/experiments/ch05/) · [输运](../src/physics/electron-transport/) · [响应](../src/physics/detector-response.ts) · [复验](CHAPTER_05_CHECKS.md) |
+| [06 采样与测量](CHAPTER_06.md) | [正文](../src/content/chapters/06-resolution-sampling-and-scan.mdx) · `resolution sampling scan budget metrology` | [五站](../src/experiments/ch06/) · [成像内核](../src/physics/imaging/) · [复验](CHAPTER_06_CHECKS.md) |
+| [07 真空与常见伪影](CHAPTER_07.md) | [正文](../src/content/chapters/07-vacuum-artifacts-and-automation.mdx) · `vacuum charge motion surface diagnosis` | [五站](../src/experiments/ch07/) · [环境模型](../src/physics/environment/) · [复验](CHAPTER_07_CHECKS.md) |
+| [08 数学推导](CHAPTER_08.md) | [正文](../src/content/chapters/08-lens-mathematics.mdx) · 五个模块、折叠证明、跨章定位 | [语义锚点](../src/data/chapter-headings.ts) · [证明与模型对照](CHAPTER_08.md#推导与实验) |
 
-## 已知差异与风险
+## 从学习问题选路径
 
-- 首页右侧整机为同源程序化教学参考构型半剖三维模型（已标明非特定商用机型实测 CAD）；静态降级图 `public/images/home/sem-column-still.png` 目前暂用第一阶段概念剖面图，后续可在桌面环境导出同构图纯画布帧替换以消除无 WebGL2 时的构图差异。
-- 正式工程单包结构暂用本机 `npm`（Node `v26.14.0`）管理依赖，代码已按 `src/physics/`、`src/visualization/`、`src/instrument/`、`src/experiments/`、`src/publishing/`、`src/data/` 严格分层；后续扩展至多章多模型且具备 `pnpm` 环境时可平滑转为 Workspace。
-- 第八篇 L578 Wobble 拆解公式内 `\text{① ...}` / `\text{② ...}` 在 KaTeX 构建时会输出两条非致命度量提示（`No character metrics for '①'/'②'`），实际浏览器使用系统字体正常回退渲染并已截屏目视复核。
-- [第七篇](CHAPTER_07.md)出版标题为《真空与常见伪影》。文字与两张图的出版删节仅适用于第七篇。第四篇 L120、L185 的章节指向由作者另行审定。
-- 第四、五、六篇两种部署路径在本机 Chrome 验证 320～1440 宽、跨章返回、无脚本、无 WebGL 2、无 Worker。其余章节的全部降级分支、真机触控和长时间显存曲线未测。
+[整机构型](INSTRUMENT.md)可查 14 组部件，[探索路径](LEARNING_PATHS.md)列出逐段验证动作和边界。各篇档案的「精修判断」保留取舍与待测反例。
 
-## 路线图与依赖
+| 读者问题 | 已可观察 | 容易误读的边界 |
+|---|---|---|
+| 一颗电子怎样到达样品 | 02 枪与源 → 03 聚光、光阑与偏转 → 04 束斑 → 05 输运及收集 | 各站可依次观察。单电子、加权射线、统计粒子切换时，身份和概率含义改变。尚未实现全链同粒子追迹 |
+| 一个像素从哪里来 | 01 逐点成像 → 05 样品与计数 → 06 采样和时间序列 | 先对准同一样品、位置、通道和种子。期望、观测与灰度分开，参数传递只覆盖部分站点 |
+| 图像为什么变差 | 06 测量 → 04 像差及束斑，06 扫描 → 07 环境与诊断 | 可比较候选成因。改善前后须控制剂量、采样与样品，不能用显示拉伸充当分辨率提高 |
+| 如何验证一条规律 | 03 薄透镜图 → 08 推导与证明，手动对照 03 三维轨迹 | 路径 D 是增强建议。目前未自动同步计算，近轴焦距与最近轴位置须区分参考面 |
 
-**当前优先**　先看[镜筒对照与数值复验](CHAPTER_03_CHECKS.md)，继续审查四瓣 BSE 和跨章能量传递。试读第七篇真空、伪影与手动诊断五站，复核[计算与阅读路径](CHAPTER_07_CHECKS.md)。试读[第二篇](CHAPTER_02.md)并检查[数值偏差与跨章往返](CHAPTER_02_CHECKS.md)。试读第一篇并检查[像素与跨章验收](CHAPTER_01_CHECKS.md)。审阅第四篇像差与束减速四站及三→四→五→六↔四跨章闭环（含真实二维物理束斑 PSF 传入第六篇与反向模糊追溯）。低能高 Z 截面升级、孔口静电有限元与真实标样定量对照仍待决定。
+## 验收读法
 
-**下一阶段**　按用户对视觉细节与章节优先级的反馈，推进第八篇（布施焦距与球差推导联动）等交互实验建设。
+- [科学审计](SCIENTIFIC_AUDIT.md)记录选定输入的证据和未测项。当前需优先审查低能 Au 输运截面与镜面反射终态。定义与接口查[物理量字典](PHYSICAL_QUANTITIES.md)。
+- [最新镜筒记录](CHAPTER_03_CHECKS.md)覆盖双路径构建、11 个测试文件 68 项、桌面与模拟窄屏、选定跳转和降级分支。其余各章的检查数字属于各自当时版本，不累加。
+- [字节基线与出版统计](QUALITY.md#原始文件与出版层)分别覆盖原稿与素材、读者可见内容。第七篇沿用[授权范围](CHAPTER_07.md#作者授权范围)。[术语表](../src/data/glossary.ts)的主讲点与 Pagefind 全文命中分开复验。
+- 首页和第三篇镜筒降级图已从正式画面重新截取。历史样稿继续作为视觉对照。教学参考构型、兼容输入和局部场模型各有边界。
+- 全书仍缺逐式外部审校、实体移动设备触控、长时间 CPU/GPU 资源曲线、独立读者试用和最终视觉签收。尚未对外发布。

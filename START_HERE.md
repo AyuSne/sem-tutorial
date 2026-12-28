@@ -1,48 +1,56 @@
 # 从这里接手 SEM Atlas
 
-**目标**　让读者能沿着电子束理解整台扫描电镜，也能指着图像中的一个像素反推它如何产生。作者原文负责讲解。可视化专门补足读者脑中难以形成的画面。
+让读者能沿着电子束理解整台扫描电镜，也能指着图像中的一个像素反推它如何产生。保留决定物理过程的部件和级数，允许简化制造细节。交互优先解释原图难以表达的变化。
 
 ## 前五分钟
 
-本轮正式工程从首页「放大镜筒」开始。运行 `npm run dev`，在终端给出的本地地址切换机械、三级与四级选孔，点部件进入第三、四篇。先看[镜筒数值与浏览器复验](docs/CHAPTER_03_CHECKS.md)。下方双击打开的独立版只用于历史对比。
+1. 读 [AGENTS.md](AGENTS.md)，在独立仓库执行下列命令。确认顶层目录为 `sem-tutorial`，辨认工作区与暂存区已有改动。上层应用不参与运行。
+2. 读 [最近交接](docs/HANDOFF.md) 和 [全书状态](docs/STATUS.md)。前者说明上次停在哪里，后者列八篇能力、入口与证据。若代码比交接新，先查变化，再判断哪些结论仍成立。
+3. 依用户当前任务选读下表的一行。读 [待办与裁决](docs/BACKLOG.md) 中相关条目，需选题时对照[长期路线](docs/ROADMAP.md)，先复现一项。只要思路时停在方案。上次建议不自动代表本次授权。
 
-1. 在 `sem-tutorial` 打开项目，读 [协作约定](AGENTS.md)、[当前状态](docs/STATUS.md)、[最近交接](docs/HANDOFF.md)。若只能读少量上下文，先读这三份，再读下表的一行。
-2. 检查 `git status --short`、`git log -3 --oneline`。核实眼前任务对应哪个目录。**只需体验时，直接在浏览器打开[第三篇独立精修版](第三篇-电磁透镜精修/index.html)**。保留与上一级 assets 的相对路径，无需安装或启动服务。
-3. 依次试一下“拆解”、正文“进门先转圈”、正文“球差”。切换观察面，再返回原句。时间紧时先看[图文并读截图](第三篇-电磁透镜精修/预览/原文联动.png)和[截面截图](第三篇-电磁透镜精修/预览/束斑截面.png)。这两张展示了工作方式，审美仍待用户评价。
-4. 明确本轮交付对象、不能变的内容和验证方式。用户最新明确要求优先于本手册里的默认建议。对已有判断有异议，先拿出对照和证据。
+```sh
+git rev-parse --show-toplevel
+git status --short --branch
+git diff --stat
+git diff --cached --stat
+git log -5 --oneline
+```
+
+## 运行正式站
+
+在仓库根目录使用 Node 和 npm。已验证环境见[镜筒复验](docs/CHAPTER_03_CHECKS.md)。首次安装或锁文件变化时运行 `npm ci`，它会重建本地依赖。已有匹配依赖时直接运行 `npm run dev`。使用本次终端显示的地址，旧会话的端口、浏览器、缓存和临时脚本都可能消失。全文搜索需要构建索引，见[本地复验](docs/QUALITY.md#本地复验)。
+
+第一次体验可在首页点「放大镜筒」，比较机械、三级与四级选孔，进入选孔实验再返回。也可从第八篇折叠证明检查纯阅读路径。正式页面由 [src](src/) 和 [出版脚本](scripts/) 生成，`dist/` 只是上一次构建的输出。
+
+**保护范围**　根目录 01～08 原稿、[assets](assets/)、[第一阶段样稿](第一阶段-视觉样稿/index.html)和[第三篇独立版](第三篇-电磁透镜精修/index.html)保持原样。历史样版可直接打开作比较。第七篇已有[限定出版删节](docs/CHAPTER_07.md#作者授权范围)，不扩展到其他内容。原稿疑点记录位置和证据，等作者裁决。静态发布准备与对外操作分开。
 
 ## 任务导航
 
-| 这次要做什么 | 优先读什么 | 去哪里核对 |
+| 本次任务 | 先查 | 再核对 |
 |---|---|---|
-| 理解用户口味、决定范围 | [项目与偏好](docs/PROJECT.md)、[决策](docs/DECISIONS.md) | [原始设计参考](网站设计参考/一些设计的参考.md) |
-| 改首页、中文阅读、动效 | [设计规范](docs/DESIGN_SYSTEM.md)、[参考画板](docs/REFERENCES.md) | [A 版首页](第一阶段-视觉样稿/画板/A首页.png)、[宽版实图](第一阶段-视觉样稿/宽版.png) |
-| 改第三篇实验、公式、模型 | [第三篇档案](docs/CHAPTER_03.md)、[验收](docs/QUALITY.md) | [模型参数与数值记录](第三篇-电磁透镜精修/阅读与模型说明.md)、[第三篇原文](03-电磁透镜与扫描系统.md) |
-| 第二篇电子源与枪体 | [第二篇档案](docs/CHAPTER_02.md)、[复验记录](docs/CHAPTER_02_CHECKS.md) | [发射](src/physics/emission.ts)、[静电](src/physics/gun.ts)、[六站](src/experiments/ch02/) |
-| 第一篇尺度与逐点成像 | [第一篇档案](docs/CHAPTER_01.md)、[验收记录](docs/CHAPTER_01_CHECKS.md) | [像素记录](src/physics/imaging/pixel.ts)、[五站源码](src/experiments/ch01/) |
-| 第四篇像差、束斑与束减速 | [第四篇档案](docs/CHAPTER_04.md)、[验收记录](docs/CHAPTER_04_CHECKS.md) | [像差基准](simulation/aberration/reference.json)、[像差内核](src/physics/aberration/)、[四站源码](src/experiments/ch04/) |
-| 第五篇散射、探测与计数 | [第五篇档案](docs/CHAPTER_05.md)、[验收记录](docs/CHAPTER_05_CHECKS.md) | [输运基准](simulation/transport/reference.json)、[四站源码](src/experiments/ch05/) |
-| 第六篇分辨率、采样与扫描 | [第六篇档案](docs/CHAPTER_06.md)、[验收记录](docs/CHAPTER_06_CHECKS.md) | [配准记录](simulation/imaging/reference.json)、[成像内核](src/physics/imaging/) |
-| 第七篇真空、伪影与手动诊断 | [第七篇档案](docs/CHAPTER_07.md)、[验收记录](docs/CHAPTER_07_CHECKS.md) | [环境模型](src/physics/environment/)、[五站源码](src/experiments/ch07/)、[出版删节](src/publishing/chapter07.mjs) |
-| 给某段加交互、制作新组件 | [融合与科学表达](docs/VISUALIZATION.md)、[操作手册](docs/PLAYBOOK.md) | 对应原稿和配图，再查[各组件观察任务](SEM-Atlas-项目设计与技术方案.md#每个组件独有的观察任务) |
-| 做整机、索引、正式工程 | [架构](docs/ARCHITECTURE.md)、[决策](docs/DECISIONS.md) | [总体方案](SEM-Atlas-项目设计与技术方案.md)里的八篇教学设计、整机与术语部分 |
-| 只做审查、发布检查或交接 | [验收](docs/QUALITY.md)、[操作手册](docs/PLAYBOOK.md) | 对应版本实际页面、源码、变更记录和未决项 |
-
-长篇[项目设计与技术方案](SEM-Atlas-项目设计与技术方案.md)保留完整愿景、教学分镜和技术比较。它写于样稿之前。遇到时间差，例如正文宽度、技术落地、完成度，以用户后续明确选择和现场核验结果为准。发现矛盾时分清“应当怎样”和“现在怎样”，更新失准的记录。
-
-## 给新对话的一句话
-
-> 请从 sem-tutorial/START_HERE.md 接手 SEM Atlas，先核实本轮相关的文件与验收状态。今天只做【具体任务】。保持八篇原文与配图完整，交付时说明验证依据和仍需我判断的地方。
-
-需要先看方案时，可另加“本轮只讨论，请等我确认再改文件”。使用不自动识别 AGENTS.md 的工具时，直接指定上述入口即可。
+| 任一章的内容、实验、模型 | [八篇与实验索引](docs/STATUS.md#八篇与实验索引) | 对应章节档案、原稿原图、正式 MDX、实现与分版验收 |
+| 首页、整机和镜筒 | [整机部件与构型](docs/INSTRUMENT.md)、[第三篇正式工程](docs/CHAPTER_03.md) | [场景与部件](src/instrument/)、[复验与浏览器截图](docs/CHAPTER_03_CHECKS.md) |
+| 科学复算与单位 | [科学审计](docs/SCIENTIFIC_AUDIT.md)、[物理量字典](docs/PHYSICAL_QUANTITIES.md) | 先核验版本和输入，复算后再判断原因与影响 |
+| 全书整合与长期选题 | [四条探索路径](docs/LEARNING_PATHS.md)、[建设路线](docs/ROADMAP.md) | 区分已带参、只能跳转、需手动对照和候选增强 |
+| 解释作者的选择或设计取舍 | [项目偏好](docs/PROJECT.md)、[决策](docs/DECISIONS.md) | [参考画板](docs/REFERENCES.md)、[网站设计参考](网站设计参考/一些设计的参考.md) |
+| 阅读、版式、交互及科学表达 | [设计规范](docs/DESIGN_SYSTEM.md)、[可视化](docs/VISUALIZATION.md) | [工作方法](docs/PLAYBOOK.md)、[最初方案](SEM-Atlas-项目设计与技术方案.md) |
+| 参数传递、返回、检索、静态路径 | [架构](docs/ARCHITECTURE.md) | [状态管理](src/stores/)、[章节数据](src/data/)、[第八篇](docs/CHAPTER_08.md) |
+| 验收、维护与交班 | [验收](docs/QUALITY.md)、[交接方法](docs/PLAYBOOK.md#跨会话交接) | 当前版本原始输出与未验证边界 |
 
 ## 更新规则
 
-| 变化 | 只在这里维护事实 | 其他位置怎样处理 |
-|---|---|---|
-| 用户明确选择或否决 | [PROJECT](docs/PROJECT.md) 记偏好，[DECISIONS](docs/DECISIONS.md) 记有取舍的决定 | [REFERENCES](docs/REFERENCES.md) 链接证据，说明认可范围 |
-| 版式、交互或科学表达规则改变 | [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) 或 [VISUALIZATION](docs/VISUALIZATION.md) | 用具体例子补充验收，避免多份规则互相矛盾 |
-| 代码、模型或试验变化 | 对应章节档案，现有 [CHAPTER_03](docs/CHAPTER_03.md)、[CHAPTER_04](docs/CHAPTER_04.md)、[CHAPTER_05](docs/CHAPTER_05.md) 和 [CHAPTER_06](docs/CHAPTER_06.md) | 输入、误差和验证结果放在模型记录，架构文档记录跨章约定 |
-| 实现进度、已知问题、下一步 | [STATUS](docs/STATUS.md) 维护持久状态，[HANDOFF](docs/HANDOFF.md) 只留最近交接 | 旧交接保存在 Git 历史。只改发生变化的部分 |
+| 信息 | 维护位置 |
+|---|---|
+| 上次进展、工作区、下一步 | [HANDOFF](docs/HANDOFF.md) 只留最近一棒，旧记录可用 `git log -p -- docs/HANDOFF.md` 查看 |
+| 现有能力、新章或入口变化 | [STATUS](docs/STATUS.md) 维护总索引，章节内部实现写入对应的 `CHAPTER_NN.md` |
+| 部件、探索或里程碑改变 | [INSTRUMENT](docs/INSTRUMENT.md) 维护 INS 部件，[LEARNING_PATHS](docs/LEARNING_PATHS.md) 维护读者任务，[ROADMAP](docs/ROADMAP.md) 维护阶段依赖 |
+| 科学争议与定义变更 | [SCIENTIFIC_AUDIT](docs/SCIENTIFIC_AUDIT.md) 维护 SCI 证据与反例，[PHYSICAL_QUANTITIES](docs/PHYSICAL_QUANTITIES.md) 维护可比条件 |
+| 未解决问题、假设和作者裁决 | [BACKLOG](docs/BACKLOG.md) 保留编号、证据和结案条件，解决后链接复验 |
+| 模型、浏览器和截图 | 对应 `CHAPTER_NN_CHECKS.md` 或章内复验段，保留测试版本与局限。机理或接口变化再更新 [ARCHITECTURE](docs/ARCHITECTURE.md) |
+| 明确偏好与选型 | [PROJECT](docs/PROJECT.md) 记录作者意图，[DECISIONS](docs/DECISIONS.md) 说明取舍。历史截图和通过测试均不能替代用户认可 |
 
-只读咨询无需机械更新。文档中的路径从所在文件出发，命令默认在项目根目录运行。提交前查失效链接、误改原稿、遗漏的依赖。新章节真正开工后再按第三篇档案的分工建档。
+[信息标记与编号](docs/PLAYBOOK.md#信息与版本)区分用户决定、事实、旧证据和建议。只改受影响的记录。只读讨论无需改文档。交接前按[独立接手演练](docs/QUALITY.md#独立接手演练)检查入口。
+
+## 新会话可以直接这样说
+
+> 从 sem-tutorial/START_HERE.md 接手，先核实 Git、最近交接和本次任务的现有证据。这次只做【任务或待办编号】。保留原稿、assets 和历史样版，交付时分别说明验证结果和未测边界。

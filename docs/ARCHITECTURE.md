@@ -1,55 +1,45 @@
-# 工程地图与目标架构
+# 正式工程地图
 
-## 先识别正在改的对象
+从 [START_HERE](../START_HERE.md) 运行正式站。当前为独立 npm 单包，依赖和命令以 [package.json](../package.json) 与 [锁文件](../package-lock.json) 为准。Astro 静态出版，MDX 组织正文，Svelte 5 管理局部交互，TypeScript 承担模型和状态，Three.js、SVG、Canvas 各处理合适的表达，Pagefind 提供中文全文检索，Vitest 运行回归。
 
-| 路径 | 职责 | 正确操作 |
+[最初技术方案](../SEM-Atlas-项目设计与技术方案.md)保留设计依据。迁移到工作区、引入新求解器或新增浏览器测试框架都是可评估的选择。历史样版内置的脚本、依赖与生成物只供对照。正式站可独立构建，无需上层服务或真实设备。
+
+## 从原稿到页面
+
+| 需要改什么 | 正式维护点 | 验证与容易遗漏的影响 |
 |---|---|---|
-| 根目录八篇编号原稿、[assets](../assets/) | 作者基准与图源，包括 PNG 和可编辑绘图资料 | 按显式清单取八篇，保留文件、图文顺序和引用。不要递归把交接文档或绘图源当章节 |
-| [项目设计与技术方案](../SEM-Atlas-项目设计与技术方案.md) | 全站范围、技术路线、章节构思 | 查目标与理由，不能据此报告实际进度 |
-| [第一阶段视觉样稿](../第一阶段-视觉样稿/index.html) | A、B、C 布局比较，带八篇内容的原型 | 用浏览器打开。保留原型及历史画板，按[样稿说明](../第一阶段-视觉样稿/样稿说明.md)切版 |
-| [第三篇独立精修](../第三篇-电磁透镜精修/index.html) | 当前第三篇交互样版 | 直接运行。按[章节档案](CHAPTER_03.md)改相应源文件，检查生成物 |
-| [网站设计参考](../网站设计参考/一些设计的参考.md) | 用户指定的交互和审美研究材料 | 与 [DESIGN_SYSTEM](DESIGN_SYSTEM.md) 一起读 |
-| docs 与两个入口 | 只承担协作、接手、状态和验收 | 自身独立发布与否由后续任务决定，默认不进入读者站点 |
+| 篇目、地址、标题与侧栏 | [目录](../src/data/catalog.ts)、[标题](../src/data/chapter-headings.ts)、[章节页](../src/pages/chapters/%5Bslug%5D.astro) | 确认 slug、稳定 ID、数学标题、章节前后跳转及子路径。显示标题变化不自动要求旧链接失效 |
+| MDX 生成与实验落点 | [转换脚本](../scripts/convert-chapter.mjs)内有第三篇增强逻辑，01、02、04～07 见[同目录](../scripts/)的 `enhance-chapterNN.mjs`，08 走正文转换 | `node scripts/convert-chapter.mjs 03` 会写入[正式 MDX](../src/content/chapters/)。先查已有差异，按需指定章号，检查再生成是否可重复。`npm run build` 读取现有 MDX |
+| 作者文字、图、公式和证明 | [出版管道](../src/publishing/)、[Astro 配置](../astro.config.mjs) | 查中文加粗、行内与块级公式、KaTeX、原图路径和语义标题。只处理引用的 PNG，第七篇按[授权清单](../src/publishing/chapter07.mjs)处理文字与输出图副本。保真校验另见[验收](QUALITY.md#本地复验) |
+| 字体、版心、阅读与检索 | [全站布局](../src/layouts/AtlasLayout.astro)、[样式](../src/styles/)、[阅读外壳](../src/components/ChapterReaderShell.svelte)、[检索](../src/components/GlobalSearchDialog.svelte) | 首页、正文、术语页分开查。检查禁脚本阅读、公式溢出、放大原图、暗色、关键词与焦点返回 |
+| 术语与正文全文检索 | [术语](../src/data/glossary.ts)、[术语页](../src/pages/glossary.astro)、[测试](../src/data/__tests__/glossary.test.ts) | 术语使用预选主讲点及关联锚点。Pagefind 取 `data-pagefind-body`，新增说明注意 `data-pagefind-ignore`。开发服务复用已有 `dist/pagefind`，可能过期 |
 
-目前单章的运行入口是普通 HTML。没有全站依赖安装或开发服务器的前置步骤。根目录旁的其他应用、原 sem-atlas、上层服务的硬件接口和真实仪器均非本章依赖。单章内 build 目录放着真实构建依赖，不能当作可随意清理的缓存。
+## 实验与渲染
 
-## 目标系统的分工
+- **首页**　[页面](../src/pages/index.astro)和 [HomeExplorer](../src/components/HomeExplorer.svelte)控制目录、全貌与近景。[部件映射](../src/instrument/reference-column.ts)定义标签和入口，[整机场景](../src/instrument/sem-column-scene.ts)创建首页渲染器，[镜筒](../src/instrument/column-optics.ts)与[枪体](../src/instrument/gun-assembly.ts)组织部件。保持装配、空间标注和下游实验三方对应。
+- **01、02、04～07**　各章 `Lab.astro` 生成静态落点，`Host.svelte` 注册加载器，[共享挂载](../src/experiments/host.ts)负责按需加载、展开与回位。`.lab5` 和 [ch05/shared.ts](../src/experiments/ch05/shared.ts) 有跨章调用者，改名或改事件先搜全站。
+- **03**　[主机](../src/components/Ch03LabHost.svelte)与[协调器](../src/stores/chapter-bridge.ts)管理短语、导览、七个工作台和活动画布。五个二维图解单独挂载。维护点见[第三篇](CHAPTER_03.md)。
+- **三维资源**　[StageHub](../src/visualization/renderer/stage-hub.ts)在同一页面共享渲染器。02、04 使用 [StageSlot](../src/visualization/renderer/stage-slot.ts)，03 场景与 05 样品室直接使用 StageHub。首页有自己的实现。目标是每页至多一个活跃 WebGL 2 上下文。检查时数上下文、画布与冻结快照，分别确认离屏暂停、销毁、失败降级与静态图。
+- **08**　保留原生折叠证明，阅读层负责展开和定位，详见[第八篇](CHAPTER_08.md)。
 
-| 职责 | 已选路线 | 决定边界 |
+## 计算与证据
+
+模型入口按[章节索引](STATUS.md#八篇与实验索引)查找。先核对[教学样品](../src/data/teaching-samples/)身份、参数来源、坐标、单位、随机种子和有效域，再比对图与读数。坐标转换和显示放大留在绘图层。跨章复用相同公式前核对输出定义。
+
+| 链路 | 数据和计算 | 验证要点 |
 |---|---|---|
-| 构建与出版 | Astro 静态生成、MDX、Unified、Remark、Rehype、Remark Math、KaTeX | 以语义段落编排，保留 HTML 正文与数学内容。交互在独立位置激活 |
-| 界面 | Svelte 5、严格 TypeScript、原生 CSS 变量 | 管理输入、辅助视图、目录和状态；逐帧顶点更新在渲染层 |
-| 空间与图解 | 原生 Three.js、WebGL 2、GLSL；SVG、Canvas 2D、按需 D3 | 共享计算与坐标，独立处理三维、二维与数学视图。GSAP、WAAPI、CSS 各自只拥有必要的动效 |
-| 物理 | 独立数值模块，适当使用 Float64、Web Workers | 求解输出与误差先于画面定义。Rust/WASM 或 WebGPU 需性能证据和对照验证 |
-| 工程资产 | 参数化 CAD、Blender、程序化几何；按需 GLB、Meshopt、KTX2 | 工程尺寸、求解网格、视觉精修和交付压缩分开。显示压缩不改变计算 |
-| 离线科学工具 | Python 科学生态、Gmsh、GetDP、ParaView 等按问题选择 | 这些为后续候选或独立复核工具，当前第三篇场表由本地 Node 脚本生成 |
-| 索引与验证 | 类型化术语、Zod、Pagefind Extended、Vitest、Playwright | 术语主讲位置由人审定，全文检索补充。画面、计算与内容分别验证 |
-| 工程交付 | pnpm Workspace、Vite、静态托管加 CDN | 先验证单章路径和子目录部署；实际域名、托管和远程仓库待定 |
+| 03、04 透镜 | [离线求解](../simulation/lens/solve.mjs) → [场表](../public/data/lens-field.json) → [采样](../src/physics/lens-field.ts)与[轨迹](../src/physics/lens-ray.ts) | `npm run solve:lens` 会覆盖正式场表。修改几何、网格或材料才考虑重算，保留旧基准，分开测场误差和轨迹步长误差 |
+| 04、05 输运 | [协议](../src/workers/transport-protocol.ts)与[输运 Worker](../src/workers/electron-transport.worker.ts) | 跟踪模型版本、实例、输入修订号和样本量。核对迟到结果、停算、终止和不可用时的提示 |
+| 06、07 成像与运动 | [成像调度](../src/experiments/ch06/compute.ts)、[成像 Worker](../src/workers/imaging.worker.ts)、[运动 Worker](../src/experiments/ch07/motion.worker.ts) | 调度实现分开。改共享代码时逐一测连续拖动、取消、旧图清除、失败与销毁 |
+| 离线参考 | [像差](../simulation/aberration/)、[输运](../simulation/transport/)、[成像](../simulation/imaging/)各有 `report.mjs` 与 `reference.json` | 先读分章复算步骤，再判断能否比较。由同一内核生成的参考可防回归，外部物理准确性需要独立依据 |
 
-上述为总体方向。当前精修目录只有局部技术重合。用户只要求改当前样版时，按现有结构小范围实现；进入正式工程时按下面的迁移方法验证。
+## 导航与状态
 
-## 三条数据链
+| 行为 | 当前实现 | 恢复范围 |
+|---|---|---|
+| 直达和分享 | 站点根使用 `import.meta.env.BASE_URL`，章节地址用 `getChapterPath`。首页 `?column=mechanical`、`?column=3` 或 `?column=4`。03 选孔 `?deflect=2#sap`（也可 3、4），04 八极 `?view=octupole#ch04-spot-lab` | 地址表达目标和选定预设。首页没有两级选孔机构，两级只在 03 作对比 |
+| 跨章带参 | [experiment-transfer](../src/stores/experiment-transfer.ts) 的 `transfer` 用 sessionStorage 写入一个目标、一份数据和时间。`take` 核对已登记站名、目标和当前 hash，超过 120 秒不取，成功后删除 | 下一次发送覆盖上一份。检查发送端、接收端与计算请求三个位置。站内普通链接不自动带参 |
+| 阅读返回 | [reading-return](../src/stores/reading-return.ts) 记录来源地址、锚点、摘录和滚动偏移。按目标路径去重，最多 8 条。点击返回后生成待恢复记录，路径匹配时消费，超过 5 分钟忽略 | 5 分钟针对待恢复滚动记录。浏览器后退另测。第八篇的祖先折叠展开与滚动校正也在此处 |
+| 实验本地记忆 | 部分站点用 `save/restore` 保存各自会话状态。[八极预览](../src/experiments/ch04/SpotLab.svelte)在没有传入数据且地址匹配时使用单独存档。03 导览还会保存操作前快照 | 按站点测试。返回原句并不保证恢复相机、所有旋钮或同一粒子。新标签、刷新和禁用存储需分别测 |
 
-首页由 [HomeExplorer](../src/components/HomeExplorer.svelte) 控制全貌和近景，[部件映射](../src/instrument/reference-column.ts) 提供实验锚点，[镜筒组件](../src/instrument/column-optics.ts) 在同一场景切换组件可见性。近景参数 `column=mechanical|3|4` 保留构型，正文选孔站用 `deflect=2|3|4#sap`。入口到八极俯视使用 `view=octupole#ch04-spot-lab` 和独立会话存档。传递的范围是构型或观察视角。局部相机、实验各项旋钮、聚光电流和整机束线没有全量共享。
-
-**出版。** 明确原稿基准 → 转为可维护的 MDX 工作稿 → 加入语义锚点与独立互动组件 → 静态正文、公式、原图和索引数据 → 源内容核对。转换处理单行双美元、列表内公式、中文数学注释、花括号、HTML 折叠、表格和反斜线。新增注释有明确身份。作者修订后按差异更新出版稿并重验关联。避免同时维护两份可独立改写的作者正文。
-
-**计算。** 构型、几何、材料和实验输入 → 场数据或解析式 → 电子轨迹、截面或信号 → 画面、曲线和读数。物理层独立于相机、主题和布局。异步计算绑定输入版本，迟到结果不覆盖新参数。预计算数据带有效域和版本，改变求解边界时同步更新。
-
-**导航。** 章节、段落、公式、原图、术语、部件、实验拥有稳定身份。地址保存可分享目标与预设，本地现场保存滚动、折叠、焦点、手动参数和相机。返回时按原句和偏移恢复，布局稳定后校正。条目可有多种讲解，只有一个经过判断的默认解释。术语名、缩写、符号及变体先精确消歧，再用中文全文检索补充，避免把 KaTeX 展示层与数学语义层重复索引。WD 进入第三篇工作距离，Wobble 进对中，球差进第四篇成因，再提供推导与实验。
-
-## 资源和生命周期
-
-先显示稳定的静态内容，邻近视口再载入所需资产。一个共享渲染器承担多个场景，处于不同段落的实验各自保存轻量参数。对照视图共用时刻和标尺。离屏和后台暂停无关动画，静止场景按需重绘。定量结论、单位和适用范围不随性能档改变。设备能力不足时给出可信静态图，避免展示不能操作的控制器。
-
-## 迁移正式工程的最小证据
-
-1. 从第三篇选一段同时具有原文、行内公式、原图和实验的内容。先保留当前版本和验收截图。
-2. 将同一段落构建为静态内容，验证顺序、字体、单位、锚点和纯阅读路径。确认原图和组件资源在直达地址与子路径都能打开。
-3. 以同一组输入复验透镜数值和跨视图结果，验证一次在段内操作、展开、改变、关闭、跳转再后退。实测性能后决定是否提取 Worker。
-4. 同时验证触屏、禁用三维、减少动效和字体晚到。给出新旧实现差异，不以旧截图像素相似度替代科学与教学审查。
-5. 迁移一条路径成立后再扩大。目录、构建脚本、验证方法和已迁移部分以实际文件登记到状态页。
-
-## 版本管理
-
-sem-tutorial 是独立 Git 仓库，主分支为 main。目录中有用于离线运行的生成物与内置依赖，需要随源码版本一起保存。开始前检查根路径、工作区与暂存区。先读差异，保留他人改动，按范围显式暂存。文档、实验、原稿授权变更尽量分开审阅。只在当前任务获得授权时提交、关联远程或发布。已有本地历史并不代表已公开发布。
+增加传递字段时记录来源、单位、有效范围、缺省与超域处理、接收方和返回承诺。在两种部署路径重做发送、消费、回退及无存储对照。长期目标与已知缺口见[问题清单](BACKLOG.md)。

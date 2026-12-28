@@ -1,72 +1,61 @@
-# 第三篇接手档案
+# 第三篇 · 电磁透镜与扫描系统
+
+[作者原稿](../03-电磁透镜与扫描系统.md) · [正式 MDX](../src/content/chapters/03-electromagnetic-lens-and-scan.mdx) · [镜筒复验与截图](CHAPTER_03_CHECKS.md) · [数学推导对照](CHAPTER_08.md#推导与实验)
 
 ## 正式工程
 
-正式版工作台在 [StationWorkbench](../src/experiments/ch03/workbench/StationWorkbench.svelte)。首页放大镜筒后，C1、喷射光阑和 C2 指向 `#condense`，双级对中和机械选孔指向 `#aperture3d`，电子选孔指向 `#sap`，扫描指向 `#pivot`，物镜指向 `#lens0`，八极入口进入第四篇。新版数值定义、复算和限制见[镜筒复验](CHAPTER_03_CHECKS.md)。
+在仓库根目录运行 `npm run dev`，从首页进入第三篇或打开站点根下的 `chapters/03-electromagnetic-lens-and-scan/`。先按原文顺序读，再从整机反查同一部件。七个三维站共用 StageHub，五个二维图解释几何和时序。`4fccbca` 已有构建中有 30 个短语动作入口、27 张作者图和 7 张工作台降级图。
+
+## 从整机到局部
+
+首页点「放大镜筒」。沿光轴检查 C1 → 喷射光阑 → C2 → 双级对中 → 选孔机构 → 上下扫描 → 物镜区域的八极与极靴。机械五孔片、三级和四级电子选孔在同一位置替换。两级电子选孔仅用于实验对照。绘图中把孔和局部距离放大，计算仍使用各自的物理单位。
+
+| 首页标签 | 正文落点 | 维护点 |
+|---|---|---|
+| C1、喷射光阑、C2 | `#condense` | [聚光模型](../src/physics/condenser-optics.ts) |
+| 双级对中、五孔钼片 | `#aperture3d` | [光阑模型](../src/physics/aperture-optics.ts) |
+| 三级、四级偏转选孔 | `?deflect=3#sap`、`?deflect=4#sap` | [电子选孔](../src/physics/deflector-selector.ts) |
+| 上下扫描、物镜极靴 | `#pivot`、`#lens0` | [双偏转图](../src/experiments/ch03/figures/DualDeflectionFigure.svelte)、[透镜场景](../src/experiments/ch03/scenes/lens-scene.ts) |
+| 八极消像散 | 第四篇 `?view=octupole#ch04-spot-lab` | [第四篇束斑站](../src/experiments/ch04/SpotLab.svelte) |
+
+首页结构看[部件标签](../src/instrument/reference-column.ts)、[镜筒几何](../src/instrument/column-optics.ts)和[入口](../src/components/HomeExplorer.svelte)。进入实验后再用浏览器后退，检查首页构型。可分享的预设和实际恢复范围见[导航与状态](ARCHITECTURE.md#导航与状态)。
+
+## 十二个观察任务
+
+按正文次序核对。先用默认视角观察，再改变一个条件。每个站都要分清相机、显隐、示意动作和实际求解输入。
+
+| 位置 | 做一次对照 | 判断依据 |
+|---|---|---|
+| `#lens0` 三维结构 | 旋转、剖切、拆解、复位，跟踪线圈、磁轭与极靴 | 光轴通孔连贯。单看线圈只改变显示，没有重求裸线圈磁场 |
+| `#lens1` 磁场 | 在中心和两侧移动探针，反转电流 | 同位置比较场方向、符号和曲线。保留弱场与强场量级差 |
+| `#lens2` 单电子 | 依原文看入口、中心、出口、离场，切双电子 | 同一时刻读受力、速度与俯视投影。留意近轴位置方位角的解释，见 SEM-04 |
+| `#lens3` 聚焦 | 固定入射条件反转励磁，再改电压、观察面和截面标尺 | 旋向反转，最近轴位置应在数值精度内一致。未在追迹范围内找到焦点时不能读成零 |
+| `#busch` 二维薄透镜 | 比较轴上场、场平方、积分与反向励磁 | 使用同一场表。薄透镜焦距从等效主面起算，三维最近轴坐标从极靴中面起算 |
+| `#condense` 两级聚光 | 比较高分辨与大束流，锁焦后改变 C1、C2 | 两道光阑均参与截流。以同源角域计算接受比，屏幕射线条数只用于展示 |
+| `#aperture3d` 机械光阑 | 切五档孔径，进对中模式，比较 Shift +23 和 +35 μm，Tilt 归零 | 对中模式固定直径 30 μm。区分束心通过与束边擦孔，厚孔截断另看选孔站 |
+| `#wobble` 二维对中 | 摆动、对中、恢复偏心 | 固定十字与合成颗粒分开看。理想对中时平移分量消失，仍可能有离焦 |
+| `#sap` 电子选孔 | 选外围 10 μm 孔，厚 120 μm，比较三级、四级。减薄后再看两级 | 三级完全截止时入口读数不适用，四级垂直穿孔。两级越轴后仍有倾角。避免把可见开口面积直接当电流 |
+| `#distance` 二维工作距离 | WD 4 mm、孔径 30 μm，然后改变一项 | 允许模糊直径 50 nm 的示例，半角约 3.75 mrad，景深约 13.3 μm |
+| `#raster` 二维扫描 | 单步经过行末，对照当前格、横纵驱动与灰度 | 24 × 16 教学采样，省略回扫耗时。完整时间预算见[第六篇](CHAPTER_06.md) |
+| `#pivot` 二维双偏转 | 固定目标偏移切单、双偏转 | 对照孔面位置与支点。截断后的几何延长不能理解成实际通过的射线 |
+
+## 改动从哪里开始
+
+- **落点和原句**　改[转换脚本](../scripts/convert-chapter.mjs)内第三篇插入规则，检查[短语](../src/components/PhraseAction.astro)与[单电子并读](../src/components/SingleElectronNarrative.astro)。`npm run convert:ch03` 会重写本篇 MDX，先查差异再运行。
+- **实验和导览**　查[工作台与读数](../src/experiments/ch03/workbench/)、[场景注册与绘图](../src/experiments/ch03/scenes/)、[二维图](../src/experiments/ch03/figures/)和[协调器](../src/stores/chapter-bridge.ts)。分别测原位展开后保留探索和借用短语导览后恢复原位状态，快速滚过相邻站点检查抢占。
+- **场与轨迹**　先查[场表采样](../src/physics/lens-field.ts)和[射线](../src/physics/lens-ray.ts)，再看[生成与下游](ARCHITECTURE.md#计算与证据)。改场表要复核第四篇。改孔径或板厚要复核首页、读数和[降级图](../public/images/ch03/)。
+- **复验**　运行 `npm run test -- lens-ray column-optics column-consistency`。按[镜筒记录](CHAPTER_03_CHECKS.md)复现 355 组对中、1,998 组选孔、35 组聚光，再按[验收](QUALITY.md#数值与工程复验)核对 196 组透镜基准。技术回归与实机标定分别报告。
 
 ## 历史样版
 
-[原稿](../03-电磁透镜与扫描系统.md)　[可交互样版入口](../第三篇-电磁透镜精修/index.html)　[模型范围与数值记录](../第三篇-电磁透镜精修/阅读与模型说明.md)　[原文联动截图](../第三篇-电磁透镜精修/预览/原文联动.png)
+[独立 HTML](../第三篇-电磁透镜精修/index.html)、[当时的网格与模型说明](../第三篇-电磁透镜精修/阅读与模型说明.md)、[原文联动截图](../第三篇-电磁透镜精修/预览/原文联动.png)保留作对照。旧目录的 `publish.mjs`、`solve.cjs` 和 `physics.js` 只适用于独立版。旧维护说明可用 `git show 4fccbca:docs/CHAPTER_03.md` 查阅。当前站点以本页正式路径和 TypeScript 回归为准。
 
-当前对象是独立精修样版，包含 7 个共享单一 WebGL 2 上下文的三维交互站（前半篇电磁透镜 4 站 + 后半篇聚光镜、物镜光阑、偏转选孔 3 站）与 5 个轻量二维教学图解。读者必须能分辨什么只是观察方式变了，什么使物理计算本身发生变化。
+## 精修判断
 
-## 实验地图
+**认知任务**　从部件装配进入磁场与运动，再沿束路分清成像、截流、归轴、消像散和扫描。这里是首批质量样板，整机部件见 [INS-02～09](INSTRUMENT.md#沿束路审查)。
 
-7 个三维工作台均由 `publish.mjs` 静态生成 `<section class="station">` 锚点并附 `noscript` 静态图；5 个二维图解在运行时按原图与标题锚点插入。
+- `lens0`、`lens1` 保留剖切和探针，减少同屏标签。`lens2`、`lens3` 保留并读和反向励磁。先用 [SCI-004](SCIENTIFIC_AUDIT.md#sci-004) 核实越轴角度，再决定导览表述。
+- `condense`、`aperture3d`、`sap` 保留三种独立问题和已有反例。优先复查倾斜穿孔的截面方向、实际开口与投影关系。在同一参考面比较位置和倾角，显示放大绝不改变读数。
+- `busch` 复用[路径 D](LEARNING_PATHS.md#路径-d)，避免新增重复计算器。`wobble` 和 `distance` 各保留一个可复现几何对照。`pivot` 解释支点，`raster` 解释逐行写入，精细时钟交给第六篇。
 
-| 入口 | 类型 | 在哪里，怎样操作 | 预期与边界 |
-|---|---|---|---|
-| [结构](../第三篇-电磁透镜精修/index.html#lens0) | 三维 | 开篇。旋转、剖切、拖动拆解，点磁轭/极靴/线圈标注，双击恢复视角 | 检查极靴间隙和通孔。仅线圈展示装配关系，未重新求裸线圈场 |
-| [磁场](../第三篇-电磁透镜精修/index.html#lens1) | 三维 | 第一节末。沿曲线移探针，改变电流并反向 | 曲线标出 ±1.2 mm 窄缝带与 ±250 mT 纵轴；窄缝与外磁轭均有反向箭头 |
-| [单电子](../第三篇-电磁透镜精修/index.html#lens2) | 三维 | 第二节四步并读。点「入口/中心/出口/离场」、开关「磁感线」与「双电子」 | 含管状 3D 矢量与 `B/v/F` 标号、中面俯视 ⊗ 符号、`v_θ/v` 与 `Δθ`；离场弱残余力箭头衰减隐去 |
-| [聚焦](../第三篇-电磁透镜精修/index.html#lens3) | 三维 | “线圈电流反向”与“球差”。反向、改电压、切「束斑截面」与「固定 ±1.7 mm」 | 3D 观察面与 2D 截面同步按外圈橙/内圈青绿着色，圆环顶部显式标尺 |
-| [两级聚光镜](../第三篇-电磁透镜精修/index.html#condense) | 三维 | 第三节聚光镜末。切「总览 / 变焦锁焦 / 结构」，调 C1/C2 像距、开关 `联动锁住 d₃` | 含磁屏蔽筒、水冷套、束流管、C1/C2、喷射光阑与物镜光阑；薄透镜追迹 + 几何截流比 |
-| [物镜光阑](../第三篇-电磁透镜精修/index.html#aperture3d) | 三维 | 第三节 `fig03_08` 前。切 10–120 μm 五档微孔，切「电子对中」调 Shift/Tilt，或拆解 | 钼微孔条与金属波纹管同步滑移伸缩，配 U 型权衡落点与对中靶心；估算口径 L = 10 mm |
-| [三级与四级](../第三篇-电磁透镜精修/index.html#sap) | 三维 | 第三节 `fig03_09d` 前。切两/三/四级、调钼片厚度 10–120 μm、点环形 6 孔或测偏心归轴 | 中心主力孔 + 外围等半径 5 孔；双圆交集解析有限束径斜穿椭圆截断与通孔率 |
-| [薄透镜](../第三篇-电磁透镜精修/index.html#busch) | 二维 | 常数与焦距推导附近。切轴向场、平方、积分 | 同一场表的薄透镜近似。焦距从等效主面计，三维追迹 z 从极靴中面计 |
-| [Wobble](../第三篇-电磁透镜精修/index.html#wobble) | 二维 | 对中段。播放摆动，再对中/恢复偏心 | 单轴薄透镜估算横移，合成颗粒做模糊示意。偏心为零时落点偏移为零 |
-| [工作距离](../第三篇-电磁透镜精修/index.html#distance) | 二维 | 第四节。点“拉近/拉远工作距离”，再改孔径 | 保持对焦、允许模糊直径 50 nm。4 mm、30 μm 约 3.75 mrad，景深约 13.3 μm |
-| [光栅扫描](../第三篇-电磁透镜精修/index.html#raster) | 二维 | 第五节 XY 扫描。单步或播放并观察行末 | 24 × 16 教学采样格，落点、像素与双路驱动共用序号，未计回扫耗时 |
-| [双偏转](../第三篇-电磁透镜精修/index.html#pivot) | 二维 | 第五节。切换单、双偏转，改变目标偏移 | 同一偏移比较支点。被截断后的虚线仅表几何延长，省略透镜作用 |
-
-## 文件和调用关系
-
-进入第三篇目录后，以下文件为实际维护点。先在页面复现再选文件。
-
-| 改动 | 先读的文件与定位词 | 相关影响 |
-|---|---|---|
-| 作者内容到网页的映射 | [publish.mjs](../第三篇-电磁透镜精修/publish.mjs) 的 station、图片/标题锚点及 [page.template](../第三篇-电磁透镜精修/page.template) | `index.html` 由脚本写出，手改生成物会被下次构建覆盖 |
-| 版心、暗色、并读与控件排布 | [book.css](../第三篇-电磁透镜精修/book.css) 的 main、narrative、station、ctrl-row、vtag、big、各断点 | 检查常规宽段、并读两行控件、暗色对比与 390px 窄屏 |
-| 目录、快捷搜索、主题与原图 | [reader.js](../第三篇-电磁透镜精修/reader.js) 的 showSheet、jumps、sublinks、follow、themechange | 切换明暗会派发 `themechange` 触发三维金属高光重绘 |
-| 单一 WebGL 上下文与材质库 | [stagehub.js](../第三篇-电磁透镜精修/stagehub.js) 的 StageHub、createAlloyLibrary、makeHelpers | 所有 7 个三维站共用 1 个 WebGL2 上下文与同源车削/拉丝 Shader |
-| 电磁透镜三维与矢量渲染 | [optics.js](../第三篇-电磁透镜精修/optics.js) 的 createOptics、guides、arrows、pairForceArrow、marks | 几何改动核对 `solve.cjs`；弱残余场/力箭头按比例衰减 |
-| 镜筒三大组件三维与光学 | [column3d.js](../第三篇-电磁透镜精修/column3d.js) 的 createCondenserScene、createApertureScene、createSelectorScene | 负责 C1+C2 截流、波纹管五孔钼条、3/4 级八极偏转与双圆交集通孔率 |
-| 统一工作台、调度、并读与联动 | [bench.js](../第三篇-电磁透镜精修/bench.js) 的 choosePrimary、tick、setup、drawColumnInspect、readAt、bindPhrase | 单画布主活跃站防抢占、短语弹窗关闭恢复原位、并读尊重手动拖动 |
-| 其余二维图解 | [figures.js](../第三篇-电磁透镜精修/figures.js)，按上表锚点搜索 | 涵盖 `busch`、`distance`、`raster`、`wobble`、`pivot` 五项 |
-| 轨迹、转角、方向、最近轴位置 | [physics.js](../第三篇-电磁透镜精修/physics.js) 的 sample、ray、locate | 影响三维、俯视、磁力、拉莫尔转角与焦点，改动须重跑 196 组自检 |
-| 场数据与等磁通线 | [solve.cjs](../第三篇-电磁透镜精修/solve.cjs) 生成 [field.js](../第三篇-电磁透镜精修/field.js) | 几何、材料、网格、边界与模型说明需同步 |
-
-页面按模板顺序载入：`three.min.js` → `field.js` → `physics.js` → `stagehub.js` → `optics.js` → `column3d.js` → `reader.js` → `bench.js` → `figures.js`。保留本地字体和许可文件。
-
-## 复现与生成
-
-无需构建即可离线阅读。在仓库根目录执行下列命令检查路径与语法：
-
-```sh
-git status --short
-node --version
-cd 第三篇-电磁透镜精修
-for f in physics.js stagehub.js optics.js column3d.js reader.js bench.js figures.js; do node --check "$f"; done
-```
-
-- 仅改样式或浏览器脚本，刷新页面验证即可。修改模板、出版逻辑或经授权原文时，在该目录运行 `node publish.mjs`，输出应为 **`19 374 34`**（19 个一至三级标题、374 个 KaTeX 表达式、34 个 `<img>` = **27 张作者原图** + 7 张 `noscript` 静态降级图 `still0.png`–`still6.png`）。
-- 改场模型才运行 `node solve.cjs 0.05 36`，重算后复跑 196 组自检并同步截图与模型说明。
-- `still0.png`–`still6.png` 均为不含工具栏与滑块按钮的纯实验静态画幅，避免降级时误导读者点击。`预览/` 目录保存 1440×900 浅/暗色与 390×844 手机评审实图。
-
-## 物理与交互容易踩的坑
-
-- z 沿束流向下，沿束向俯视以顺时针为正切向。三维渲染映射 `(x, −z, y)`。单电子离场区（如 `z = 6 mm`）残余力仅 ~3 fN，已按峰值比例衰减隐去，防止归一化误导。
-- 7 个三维站共用 1 块 WebGL 画布，`choosePrimary()` 保证同一帧仅推进 1 个主活跃站动画，其余可见脏站刷新后立即冻结为 2D 快照，避免同帧交替抢占闪烁。
-- 仅变更参数/高亮的轻量指令（如「入口/中心/出口/离场」、部件高亮）不重建右侧 `.inspection` DOM，防止滚入或切换时出现瞬间空白帧。
-- 原位点「展开」退出时保留用户探索状态；点正文短语借用弹窗（如「球差」「拉莫尔旋转」）时保存 `restoreSnapshot`，关闭后恢复正文原位状态。
-- 仍使用词句与相邻元素挂载（共 30 处短语绑定），正式迁入 Astro/MDX 时需升级为稳定语义锚点。
+改动后回首页验证机械、三级、四级与八极入口。先前截止和越轴修复继续保留回归，后续视觉意见单独记录。
