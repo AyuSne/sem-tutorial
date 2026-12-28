@@ -1,7 +1,7 @@
-import { annulus } from './detector-response.ts';
+import { annulus, mount } from './chamber.ts';
 export type Path = [number, number, number][];
-export const gridX = 10;
-export const collectorHeight = 5;
+export const gridX = mount.grid;
+export const collectorHeight = mount.lensHeight;
 // 用 mm、ns 和 V 表示的电子荷质比。
 const q = 0.175882;
 export function sidePath(bias: number, angle: number, wd: number, energy = 4) {

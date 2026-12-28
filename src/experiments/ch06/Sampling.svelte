@@ -5,7 +5,9 @@
   import { physical } from '../../physics/imaging/response';
   import { grid, continuous, atlas } from '../../physics/imaging/sampling';
   import { point, defaultProbe } from '../../data/teaching-samples/atlas01';
-  import { signals } from '../../physics/detector-response';
+  import { compute } from './compute';
+  import { channels, type Setup } from '../../physics/segmented-bse';
+  import type { bseGrid } from '../../physics/imaging/sampling';
   import { basic, exposure } from '../../physics/imaging/schedule';
   import { listen, restore, save } from '../ch05/shared';
   import View from './View.svelte';
@@ -15,6 +17,7 @@
     atlas: false,
     probe: defaultProbe,
     channel: 0,
+    detector: undefined as Setup | undefined,
     ideal: true,
     swap: false,
     hfw: 768,
@@ -49,9 +52,13 @@
       v.hfw = +s * 1024;
     }
   }
+  let engine: ReturnType<typeof compute<'bseGrid'>> | undefined;
+  let collected: ReturnType<typeof bseGrid> | undefined;
   onMount(() => {
+    engine = compute(lab, 'bseGrid', (result) => collected = result);
     lab.classList.add('ready');
-    return listen(lab, preset);
+    const stop = listen(lab, preset);
+    return () => { stop(); engine?.destroy(); };
   });
   $: save('6-sampling', v);
   $: p = point(v.probe);
@@ -61,8 +68,13 @@
   $: at = v.atlas
     ? atlas(v.probe, v.channel, v.ideal, v.swap)
     : continuous(frozen ?? physical(v.beam, v.gap, 1).probe);
-  $: input = grid(span / 128, 0, at, 0, 0, span);
-  $: output = grid(exp.pitch, v.phase, at, 0, 0, span);
+  $: segmented = v.atlas && v.detector && v.channel > 0;
+  $: if (segmented && v.detector) {
+    engine?.request({ detector: v.detector, probe: v.probe, channel: v.channel, span, pitch: exp.pitch, phase: v.phase });
+  } else engine?.reset();
+  const blank = new Float64Array(128 * 128);
+  $: input = segmented ? collected?.input ?? blank : grid(span / 128, 0, at, 0, 0, span);
+  $: output = segmented ? collected?.output ?? blank : grid(exp.pitch, v.phase, at, 0, 0, span);
   $: size = (128 * exp.pitch) / span;
   $: count = Math.min(256, Math.ceil(64 / size) + 1);
   let start = 0,
@@ -114,7 +126,14 @@
       束斑<input type="range" min=".2" max="5" step=".1" bind:value={v.beam} />{v.beam} nm
     </label>{/if}
 </div>
-<div class="sheet">
+{#if segmented && v.detector}
+  <div class="hint">四瓣 · WD {v.detector.wd} mm · {v.detector.ideal ? '理想分离' : '有限几何'} · 样品 {v.detector.turn * 90}° ·
+    {v.detector.mask ? '遮住 ' + ['A','B','C','D'].filter((_, index) => v.detector!.mask & (1 << index)).join('') : '全开'}
+    · 增益 {v.detector.gains.join(' / ')}{v.detector.swap ? ' · 左右已对调' : ''}{v.channel === 10 ? ' · 方向 ' + v.detector.angle + '°' : ''}
+  </div>
+{/if}
+{#if segmented && !collected}<small role="status">正在重算四瓣采样…</small>{/if}
+<div class="sheet" style:visibility={segmented && !collected ? 'hidden' : 'visible'}>
   <div class="pair">
     <div on:pointerup={() => (prev = -1)} on:pointercancel={() => (prev = -1)} role="group">
       <View data={input} label="连续响应 · 拖动网格" {span} pick={drag}>
@@ -179,7 +198,7 @@
       ' · ' +
       p.material +
       ' · ' +
-      signals[v.channel] +
+      channels[v.channel] +
       ' · 中心 (' +
       p.x.toFixed(3) +
       ', ' +

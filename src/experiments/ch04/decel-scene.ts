@@ -1,5 +1,6 @@
 // 第四篇实验 04 三维场景：物镜极靴、减速间隙、负偏压样品台、能量过滤栅网与电子轨迹。
 // 复用 StageSlot 单上下文与统一合金材质库，视觉语言与第五篇 chamber-scene.ts 保持一致。
+import { mount } from '../../physics/chamber';
 import * as THREE from 'three';
 import { createAlloyLibrary, type AlloyName } from '../../visualization/renderer/alloy-materials';
 import { createStageSlot, type StageSlot } from '../../visualization/renderer/stage-slot';
@@ -74,7 +75,7 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
 
     // 1. 接地物镜下极靴（半剖）
     const poleProfile = [
-      [1.35, 0],
+      [mount.poleBore, 0],
       [4.5, 0],
       [4.8, 0.3],
       [6.9, 3.5],
@@ -82,11 +83,11 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
       [5.1, 5.8],
       [5.1, 3.6],
       [1.95, 1.85],
-      [1.35, 1.75],
-      [1.35, 0],
+      [mount.poleBore, 1.75],
+      [mount.poleBore, 0],
     ].map(([x, y]) => new THREE.Vector2(x, y));
     addMesh(new THREE.LatheGeometry(poleProfile, 84, cut, Math.PI), 'shoe', 0, wdVis);
-    addRing(1.38, 4.42, wdVis - 0.18, 0.18, 'edge', cut, Math.PI);
+    addRing(mount.poleBore + 0.02, 4.42, wdVis - 0.18, 0.18, 'edge', cut, Math.PI);
 
     // 2. 镜筒内 In-lens 收集环 + 负偏压能量过滤栅网（位于极靴孔上方）
     const filterY = wdVis + 2.3;
@@ -95,8 +96,12 @@ export function createDecelScene(host: HTMLElement, onFailure: () => void) {
     // 能量过滤细网格
     for (let i = -3; i <= 3; i++) {
       const off = i * 0.32;
-      const len = Math.sqrt(Math.max(0.01, 1.25 * 1.25 - off * off)) * 2;
-      addMesh(new THREE.BoxGeometry(len, 0.04, 0.04), 'gold', 0, filterY + 0.12, off);
+      const outer = Math.sqrt(1.25 ** 2 - off ** 2);
+      const inner = Math.sqrt(Math.max(0, 0.32 ** 2 - Math.max(0, Math.abs(off) - 0.02) ** 2));
+      for (const sign of [-1, 1]) {
+        addMesh(new THREE.BoxGeometry(outer - inner, 0.04, 0.04), 'gold',
+          sign * (outer + inner) / 2, filterY + 0.12, off);
+      }
     }
     addRing(0.28, 3.1, detY, 0.38, 'water', cut, Math.PI);
     addRing(3.15, 4.7, detY - 0.08, 0.54, 'shield', cut, Math.PI);

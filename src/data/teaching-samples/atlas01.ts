@@ -4,7 +4,7 @@ export const width = 320,
 export const elements: ElementId[] = ['C', 'Si', 'Cu', 'Au'];
 export const defaultProbe = 80 * width + 200;
 // 视野 16 × 12 µm，坐标原点在左上，表面高度向上为正。
-function relief(x: number, y: number) {
+export function relief(x: number, y: number) {
   const r = Math.hypot(x - 13, y - 8);
   const ridge = Math.max(0, 1 - Math.abs(x - 3) / 2) * Math.max(0, Math.min(1, 2 - Math.abs(y - 8)));
   const step = Math.min(
@@ -44,6 +44,6 @@ export function sampleAt(x:number,y:number){
   return { x, y, h, id, material, nx: -dx / len, ny: -dy / len, nz: 1 / len };
 }
 export function visible(x: number, y: number, h: number, side: number) {
-  for (let i = 1; i <= 25; i++) if (relief(x + side * i * 0.08, y) > h + i * 0.04) return false;
+  for (let i = 1; i <= 25; i++) if (relief(x + side * i * 0.08, y) > h + i * 0.04 + 1e-12) return false;
   return true;
 }

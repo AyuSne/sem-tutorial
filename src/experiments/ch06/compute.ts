@@ -1,7 +1,9 @@
 import type { response } from '../../physics/imaging/response';
 import type { acquire } from '../../physics/imaging/scan';
 import type { diagnose } from '../../physics/imaging/metrology';
-type Tasks = { response: typeof response; acquire: typeof acquire; diagnose: typeof diagnose };
+import type { bseImage } from '../../physics/segmented-bse';
+import type { bseGrid } from '../../physics/imaging/sampling';
+type Tasks = { bseImage: typeof bseImage; bseGrid: typeof bseGrid; response: typeof response; acquire: typeof acquire; diagnose: typeof diagnose };
 // 每站只保留最新请求。密集计算时直接终止被替代的工作线程。
 export function compute<K extends keyof Tasks>(
   lab: HTMLElement,
@@ -28,7 +30,7 @@ export function compute<K extends keyof Tasks>(
     message.textContent = '当前计算不可用，显示默认条件的静态示例。';
   }
   function run() {
-    if (!visible || !input || key === finished) return;
+    if (!visible || !input || !key || key === finished) return;
     const id = revision;
     timer = setTimeout(() => {
       try {

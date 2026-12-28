@@ -16,7 +16,7 @@
 
 ## 实验与渲染
 
-- **首页**　[页面](../src/pages/index.astro)和 [HomeExplorer](../src/components/HomeExplorer.svelte)控制目录、全貌与近景。[部件映射](../src/instrument/reference-column.ts)定义标签和入口，[整机场景](../src/instrument/sem-column-scene.ts)创建首页渲染器，[镜筒](../src/instrument/column-optics.ts)与[枪体](../src/instrument/gun-assembly.ts)组织部件。保持装配、空间标注和下游实验三方对应。
+- **首页**　[页面](../src/pages/index.astro)和 [HomeExplorer](../src/components/HomeExplorer.svelte)控制目录、全貌与近景。[部件映射](../src/instrument/reference-column.ts)定义标签和入口，[整机场景](../src/instrument/sem-column-scene.ts)创建首页渲染器，[镜筒](../src/instrument/column-optics.ts)与[枪体](../src/instrument/gun-assembly.ts)组织部件。[样品室组件](../src/instrument/chamber-assembly.ts)共享物理尺寸，首页以默认 WD 缩放。第五篇分瓣和第六篇采样分别调用成像 Worker 的 bseImage、bseGrid。WD、模式变更重算整图，分瓣增益与接线只重新合成。
 - **01、02、04～07**　各章 `Lab.astro` 生成静态落点，`Host.svelte` 注册加载器，[共享挂载](../src/experiments/host.ts)负责按需加载、展开与回位。`.lab5` 和 [ch05/shared.ts](../src/experiments/ch05/shared.ts) 有跨章调用者，改名或改事件先搜全站。
 - **03**　[主机](../src/components/Ch03LabHost.svelte)与[协调器](../src/stores/chapter-bridge.ts)管理短语、导览、七个工作台和活动画布。五个二维图解单独挂载。维护点见[第三篇](CHAPTER_03.md)。
 - **三维资源**　[StageHub](../src/visualization/renderer/stage-hub.ts)在同一页面共享渲染器。02、04 使用 [StageSlot](../src/visualization/renderer/stage-slot.ts)，03 场景与 05 样品室直接使用 StageHub。首页有自己的实现。目标是每页至多一个活跃 WebGL 2 上下文。检查时数上下文、画布与冻结快照，分别确认离屏暂停、销毁、失败降级与静态图。

@@ -366,7 +366,9 @@
     {#if webglReady}
       <div class="optics-switch" role="group" aria-label="镜筒构型">
         <button type="button" onclick={() => setView(!detail)}>{detail ? '← 整机' : '放大镜筒'}</button>
-        {#if detail}
+        {#if !detail}
+          <a href={resolvePinHref({ chapterNumber: 5, targetAnchor: 'ch05-chamber-lab' })}>放大样品室 ↗</a>
+        {:else}
           {#each options as option}
             <button type="button" aria-pressed={configuration === option.id}
               onclick={() => setView(true, option.id)}>{option.title}</button>

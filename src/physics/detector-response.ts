@@ -1,7 +1,7 @@
 import { point, visible, width, height } from '../data/teaching-samples/atlas01.ts';
 
 // 20 keV 块体参考值取输运趋势的近似量级，用于教学合成。
-const eta = { C: 0.06, Si: 0.17, Cu: 0.32, Au: 0.54 };
+export const eta = { C: 0.06, Si: 0.17, Cu: 0.32, Au: 0.54 };
 export const signals = ['SE', '左 L', '右 R', 'COMPO', 'TOPO', '归一差'] as const;
 export function mix(l: number, r: number) {
   const sum = l + r;
@@ -40,9 +40,4 @@ export function intensity(data: ReturnType<typeof field>, i: number, k: number, 
   const { sum, diff, ratio } = mix(l, r);
   return [data.se[i], l / 0.32, r / 0.32, sum / 0.64, 0.5 + diff, 0.5 + (ratio ?? 0) / 2][k];
 }
-export const annulus = { inner: 1.35, outer: 5, offset: 1.2 };
-export function solidAngle(wd: number) {
-  const { inner, outer, offset } = annulus,
-    h = wd - offset;
-  return 2 * Math.PI * (h / Math.hypot(h, inner) - h / Math.hypot(h, outer));
-}
+export { annulus, solidAngle } from './chamber.ts';

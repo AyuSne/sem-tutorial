@@ -1,6 +1,6 @@
 # 全书状态与能力索引
 
-本页含 `4fccbca` 镜筒与 `eb7d558` 后的[低能链复验](CHAPTER_04_CHECKS.md#低能链复验)。它给出查找能力和验收证据的入口。最新会话见 [HANDOFF](HANDOFF.md)，未解决的问题按编号见 [BACKLOG](BACKLOG.md)。查新变化可运行 `git diff --stat 4fccbca HEAD`，另查未提交改动。
+本页含[样品室与四瓣复验](CHAPTER_05_CHECKS.md#四瓣与样品室复验)、`4fccbca` 镜筒与 `eb7d558` 后的[低能链复验](CHAPTER_04_CHECKS.md#低能链复验)。它给出查找能力和验收证据的入口。最新会话见 [HANDOFF](HANDOFF.md)，未解决的问题按编号见 [BACKLOG](BACKLOG.md)。查新变化可运行 `git diff --stat 4fccbca HEAD`，另查未提交改动。
 
 ## 八篇与实验索引
 
@@ -12,7 +12,7 @@
 | [02 电子源](CHAPTER_02.md) | [正文](../src/content/chapters/02-electron-source-and-gun.mdx) · `assembly barrier wehnelt anodes origin compare` | [六站](../src/experiments/ch02/) · [发射](../src/physics/emission.ts) · [枪体](../src/physics/gun.ts) · [复验](CHAPTER_02_CHECKS.md) |
 | [03 电磁透镜与扫描](CHAPTER_03.md) | [正文](../src/content/chapters/03-electromagnetic-lens-and-scan.mdx) · `lens0 lens1 lens2 lens3 condense aperture3d sap` · `busch distance wobble raster pivot` | [工作台与图解](../src/experiments/ch03/) · [整机](../src/instrument/) · [镜筒复验](CHAPTER_03_CHECKS.md) |
 | [04 像差与低电压](CHAPTER_04.md) | [正文](../src/content/chapters/04-aberrations-and-low-voltage.mdx) · `spot offaxis tradeoff deceleration` | [四站](../src/experiments/ch04/) · [像差内核](../src/physics/aberration/) · [复验](CHAPTER_04_CHECKS.md) |
-| [05 相互作用与探测](CHAPTER_05.md) | [正文](../src/content/chapters/05-beam-sample-interaction-and-detectors.mdx) · `transport chamber contrast counting` | [四站](../src/experiments/ch05/) · [输运](../src/physics/electron-transport/) · [响应](../src/physics/detector-response.ts) · [复验](CHAPTER_05_CHECKS.md) |
+| [05 相互作用与探测](CHAPTER_05.md) | [正文](../src/content/chapters/05-beam-sample-interaction-and-detectors.mdx) · `transport chamber contrast counting` | [四站](../src/experiments/ch05/) · [输运](../src/physics/electron-transport/) · [四瓣响应](../src/physics/segmented-bse.ts) · [复验](CHAPTER_05_CHECKS.md) |
 | [06 采样与测量](CHAPTER_06.md) | [正文](../src/content/chapters/06-resolution-sampling-and-scan.mdx) · `resolution sampling scan budget metrology` | [五站](../src/experiments/ch06/) · [成像内核](../src/physics/imaging/) · [复验](CHAPTER_06_CHECKS.md) |
 | [07 真空与常见伪影](CHAPTER_07.md) | [正文](../src/content/chapters/07-vacuum-artifacts-and-automation.mdx) · `vacuum charge motion surface diagnosis` | [五站](../src/experiments/ch07/) · [环境模型](../src/physics/environment/) · [复验](CHAPTER_07_CHECKS.md) |
 | [08 数学推导](CHAPTER_08.md) | [正文](../src/content/chapters/08-lens-mathematics.mdx) · 五个模块、折叠证明、跨章定位 | [语义锚点](../src/data/chapter-headings.ts) · [证明与模型对照](CHAPTER_08.md#推导与实验) |

@@ -1,5 +1,7 @@
 // 首页可交互 SEM 整机教学参考构型半剖三维场景（复用第三篇同源车削/拉丝 Shader 材质库）。
 // 自上而下：高压电子枪 → C1/C2 双聚光镜 → 光阑/偏转扫描段 → 锥形极靴物镜 → 真空样品室（ET/BSE 探测器、五轴样品台、侧向抽气法兰）。
+import { accessories } from './chamber-assembly';
+import { defaultWD, mount } from '../physics/chamber';
 import { cartridge } from './gun-assembly';
 import * as THREE from 'three';
 import { type AlloyName, createAlloyLibrary } from '@/visualization/renderer/alloy-materials';
@@ -297,34 +299,11 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   // 5. 探测系统：左侧 ET 二次电子探测器 + 物镜下环形 BSE 探头（y = -6.5 .. -3.8）
   // -------------------------------------------------------------------------
   const detGroup = hDet.group();
-  // 左侧斜伸入样品室的 ET 探测器（法拉第收集栅网 + 闪烁体 + 光导管）
-  const etArm = hDet.group(detGroup);
-  etArm.position.set(-4.3, -5.8, -0.4);
-  etArm.rotation.z = -0.36;
-  const etTube = hDet.mesh(etArm, new THREE.CylinderGeometry(0.48, 0.56, 2.8, 28), 'steel');
-  etTube.rotation.z = PI / 2;
-  etTube.position.x = -1.2;
-  const etGrid = hDet.mesh(etArm, new THREE.CylinderGeometry(0.56, 0.56, 0.72, 24), 'gold');
-  etGrid.rotation.z = PI / 2;
-  etGrid.position.x = 0.45;
-  const etFace = hDet.mesh(etArm, new THREE.CylinderGeometry(0.42, 0.42, 0.12, 24), 'water');
-  etFace.rotation.z = PI / 2;
-  etFace.position.x = 0.86;
-
-  // 右上侧探头（EDS / 辅助探测器斜筒）
-  const edsArm = hDet.group(detGroup);
-  edsArm.position.set(4.1, -5.3, -0.8);
-  edsArm.rotation.z = 0.42;
-  const edsTube = hDet.mesh(edsArm, new THREE.CylinderGeometry(0.42, 0.48, 2.5, 24), 'steel');
-  edsTube.rotation.z = PI / 2;
-  edsTube.position.x = 1.05;
-  const edsHead = hDet.mesh(edsArm, new THREE.BoxGeometry(0.68, 0.78, 0.78), 'moly');
-  edsHead.position.x = -0.35;
-
-  // 物镜极靴下方环形背散射（BSE）探头
-  const bseRing = hDet.mesh(detGroup, new THREE.TorusGeometry(1.02, 0.12, 10, 48), 'gold');
-  bseRing.rotation.x = PI / 2;
-  bseRing.position.y = -4.08;
+  const instruments = accessories(regionMats.detectors, defaultWD, true, 0, false, true);
+  const chamberScale = (6.43 - 3.82) / defaultWD;
+  instruments.scale.setScalar(chamberScale);
+  instruments.position.y = -6.43;
+  detGroup.add(instruments);
 
   // -------------------------------------------------------------------------
   // 6. 五轴精密样品台与样品托（y = -10.2 .. -5.9）
@@ -382,7 +361,7 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   const seCurve = new THREE.QuadraticBezierCurve3(
     hCond.vec(0, -6.4, 0),
     hCond.vec(-1.7, -5.0, 0.1),
-    hCond.vec(-3.45, -5.5, -0.3)
+    hCond.vec(-mount.grid * chamberScale, -6.43 + mount.gridHeight * chamberScale, 0)
   );
   const seArc = hCond.line(beamOverlay, seCurve.getPoints(32), 0x05847a, 0.85, true);
 
