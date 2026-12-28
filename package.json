@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && npm run index:search",
-    "index:search": "pagefind --site dist --force-language zh",
+    "index:search": "node scripts/index-search.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "typecheck": "tsc --noEmit",

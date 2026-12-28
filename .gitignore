@@ -5,6 +5,7 @@
 /node_modules/
 /.astro/
 /dist/
+/dist-subpath/
 .env
 .env.*
 !.env.example

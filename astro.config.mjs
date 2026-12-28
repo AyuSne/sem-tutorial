@@ -5,6 +5,7 @@ import { unified } from '@astrojs/markdown-remark';
 import mdx from '@astrojs/mdx';
 import svelte from '@astrojs/svelte';
 import { defineConfig } from 'astro/config';
+import { siteBase as normalizedBase, outputDir } from './scripts/site-paths.mjs';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 import { publishedImage } from './src/publishing/chapter07.mjs';
@@ -15,9 +16,7 @@ import { remarkMathBlocks } from './src/publishing/remark-math-blocks.ts';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 const assetsDir = path.resolve(rootDir, 'assets');
-const distPagefindDir = path.resolve(rootDir, 'dist/pagefind');
-const rawBase = process.env.ATLAS_BASE || '/';
-const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const distPagefindDir = path.resolve(rootDir, outputDir, 'pagefind');
 
 const PAGEFIND_MIME = {
   '.js': 'application/javascript; charset=utf-8',
@@ -70,7 +69,6 @@ function readonlyAssetsBridge() {
                       return;
                     }
 
-                    // 开发态桥接已生成的 dist/pagefind 静态索引，便于本地 dev 直接联调全站中文检索
                     const pfPrefix = `${normalizedBase}pagefind/`;
                     if (urlPath.startsWith(pfPrefix)) {
                       const rel = decodeURIComponent(urlPath.slice(pfPrefix.length));
@@ -110,6 +108,7 @@ function readonlyAssetsBridge() {
 
 export default defineConfig({
   base: normalizedBase,
+  outDir: outputDir,
   output: 'static',
   trailingSlash: 'always',
   integrations: [

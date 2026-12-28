@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { preview } from 'astro';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
+import { siteBase as base } from './site-paths.mjs';
 
 const directory = '_scratch/review';
 await mkdir(directory, { recursive: true });
-const base = (process.env.ATLAS_BASE || '/').replace(/\/?$/, '/');
 const output = await mkdtemp(join(directory, base === '/' ? 'root-' : 'sub-'));
 console.log('验收目录', output);
 const errors = [];
@@ -54,6 +54,11 @@ async function slider(name, value, scope = page) {
 
 async function reader() {
   await open();
+  await button('放大样品室').waitFor();
+  assert.ok(await page.evaluate(() => [...document.styleSheets].some(sheet =>
+    sheet.href && sheet.href.startsWith(document.baseURI) && sheet.cssRules.length)));
+  await page.screenshot({path: join(output, 'home.png')});
+  checked('首页样式表与样品室入口');
   await click('放大镜筒');
   await click('四级偏转');
   await page.waitForFunction(() => document.querySelector('.column-lines text') !== null);
@@ -242,6 +247,7 @@ async function alternatives() {
       await page.locator('astro-island:not([ssr])').first().waitFor({state:'attached'});
     }
     await page.locator('.column-still').waitFor();
+    await page.locator('.column-still').evaluate(image => image.decode());
     assert.equal(await page.locator('.column-pins a').count(),5);
     await page.close();
   }

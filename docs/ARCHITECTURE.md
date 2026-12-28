@@ -12,7 +12,7 @@
 | MDX 生成与实验落点 | [转换脚本](../scripts/convert-chapter.mjs)内有第三篇增强逻辑，01、02、04～07 见[同目录](../scripts/)的 `enhance-chapterNN.mjs`，08 走正文转换 | `node scripts/convert-chapter.mjs 03` 会写入[正式 MDX](../src/content/chapters/)。先查已有差异，按需指定章号，检查再生成是否可重复。`npm run build` 读取现有 MDX |
 | 作者文字、图、公式和证明 | [出版管道](../src/publishing/)、[Astro 配置](../astro.config.mjs) | 查中文加粗、行内与块级公式、KaTeX、原图路径和语义标题。只处理引用的 PNG，第七篇按[授权清单](../src/publishing/chapter07.mjs)处理文字与输出图副本。保真校验另见[验收](QUALITY.md#本地复验) |
 | 字体、版心、阅读与检索 | [全站布局](../src/layouts/AtlasLayout.astro)、[样式](../src/styles/)、[阅读外壳](../src/components/ChapterReaderShell.svelte)、[检索](../src/components/GlobalSearchDialog.svelte) | 首页、正文、术语页分开查。检查禁脚本阅读、公式溢出、放大原图、暗色、关键词与焦点返回 |
-| 术语与正文全文检索 | [术语](../src/data/glossary.ts)、[术语页](../src/pages/glossary.astro)、[测试](../src/data/__tests__/glossary.test.ts) | 术语使用预选主讲点及关联锚点。Pagefind 取 `data-pagefind-body`，新增说明注意 `data-pagefind-ignore`。开发服务复用已有 `dist/pagefind`，可能过期 |
+| 术语与正文全文检索 | [术语](../src/data/glossary.ts)、[术语页](../src/pages/glossary.astro)、[测试](../src/data/__tests__/glossary.test.ts) | 术语使用预选主讲点及关联锚点。Pagefind 取 `data-pagefind-body`，新增说明注意 `data-pagefind-ignore`。开发服务复用[对应构建目录](../scripts/site-paths.mjs)下的 `pagefind/`，可能过期 |
 
 ## 实验与渲染
 

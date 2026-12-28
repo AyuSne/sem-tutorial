@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { outputDir } from './site-paths.mjs';
 import { readingEdition, publishedImage } from '../src/publishing/chapter07.mjs';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { parse } from 'node-html-parser';
@@ -26,7 +27,7 @@ import { remarkCjkStrong } from '../src/publishing/remark-cjk-strong.ts';
 import { remarkMathBlocks } from '../src/publishing/remark-math-blocks.ts';
 
 const rootDir = fileURLToPath(new URL('../', import.meta.url));
-const distDir = path.resolve(rootDir, 'dist');
+const distDir = path.resolve(rootDir, outputDir);
 const distAssetsDir = path.resolve(distDir, 'assets');
 
 const processor = await createMarkdownProcessor({
