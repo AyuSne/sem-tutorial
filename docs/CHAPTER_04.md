@@ -34,3 +34,5 @@
 - 重建单章 MDX：`node scripts/convert-chapter.mjs 04`（调用 [enhance-chapter04.mjs](../scripts/enhance-chapter04.mjs) 校验 22 处唯一上下文短语，原稿与 `assets/` 零改动）。
 - 复算离线数值基准：`node simulation/aberration/report.mjs`（加 `--write` 更新 [reference.json](../simulation/aberration/reference.json)）。
 - 两个三维站（`spot-scene.ts`、`decel-scene.ts`）通过 [stage-slot.ts](../src/visualization/renderer/stage-slot.ts) 共享单一 `StageHub` WebGL2 上下文并绘制到各自视口快照画布，杜绝多三维站抢画布或展开弹窗黑屏；禁用 WebGL2 时仅三维窗静默降级，同站二维曲线与标样卷积保持可用。无脚本时呈现四张同源绘图区静帧 [public/images/ch04/](../public/images/ch04/)。
+
+首页八极消像散入口使用 `?view=octupole#ch04-spot-lab`。首次打开采用 700 nm 寄生像散与俯视角，单独保存当前练习，常规束斑入口沿用原存档。参见[镜筒复验](CHAPTER_03_CHECKS.md)。

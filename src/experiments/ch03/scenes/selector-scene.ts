@@ -160,15 +160,17 @@ export function createSelectorScene(): SelectorSceneController {
 
     if (!blocked) {
       line(beamGroup, centerPts, 0xd85512, 0.98, true);
-      const rBeam = Math.min(0.26, hole.r * 0.82);
+      const rBeam = hole.r * 0.94;
       for (let k = 0; k < 8; k++) {
         const pa = (k * tau) / 8;
-        const ox = Math.cos(pa) * rBeam;
-        const oz = Math.sin(pa) * rBeam;
-        const pts = centerPts.map((pt, idx) => {
-          const shrink = idx > cutIdx && hole.ring && stages !== 4 ? Math.max(0.18, overlap.aspect) : 1;
-          return vec(pt.x + ox * (idx > cutIdx ? shrink : 1), pt.y, pt.z + oz);
-        });
+        const offset = 1 - overlap.aspect;
+        const radial = Math.cos(pa) * overlap.aspect;
+        const tangent = Math.sign(Math.sin(pa)) * Math.sqrt(Math.max(0, 1 - (Math.abs(radial) + offset) ** 2));
+        const pts = centerPts.map(pt => vec(
+          pt.x + rBeam * (radial * cs - tangent * sn),
+          pt.y,
+          pt.z + rBeam * (radial * sn + tangent * cs)
+        ));
         line(beamGroup, pts, stages === 4 || !hole.ring ? 0x06887e : 0xf08c32, 0.48);
       }
     } else {
@@ -230,7 +232,7 @@ export function createSelectorScene(): SelectorSceneController {
       if (d.visible) d.position.y = info.ys[i];
     });
 
-    const t3d = 0.22 + ((s.thick - 10) / 110) * 1.35;
+    const t3d = Math.min(1.04, 2 * info.hole.r * s.thick / info.hole.um * 0.1 / (SELECTOR_RING_RADIUS / 7.2));
     diskMesh.scale.y = t3d;
     ringGuide.position.y = t3d / 2 + 0.03;
     holeHalo.position.set(info.hole.x, t3d / 2 + 0.05, info.hole.z);

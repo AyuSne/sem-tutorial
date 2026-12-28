@@ -1,6 +1,8 @@
 // SEM 教学参考构型部件清单与 8 篇目录空间映射。
 // 声明：用于首页空间定位与结构参照的教学参考构型，不代表特定商用机型的实测 CAD 尺寸。
 
+export type ColumnConfiguration = 'mechanical' | 3 | 4;
+
 export type ColumnRegionId =
   | 'beam-chain'
   | 'gun'
@@ -35,7 +37,7 @@ export const HOME_COLUMN_PINS: readonly ColumnPinSpec[] = [
     region: 'gun',
     chapterNumber: 2,
     targetAnchor: 'ch02-assembly-lab',
-    anchor3d: [2.1, 9.6, 0.2],
+    anchor3d: [2.1, 13.2, 0.2],
     side: 1,
   },
   {
@@ -44,7 +46,7 @@ export const HOME_COLUMN_PINS: readonly ColumnPinSpec[] = [
     region: 'condenser-column',
     chapterNumber: 3,
     targetAnchor: 'condense',
-    anchor3d: [-3.2, 4.9, 0.2],
+    anchor3d: [-3.2, 8.35, 0.2],
     side: -1,
   },
   {
@@ -73,6 +75,26 @@ export const HOME_COLUMN_PINS: readonly ColumnPinSpec[] = [
     side: 1,
   },
 ] as const;
+
+export function opticalPins(configuration: ColumnConfiguration): ColumnPinSpec[] {
+  const pin = (id: string, label: string, height: number, side: -1 | 1, targetAnchor: string,
+    chapterNumber = 3, radius = 2.45): ColumnPinSpec => ({
+    id, label, region: chapterNumber === 4 ? 'objective' : 'condenser-column',
+    chapterNumber, targetAnchor, side, anchor3d: [side * radius, height, 0.05],
+  });
+  return [
+    pin('c1', 'C1 第一聚光镜', 9.8, -1, 'condense'),
+    pin('spray', '喷射光阑', 8.35, 1, 'condense', 3, 0.66),
+    pin('c2', 'C2 第二聚光镜', 6.95, -1, 'condense'),
+    pin('align', '双级对中', 5, 1, 'aperture3d'),
+    pin('plate', configuration === 'mechanical' ? '五孔钼片'
+      : configuration === 3 ? '三级偏转选孔' : '四级偏转选孔', 3.215, -1,
+      configuration === 'mechanical' ? 'aperture3d' : 'sap', 3, 1.88),
+    pin('scan', '上下扫描', 0.95, 1, 'pivot'),
+    pin('stig', '八极消像散', 0.35, -1, 'ch04-spot-lab', 4, 0.86),
+    pin('objective', '物镜极靴', -2.42, 1, 'lens0', 3, 1.5),
+  ];
+}
 
 export const COLUMN_REGION_CAMERA: Record<ColumnRegionId, ColumnCameraTarget> = {
   'beam-chain': { yaw: -0.22, pitch: 0.14, cy: -0.2, zoom: 1.0 },

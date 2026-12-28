@@ -67,6 +67,9 @@
   };
 
   const carry = take<SpotCarry>('spot');
+  const octupoleView = !carry && location.hash === '#ch04-spot-lab'
+    && new URLSearchParams(location.search).get('view') === 'octupole';
+  const stateKey = octupoleView ? '4-spot-octupole' : '4-spot';
   let v = carry
     ? {
         ...init,
@@ -80,7 +83,9 @@
         voltageKv: carry.voltageKv ?? init.voltageKv,
         fromNote: carry.fromCh06 ?? '',
       }
-    : restore('4-spot', init);
+    : restore(stateKey, octupoleView ? {
+        ...init, yaw: 0, pitch: 78, useAstig: true, useSpherical: false, parasiticAstigNm: 700,
+      } : init);
 
   let stageHost: HTMLDivElement | undefined;
   let stage: ReturnType<typeof createSpotScene> | undefined;
@@ -303,7 +308,7 @@
     };
   });
 
-  $: save('4-spot', v);
+  $: save(stateKey, v);
   $: if (v.viewMode === 'rk4' && !fieldDataset) ensureField();
 
   $: gunSpec = GUN_PRESETS[v.gun];

@@ -33,7 +33,7 @@
         <text x="130" y="116" fill="currentColor" text-anchor="end">下偏转器</text>
       {/if}
       <path d="M145 183H284M316 183H455" stroke="var(--muted)" stroke-width="6" fill="none" />
-      <text x="130" y="188" fill="currentColor" text-anchor="end">光阑</text>
+      <text x="130" y="188" fill="currentColor" text-anchor="end">限束孔</text>
       <path d={geom.path} stroke="var(--accent)" stroke-width="2.6" fill="none" stroke-linejoin="round" />
       {#if !dual}
         <path
@@ -65,5 +65,5 @@
     </label>
   </div>
   <div class="answer">{geom.status}</div>
-  <small>横向放大的主射线几何图。虚线为未被孔板遮挡时的延伸线，省略透镜作用。可拖动目标比较过孔位置。</small>
+  <small>此处用下游等效限束孔说明扫描支点。首页镜筒中的选孔板位于扫描线圈上游。横向放大，省略透镜作用，虚线只表示几何延长。</small>
 </section>

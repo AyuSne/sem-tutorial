@@ -14,44 +14,33 @@
 
 {#if info}
   {@const pct = info.overlap.trans * 100}
-  {@const angleText = info.exitAngleMrad ? `出口斜角 ${info.exitAngleMrad} mrad ⚠` : '出口归轴 θ = 0 ✓'}
-  {@const posText = info.exitR
-    ? `入物镜偏心 ${info.exitR > 0 ? '+' : ''}${info.exitR} μm ⚠`
-    : '磁轴重合 Δr = 0 ✓'}
+  {@const aligned = info.exitR === 0 && info.exitAngleMrad === 0}
   {@const halfW = 26}
   {@const thickPx = clamp(s.thick * 0.42, 10, 48)}
   {@const yTop = 44 - thickPx / 2}
   {@const yBot = 44 + thickPx / 2}
-  {@const shiftPx = info.tanHolePhys
-    ? clamp((info.overlap.delta / info.hole.um) * halfW * 2, 0, halfW * 2.2)
-    : 0}
-  {@const xTopC = 110 - shiftPx / 2}
-  {@const xBotC = 110 + shiftPx / 2}
-  {@const effL = Math.max(110 - halfW, xBotC - halfW)}
-  {@const effR = Math.min(110 + halfW, xTopC + halfW)}
+  {@const shiftPx = (info.overlap.delta / info.hole.um) * halfW * 2}
   {@const rC = 26}
   {@const off = Math.min(rC * 2.1, (info.overlap.delta / info.hole.um) * rC * 2)}
   {@const cx1 = 110 - off / 2}
   {@const cx2 = 110 + off / 2}
   {@const clipId = `sc-${seed}-${s.diskHole}`}
 
-  <b>有效通孔率</b>
-  <div class="primary">{pct.toFixed(1)}%</div>
+  <b>有效开口面积比</b>
+  <div class="primary">{pct > 0 && pct < 0.1 ? '<0.1' : pct.toFixed(1)}%</div>
   <div class="outer">
-    {#if s.mode === 2}
-      {posText} · {angleText}
-    {:else if info.stages === 4 || !info.hole.ring}
+    {#if info.blocked}
+      完全截断 · 无出射束
+    {:else if !info.tanHolePhys}
       垂直穿孔 · 完整圆斑
-    {:else if info.blocked}
-      斜穿被厚钼片完全截断 ⚠
     {:else}
-      斜穿削成椭圆 · 刮壁散射
+      斜穿孔道 · 部分截断
     {/if}
   </div>
-  <svg class="mini" viewBox="0 0 220 170" role="img" aria-label="孔道纵剖放大与出射束斑截形">
+  <svg class="mini" viewBox="0 0 220 196" role="img" aria-label="孔道纵剖放大与出射束斑截形">
     <g font-size="10" fill="var(--dim)">
       <text x="8" y="13">孔道纵剖放大（t = {s.thick} μm）</text>
-      <text x="8" y="102">出射束斑形状</text>
+      <text x="8" y="94">出射截面</text>
     </g>
     <rect
       x="18"
@@ -69,32 +58,25 @@
       fill="var(--iron)"
       stroke="var(--stroke)"
     />
-    <polygon
-      points={`${(xTopC - halfW).toFixed(1)},16 ${(xTopC + halfW).toFixed(1)},16 ${(xBotC + halfW).toFixed(1)},${yBot.toFixed(1)} ${(xBotC - halfW).toFixed(1)},${yBot.toFixed(1)}`}
-      fill="#d44528"
-      opacity={shiftPx > 0.5 ? 0.22 : 0}
-    />
-    {#if effR > effL}
-      <polygon
-        points={`${(effL - shiftPx).toFixed(1)},16 ${effR.toFixed(1)},16 ${(effR + shiftPx).toFixed(1)},86 ${effL.toFixed(1)},86`}
-        fill="var(--accent)"
-        opacity=".28"
-      />
-    {/if}
-    <path
-      d={`M${(110 - shiftPx * 0.9).toFixed(1)} 16L${(110 + shiftPx * 0.9).toFixed(1)} 86`}
-      stroke="var(--accent)"
-      stroke-width="2"
-      stroke-dasharray={info.blocked ? '4 4' : undefined}
-    />
+    {#each Array.from({ length: 13 }, (_, index) => (index + 0.5) / 13) as fraction}
+      {@const start = 110 - halfW + fraction * halfW * 2}
+      {@const travel = Math.min(shiftPx, 110 + halfW - start)}
+      {@const end = shiftPx ? yTop + thickPx * travel / shiftPx : yBot}
+      <line x1={start} y1={yTop} x2={start + travel} y2={end}
+        stroke={travel < shiftPx ? 'var(--dim)' : 'var(--accent)'} stroke-width="1.5" />
+      {#if travel < shiftPx}
+        <circle cx={110 + halfW} cy={end} r="1.5" fill="var(--accent)" />
+      {/if}
+    {/each}
+    <g transform={`rotate(${info.hole.ang * 180 / Math.PI} 110 141)`}>
     <defs>
       <clipPath id={clipId}>
-        <circle cx={cx1.toFixed(1)} cy="134" r={rC} />
+        <circle cx={cx1.toFixed(1)} cy="141" r={rC} />
       </clipPath>
     </defs>
     <circle
       cx={cx1.toFixed(1)}
-      cy="134"
+      cy="141"
       r={rC}
       fill="none"
       stroke="var(--rule)"
@@ -102,7 +84,7 @@
     />
     <circle
       cx={cx2.toFixed(1)}
-      cy="134"
+      cy="141"
       r={rC}
       fill="none"
       stroke="var(--rule)"
@@ -110,27 +92,29 @@
     />
     <circle
       cx={cx2.toFixed(1)}
-      cy="134"
+      cy="141"
       r={rC}
       clip-path={`url(#${clipId})`}
       fill={info.stages === 4 || !info.hole.ring ? 'var(--teal)' : 'var(--accent)'}
       opacity=".72"
     />
-    <text x="162" y="138" font-size="11" fill="var(--dim)">
-      {info.blocked ? '完全截断' : shiftPx < 0.5 ? '完整正圆' : '削成椭圆'}
+    </g>
+    <text x="169" y="145" font-size="11" fill="var(--dim)">
+      {info.blocked ? '完全截断' : shiftPx < 0.5 ? '完整正圆' : '双圆交集'}
     </text>
   </svg>
   <div class="components">
     <div>目标孔　{info.hole.label}</div>
-    <div>板厚 t　{s.thick} μm</div>
-    <div>孔内倾角　{info.tanHolePhys ? Math.round(info.tanHolePhys * 1000) : 0} mrad</div>
-    <div>入口归轴　{info.exitR === 0 && info.exitAngleMrad === 0 ? '对正 ✓' : '失准 ⚠'}</div>
+    <div>横移　{+info.overlap.delta.toFixed(2)} μm</div>
+    <div>入口偏移　{info.exitR === null ? '—' : info.exitR + ' μm'}</div>
+    <div>近轴角　{info.exitAngleMrad === null ? '—' : info.exitAngleMrad + ' mrad'}</div>
   </div>
   <p>
-    {s.mode === 2
-      ? '选非中心孔不叫偏心；只要下游归轴 Δr = 0、θ = 0，Wobble 就不会晃。'
-      : info.hole.ring
-        ? '三级斜穿随板厚增加急剧削扁束斑；四级垂直穿孔始终 100% 完整圆斑。'
-        : '主力孔居中零偏转，避开离轴像差与偏转色散。'}
+    {info.blocked
+      ? '物镜入口不适用。虚线只表示几何延长。'
+      : !aligned
+        ? info.stages === 2 ? '束心曾越过光轴，到物镜入口时已再次偏离。' : '出射方向平行于轴，但位置仍有偏差。'
+        : '物镜入口已归轴，位置偏差和倾角均为零。'}
+    {s.mode === 2 ? '调整下游回正量不会改变孔内横移。' : '孔内 tan θ = ' + info.tanHolePhys + '。仅在均匀平行照明下，重叠面积比才等于入孔后的电流通过率。'}
   </p>
 {/if}

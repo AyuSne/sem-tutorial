@@ -36,12 +36,9 @@ export interface ApertureMetrics {
   relCurrent: number;
   relCs: number;
   relDiff: number;
-  xAtHole: number;
-  xUp: number;
-  xLow: number;
-  xObj: number;
-  tiltSlope: number;
   residualUm: number;
+  beamRadiusUm: number;
+  clipping: 'clear' | 'partial' | 'blocked';
   aligned: boolean;
   centerPassed: boolean;
   dof_um: number;
@@ -55,17 +52,14 @@ export function computeApertureOptics(input: ApertureInput): ApertureMetrics {
   const relCs = Math.pow(alpha_mrad / 1.5, 3);
   const relDiff = 1.5 / alpha_mrad;
 
-  const shift3d = input.mode === 1 ? (input.shift / 35) * 1.45 : 0;
-  const tiltSlope = input.mode === 1 ? (input.tilt / 15) * 0.14 : 0;
-  const beamInX = input.mode === 1 ? -0.95 : 0;
-  const xAtHole = beamInX + shift3d;
-  const xLow = xAtHole - tiltSlope * (APERTURE_AXIAL_Y.yLow - APERTURE_AXIAL_Y.yAp);
-  const xUp = beamInX;
-  const xObj = xAtHole + tiltSlope * (APERTURE_AXIAL_Y.yAp - APERTURE_AXIAL_Y.yObj);
-
-  const centerPassed = Math.abs(xAtHole) <= hole.r * 0.98;
-  const residualUm = Math.round((xAtHole / 1.45) * 35);
-  const aligned = Math.abs(residualUm) <= 2 && Math.abs(input.tilt) <= 1;
+  const residualUm = input.mode === 1 ? input.shift - 23 : 0;
+  const beamRadiusUm = input.mode === 1 ? 4 : 70;
+  const distance = Math.abs(residualUm);
+  const radiusUm = hole.um / 2;
+  const centerPassed = distance <= radiusUm;
+  const clipping = distance >= radiusUm + beamRadiusUm ? 'blocked'
+    : distance + beamRadiusUm <= radiusUm ? 'clear' : 'partial';
+  const aligned = distance === 0 && (input.mode !== 1 || input.tilt === 0);
 
   return {
     hole,
@@ -73,12 +67,9 @@ export function computeApertureOptics(input: ApertureInput): ApertureMetrics {
     relCurrent,
     relCs,
     relDiff,
-    xAtHole,
-    xUp,
-    xLow,
-    xObj,
-    tiltSlope,
     residualUm,
+    beamRadiusUm,
+    clipping,
     aligned,
     centerPassed,
     dof_um: 50 / alpha_mrad,

@@ -64,11 +64,11 @@
   const INFO_TEXT: Record<StationKind, string> = {
     lens: '<b>轴对称教学物镜</b>　外径 28 mm，厚 14 mm，孔径 4 mm，极靴间隙 2.4 mm，线圈 288 匝。结构尺寸为教学设定。剖切与拆解只改变观察方式。<br>磁场按完整装配、恒定相对磁导率 1200 求解，网格 0.05 mm，外边界 36 mm。截面线取等磁通曲线，间距不表示场强。<br>电子从 z = −17 mm 平行入射，沿束流方向为正。用带相对论动量的洛伦兹方程积分。近轴焦点取入射半径 0.12 mm 的最近轴位置，超出计算域不外推。外圈射线半径 1.40 mm，单电子半径 1.08 mm（对比内电子 0.54 mm）。径向向外为正，沿束向俯视顺时针为正切向。忽略磁滞、饱和、空间电荷和能散。',
     condense:
-      '<b>两级聚光镜（C1 + C2）教学装配</b>　按原文例值建模：电子枪交叉点 d₁ = 20 μm，物距 u₁ = 100 mm，C1 与 C2 间距 110 mm，喷射光阑位于两级之间，物镜光阑位于 C2 下方 52 mm。轴向按 1:1 等比缩尺，横向束径放大以便看清束腰与截流。<br>射线按近轴薄透镜矩阵光学追迹，撞击喷射光阑或物镜光阑外围的边缘电子真实终止。透过率为立体角几何估算，未计入空间电荷与透镜高阶像差。',
+      '<b>两级聚光镜（C1 + C2）教学装配</b>　默认交叉点直径 d₁ = 20 μm，物距 u₁ = 100 mm，C1 与 C2 间距 110 mm，喷射光阑位于两级之间，物镜光阑位于 C2 下方 52 mm。轴向等比，横向分段放大。<br>薄透镜缩倍给出有限物径的几何像径。截流取轴上物点，入射方向在半角 1.5 mrad 的近轴圆锥内按立体角均匀分布。两孔直径分别为 100 和 30 μm。按两孔共同接受的角域算通过率，不计有限源宽、空间电荷和高阶像差。',
     aperture:
       '<b>物镜光阑与双级直流对中</b>　呈现钼（Mo）五孔推拉薄片（10 / 20 / 30 / 60 / 120 μm）、加热自清洁电极、可伸缩金属波纹管与上方两级直流对中线圈（Shift / Tilt）。<br>会聚半角按光阑至样品等效距离 L = 10 mm 估算（α ≈ d / 2L），相对束流按孔面积比（以 30 μm 为 1.0×），球差与衍射趋势分别按 α³ 与 1/α 相对标度示意。对中模式模拟上游偏心入射，展示如何用上下线圈解耦平移与倾角。',
     selector:
-      '<b>三级与四级偏转选孔</b>　多孔钼盘采用“中心主力孔（30 μm）+ 外围等半径环形 5 孔（7.5 / 10 / 20 / 60 / 120 μm）”排布。三级对称间距 b = c 下偏转比严格为 +1 : −2 : +1；四级上下双偏转比为 +1 : −1 : −1 : +1。<br>右侧孔道剖面与出射束斑按有限束径解析计算上下孔口双圆交集（设三级教学斜穿倾角 tan θ = 0.10，四级与中心孔 θ = 0），定量展示厚钼片斜穿导致的椭圆截断与通孔率衰减。',
+      '<b>三级与四级偏转选孔</b>　多孔钼盘采用“中心主力孔（30 μm）+ 外围等半径环形 5 孔（7.5 / 10 / 20 / 60 / 120 μm）”排布。三级对称间距 b = c 下偏转比严格为 +1 : −2 : +1；四级上下双偏转比为 +1 : −1 : −1 : +1。<br>上述比例对应无回正误差的外围孔。参考孔偏置 500 μm，D1 至孔板 5 mm，物镜入口距 D1 为 13 mm。两、三级偏转面间隔 6 mm，四级偏转面位于 0、3、9、12 mm。近轴角以斜率表示。孔片厚度与孔径在三维图中为示意，剖面按平行束在两孔口的重叠计算，不计壁面散射。',
   };
 
   const TABS: Record<StationKind, readonly string[]> = {
@@ -420,7 +420,7 @@
       s.play = true;
       s.particles = true;
       if (mode !== 2) s.misalign = 0;
-      if (mode === 2 && s.diskHole === 0) s.diskHole = 1;
+      if (s.stages === 2) s.misalign = 0;
       setDirection('3d');
     }
     ask(true);
@@ -537,6 +537,7 @@
     } else if (s.kind === 'selector') {
       if (cmd === 'st2' || cmd === 'st3' || cmd === 'st4') {
         s.stages = Number(cmd.slice(2)) as 2 | 3 | 4;
+        if (s.stages === 2) s.misalign = 0;
         chapterBridge.syncDeflectUrl(s.stages);
       }
       if (cmd.startsWith('dhole')) {
@@ -1446,7 +1447,7 @@
                   data-key="thick"
                   min="10"
                   max="120"
-                  step="2"
+                  step="1"
                   value={s.thick}
                   oninput={(e) => onSliderInput('thick', +e.currentTarget.value)}
                 />
@@ -1472,6 +1473,7 @@
               {/each}
             </div>
             <div class="ctrl-row">
+              <button type="button" data-ui="st2" aria-pressed={s.stages === 2} onclick={() => runCommand('st2')}>两级</button>
               <button type="button" data-ui="st3" aria-pressed={s.stages === 3} onclick={() => runCommand('st3')}>三级</button>
               <button type="button" data-ui="st4" aria-pressed={s.stages === 4} onclick={() => runCommand('st4')}>四级</button>
               <label>
@@ -1482,7 +1484,7 @@
                   data-key="thick"
                   min="10"
                   max="120"
-                  step="2"
+                  step="1"
                   value={s.thick}
                   oninput={(e) => onSliderInput('thick', +e.currentTarget.value)}
                 />
@@ -1491,6 +1493,11 @@
             </div>
           {:else}
             <div class="ctrl-row">
+              {#if selectorMetrics?.blocked}
+                <span>无出射束。切换四级或减薄孔板后再检查归轴。</span>
+              {:else if s.stages === 2}
+                <span>两级选外围孔后仍有倾角。切换三级观察。</span>
+              {:else}
               <label>
                 下游归轴误差
                 <input
@@ -1508,7 +1515,8 @@
                 </output>
               </label>
               <button type="button" data-ui="misZero" onclick={() => runCommand('misZero')}>精准归轴</button>
-              <button type="button" data-ui="misBad" onclick={() => runCommand('misBad')}>模拟回正不足</button>
+              <button type="button" data-ui="misBad" onclick={() => runCommand('misBad')}>模拟回正误差</button>
+              {/if}
             </div>
             <div class="ctrl-row">
               <button type="button" data-ui="st2" aria-pressed={s.stages === 2} onclick={() => runCommand('st2')}>

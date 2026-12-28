@@ -179,11 +179,11 @@ class ChapterBridge {
 
   syncDeflectUrl(stages: number): void {
     if (typeof window === 'undefined') return;
-    if (stages === 3 || stages === 4) {
+    if (stages === 2 || stages === 3 || stages === 4) {
       const params = new URLSearchParams(window.location.search);
       params.set('deflect', String(stages));
       try {
-        window.history.replaceState(null, '', `?${params.toString()}${window.location.hash}`);
+        window.history.replaceState(window.history.state, '', `?${params.toString()}${window.location.hash}`);
       } catch {
         // 忽略受限环境 history 异常
       }
@@ -198,10 +198,11 @@ class ChapterBridge {
     });
   }
 
-  getInitialDeflectStages(): 3 | 4 {
+  getInitialDeflectStages(): 2 | 3 | 4 {
     if (typeof window === 'undefined') return 3;
     const params = new URLSearchParams(window.location.search);
-    return params.get('deflect') === '4' ? 4 : 3;
+    const stages = Number(params.get('deflect'));
+    return stages === 2 || stages === 4 ? stages : 3;
   }
 
   private withStation(id: string, fn: (st: RegisteredStation) => void): void {

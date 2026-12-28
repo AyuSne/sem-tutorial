@@ -4,7 +4,8 @@ import { cartridge } from './gun-assembly';
 import * as THREE from 'three';
 import { type AlloyName, createAlloyLibrary } from '@/visualization/renderer/alloy-materials';
 import { createGeometryHelpers } from '@/visualization/renderer/geometry-helpers';
-import { type ColumnRegionId, HOME_COLUMN_PINS } from './reference-column';
+import { buildOpticalInsert } from './column-optics';
+import { type ColumnConfiguration, type ColumnRegionId, HOME_COLUMN_PINS, opticalPins } from './reference-column';
 
 export interface HomePinProjection {
   id: string;
@@ -16,7 +17,14 @@ export interface HomePinProjection {
   xy: [number, number];
 }
 
+export interface DeflectorLabel {
+  text: string;
+  xy: [number, number];
+}
+
 export interface SemColumnRenderState {
+  detail: boolean;
+  configuration: ColumnConfiguration;
   activeRegion: ColumnRegionId;
   yaw: number;
   pitch: number;
@@ -26,7 +34,7 @@ export interface SemColumnRenderState {
 }
 
 export interface SemColumnController {
-  render: (state: SemColumnRenderState) => { pins: HomePinProjection[]; w: number; h: number };
+  render: (state: SemColumnRenderState) => { pins: HomePinProjection[]; stages: DeflectorLabel[]; w: number; h: number };
   dispose: () => void;
 }
 
@@ -111,11 +119,12 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   // 2. 双级聚光镜（C1 + C2）+ 光阑与扫描偏转段（y = +0.5 .. +7.85）
   // -------------------------------------------------------------------------
   const condGroup = hCond.group();
+  gunGroup.position.y = condGroup.position.y = 3.6;
   // 中央不锈钢束流管
-  hCond.barrel(condGroup, 0.58, 0.76, -0.8, 8.1, 'steel', 'steel', 64);
+  hCond.barrel(condGroup, 0.58, 0.76, 4.86, 8.1, 'steel', 'steel', 64);
   // 外层磁屏蔽与法兰环
-  hCond.barrel(condGroup, 3.32, 3.75, 0.55, 7.85, 'shield', 'section', 72);
-  for (const fy of [7.6, 4.7, 1.9, 0.55]) {
+  hCond.barrel(condGroup, 3.32, 3.75, 1.95, 7.85, 'shield', 'section', 72);
+  for (const fy of [7.6, 4.7, 1.95]) {
     hCond.barrel(condGroup, 3.28, 4.02, fy, fy + 0.3, 'iron', 'section', 72);
     hCond.barrel(condGroup, 3.28, 4.04, fy + 0.3, fy + 0.35, 'lip', 'lip', 72);
     for (let j = 0; j < 8; j++) {
@@ -179,25 +188,10 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   buildSmallLens(6.2);
   buildSmallLens(3.35);
 
-  // 中段物镜光阑微调推杆（侧出小波纹管）+ 扫描/偏转线圈环
-  const apStub = hCond.group(condGroup);
-  apStub.position.set(0, 1.32, 0);
-  hCond.barrel(apStub, 0.22, 0.72, -0.09, 0.09, 'moly', 'molyFace', 48);
-  const apRod = hCond.mesh(apStub, new THREE.CylinderGeometry(0.11, 0.11, 3.6, 16), 'steel');
-  apRod.rotation.z = PI / 2;
-  apRod.position.set(2.55, 0, 0);
-  const apKnob = hCond.mesh(apStub, new THREE.CylinderGeometry(0.32, 0.32, 0.65, 20), 'brass');
-  apKnob.rotation.z = PI / 2;
-  apKnob.position.set(4.5, 0, 0);
-  // 镀金偏转/扫描鞍形极板示意
-  for (let q = 0; q < 6; q++) {
-    const a = (q * tau) / 6;
-    if (Math.sin(a) > 0.35) continue;
-    const pg = hCond.group(condGroup);
-    pg.position.y = 0.85;
-    pg.rotation.y = a;
-    hCond.mesh(pg, new THREE.BoxGeometry(0.18, 0.68, 0.42), 'gold').position.set(1.18, 0, 0);
-  }
+  hCond.barrel(condGroup, 0.58, 0.76, 1.95, 4.64, 'steel', 'steel', 64);
+  hCond.barrel(condGroup, 0.19, 0.92, 4.69, 4.81, 'moly', 'molyFace', 64);
+  hCond.barrel(condGroup, 0.83, 3.32, 4.63, 4.87, 'steel', 'section', 64);
+  const insertOptics = buildOpticalInsert(hCond, shell);
 
   // -------------------------------------------------------------------------
   // 3. 锥形极靴物镜（y = -3.9 .. +0.55）
@@ -354,24 +348,27 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   const beamOverlay = hCond.group();
   const beamCore = hCond.line(
     beamOverlay,
-    [hCond.vec(0, 9.5, 0), hCond.vec(0, -6.43, 0)],
+    [hCond.vec(0, 13.1, 0), hCond.vec(0, 5.55, 0)],
     0xe06118,
     0.92,
     true
   );
 
+  hCond.line(beamOverlay, [hCond.vec(0, 0.2, 0), hCond.vec(0, -6.43, 0)], 0xe06118, 0.92, true);
+
   // 左右包络束线（体现 C1/C2 束腰与物镜最后一次聚焦）
   const envelopeZ: [number, number][] = [
-    [9.5, 0.04],
-    [6.2, 0.36],
-    [4.8, 0.08],
-    [3.35, 0.34],
-    [1.32, 0.14],
-    [-1.4, 0.38],
-    [-3.8, 0.24],
-    [-6.43, 0.02],
+    [13.1, 0.04],
+    [9.8, 0.32],
+    [9.2, 0],
+    [8.35, -0.13],
+    [6.95, -0.32],
+    [6.35, 0],
+    [5.55, 0.06],
   ];
   for (const sgn of [-1, 1]) {
+    hCond.line(beamOverlay, [hCond.vec(0, 0.2, 0), hCond.vec(sgn * 0.2, -1.4, 0),
+      hCond.vec(sgn * 0.15, -3.8, 0), hCond.vec(0, -6.43, 0)], 0xf08c32, 0.55, true);
     hCond.line(
       beamOverlay,
       envelopeZ.map(([yy, rr]) => hCond.vec(sgn * rr, yy, 0.06)),
@@ -412,6 +409,7 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
   shell.forEach((m) => (m.visible = false));
   cut.forEach((m) => (m.visible = true));
 
+  const detailPins = new Map((['mechanical', 3, 4] as const).map(config => [config, opticalPins(config)]));
   let curW = 0;
   let curH = 0;
 
@@ -459,12 +457,14 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
 
   function render(state: SemColumnRenderState) {
     const [w, h] = ensureSize();
-    if (!renderer || !w || !h) return { pins: [], w: 0, h: 0 };
+    if (!renderer || !w || !h) return { pins: [], stages: [], w: 0, h: 0 };
 
     applyRegionHighlight(state.activeRegion);
 
-    const baseFov = w < 460 ? 31.5 : 28.5;
-    const range = (baseFov / state.zoom) * Math.max(1, (1.18 * h) / Math.max(w, 1));
+    insertOptics.configure(state.configuration, state.detail);
+    gunGroup.visible = vacGroup.visible = detGroup.visible = stageGroup.visible = !state.detail;
+    const focusY = state.cy + 1.8;
+    const range = Math.max(32.8, (state.detail ? 29 : 25.8) * h / w) / state.zoom;
     cam.top = range / 2;
     cam.bottom = -cam.top;
     cam.right = (cam.top * w) / h;
@@ -473,17 +473,17 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
 
     cam.position.set(
       92 * Math.sin(state.yaw) * Math.cos(state.pitch),
-      state.cy + 92 * Math.sin(state.pitch),
+      focusY + 92 * Math.sin(state.pitch),
       92 * Math.cos(state.pitch) * Math.cos(state.yaw)
     );
-    cam.lookAt(0, state.cy, 0);
+    cam.lookAt(0, focusY, 0);
     cam.updateMatrixWorld();
 
     const m4 = new THREE.Matrix4();
     for (let k = 0; k < particleCount; k++) {
       const u = (state.t + k / particleCount) % 1;
-      const yy = 9.45 - u * 15.85;
-      particles.setMatrixAt(k, m4.makeTranslation(0, yy, 0.06));
+      const yy = 13.05 - u * 19.45;
+      particles.setMatrixAt(k, m4.makeTranslation(insertOptics.beamRadius(yy, state.configuration), yy, 0));
     }
     particles.instanceMatrix.needsUpdate = true;
 
@@ -494,18 +494,31 @@ export function createSemColumnScene(canvas: HTMLCanvasElement): SemColumnContro
       return [((1 + v.x) * w) / 2, ((1 - v.y) * h) / 2];
     };
 
-    const pins: HomePinProjection[] = HOME_COLUMN_PINS.map((pin) => ({
+    const pinSet = state.detail ? detailPins.get(state.configuration)! : HOME_COLUMN_PINS;
+    const pins: HomePinProjection[] = pinSet.map((pin) => ({
       ...pin,
       xy: project(pin.anchor3d),
     }));
 
-    return { pins, w, h };
+    const stages = state.detail && Math.abs(state.yaw) < 0.6 && Math.abs(state.pitch) < 0.38
+      ? insertOptics.labels(state.configuration).map(label => ({
+          text: label.text, xy: project([3.1, label.height, 0]),
+        }))
+      : [];
+    return { pins, stages, w, h };
   }
 
   function dispose() {
     for (const lib of Object.values(regionMats)) {
       for (const mat of Object.values(lib)) mat.dispose();
     }
+    root.traverse(object => {
+      if (object instanceof THREE.InstancedMesh) object.dispose();
+      if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+        object.geometry.dispose();
+        if (!(object.material instanceof THREE.ShaderMaterial)) object.material.dispose();
+      }
+    });
     renderer?.dispose();
   }
 

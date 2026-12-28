@@ -14,11 +14,17 @@ export interface DiskHoleSpec {
 const TAU = Math.PI * 2;
 export const SELECTOR_RING_RADIUS = 2.55;
 
+const toSceneY = (axialUm: number) => 8.4 - axialUm * 0.00144;
+const apertureUm = 5000;
+const objectiveUm = 13000;
+const threePlanes = [0, 6000, 12000];
+const fourPlanes = [0, 3000, 9000, 12000];
+
 export const SELECTOR_AXIAL_Y = {
-  yAp: 1.2,
-  y3: [8.4, -0.4, -9.2] as readonly number[],
-  y4: [8.4, 4.2, -2.8, -7.0] as readonly number[],
-  yObj: -10.6,
+  yAp: toSceneY(apertureUm),
+  y3: threePlanes.map(toSceneY),
+  y4: fourPlanes.map(toSceneY),
+  yObj: toSceneY(objectiveUm),
 } as const;
 
 export const SELECTOR_DISK_HOLES: readonly DiskHoleSpec[] = [
@@ -107,8 +113,9 @@ export interface SelectorOpticsResult {
   ratios: string[];
   tanHolePhys: number;
   overlap: CircularOverlapResult;
-  exitR: number;
-  exitAngleMrad: number;
+  exitR: number | null;
+  exitAngleMrad: number | null;
+  entranceSlope: number;
   blocked: boolean;
   cutIdx: number;
 }
@@ -116,69 +123,46 @@ export interface SelectorOpticsResult {
 export function computeSelectorOptics(input: SelectorInput): SelectorOpticsResult {
   const hole =
     SELECTOR_DISK_HOLES[Math.max(0, Math.min(SELECTOR_DISK_HOLES.length - 1, input.diskHole))];
-  const { yAp, y3, y4, yObj } = SELECTOR_AXIAL_Y;
   const stages = input.stages;
-  const R = hole.ring ? SELECTOR_RING_RADIUS : 0;
-  const tanHolePhys = hole.ring && stages !== 4 ? 0.1 : 0;
+  const ringUm = hole.ring ? 500 : 0;
+  const planes = stages === 4 ? fourPlanes : threePlanes.slice(0, stages);
+  const ys = planes.map(toSceneY);
+  const slope = ringUm / apertureUm;
+  const tanHolePhys = stages === 4 ? 0 : slope;
   const overlap = circularApertureOverlap(hole.um, input.thick, tanHolePhys);
-  const err = input.misalign;
-  const err3d = err * 1.1;
-
-  let nodes: [number, number][] = [];
-  let ys: readonly number[] = [];
-  let ratios: string[] = [];
-  let exitR = 0;
-  let exitAngleMrad = 0;
-
-  if (stages === 4) {
-    ys = y4;
-    nodes = [
-      [0, 11.2],
-      [0, y4[0]],
-      [R, y4[1]],
-      [R, yAp],
-      [R, y4[2]],
-      [err3d, y4[3]],
-      [err3d, yObj - 1.6],
-    ];
-    ratios = hole.ring ? ['+1', '−1', '−1', '+1'] : ['0', '0', '0', '0'];
-    exitR = Math.round(err * 40);
-    exitAngleMrad = 0;
-  } else if (stages === 3) {
-    ys = y3;
-    const k1 = R / (y3[0] - yAp);
-    const rD2 = k1 * (y3[0] - y3[1]);
-    nodes = [
-      [0, 11.2],
-      [0, y3[0]],
-      [R, yAp],
-      [rD2, y3[1]],
-      [err3d, y3[2]],
-      [err3d, yObj - 1.6],
-    ];
-    ratios = hole.ring ? ['+1', '−2', '+1'] : ['0', '0', '0'];
-    exitR = Math.round(err * 40);
-    exitAngleMrad = 0;
-  } else {
-    ys = [y3[0], y3[1]];
-    const k1 = R / (y3[0] - yAp);
-    const rD2 = k1 * (y3[0] - y3[1]);
-    const rAtObj = rD2 - k1 * (y3[1] - (yObj - 1.6));
-    nodes = [
-      [0, 11.2],
-      [0, y3[0]],
-      [R, yAp],
-      [rD2, y3[1]],
-      [0, y3[2]],
-      [rAtObj, yObj - 1.6],
-    ];
-    ratios = hole.ring ? ['+1', '−2'] : ['0', '0'];
-    exitR = 0;
-    exitAngleMrad = hole.ring ? -100 : 0;
+  const blocked = overlap.trans === 0;
+  const targetUm = input.misalign * 40;
+  const secondUm = slope * threePlanes[1];
+  const kicks = stages === 4
+    ? [ringUm / planes[1], -ringUm / planes[1],
+       (targetUm - ringUm) / (planes[3] - planes[2]), (ringUm - targetUm) / (planes[3] - planes[2])]
+    : stages === 3
+      ? [slope, (targetUm - secondUm) / (planes[2] - planes[1]) - slope,
+         (secondUm - targetUm) / (planes[2] - planes[1])]
+      : [slope, -2 * slope];
+  const unitKick = Math.abs(kicks[0]) || Math.max(...kicks.map(Math.abs)) || 1;
+  const ratios = kicks.map(kick => {
+    const ratio = Number((kick / unitKick).toFixed(2));
+    return (ratio > 0 ? '+' : '') + ratio;
+  });
+  const nodes: [number, number][] = [[0, 11.2]];
+  let radialUm = 0;
+  let entranceSlope = 0;
+  let previousUm = 0;
+  const project = (axialUm: number) => {
+    radialUm += (axialUm - previousUm) * entranceSlope;
+    previousUm = axialUm;
+    nodes.push([radialUm * SELECTOR_RING_RADIUS / 500, toSceneY(axialUm)]);
+  };
+  for (const plane of [...planes, apertureUm].sort((left, right) => left - right)) {
+    project(plane);
+    if (plane !== apertureUm) entranceSlope += kicks[planes.indexOf(plane)];
   }
-
-  const blocked = overlap.trans <= 0.001;
-  const cutIdx = nodes.findIndex(([, y]) => Math.abs(y - yAp) < 0.01);
+  project(objectiveUm);
+  const exitR = blocked ? null : Number(radialUm.toFixed(6)) + 0;
+  const exitAngleMrad = blocked ? null : Number((entranceSlope * 1000).toFixed(6)) + 0;
+  project(objectiveUm + 1100);
+  const cutIdx = nodes.findIndex(([, height]) => height === SELECTOR_AXIAL_Y.yAp);
 
   return {
     hole,
@@ -190,6 +174,7 @@ export function computeSelectorOptics(input: SelectorInput): SelectorOpticsResul
     overlap,
     exitR,
     exitAngleMrad,
+    entranceSlope,
     blocked,
     cutIdx,
   };

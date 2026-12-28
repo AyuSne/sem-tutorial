@@ -199,6 +199,16 @@ export function createApertureScene(): ApertureSceneController {
   let lastKey = '';
   let cached: ApertureMetrics | null = null;
 
+  function viewCoordinates(info: ApertureMetrics, state: ApertureStationState) {
+    const scale = info.hole.r * 2 / info.hole.um;
+    const xAtHole = info.residualUm * scale;
+    const xUp = state.mode === 1 ? -23 * scale : 0;
+    const tiltSlope = state.mode === 1 ? (state.tilt / 15) * 0.14 : 0;
+    const xLow = xAtHole - tiltSlope * (yLow - yAp);
+    const xObj = xAtHole + tiltSlope * (yAp - yObj);
+    return { scale, xUp, xAtHole, xLow, xObj, tiltSlope };
+  }
+
   function rebuild(s: ApertureStationState): ApertureMetrics {
     const key = [s.mode, s.holeIdx, s.shift.toFixed(1), s.tilt.toFixed(1)].join();
     if (key === lastKey && cached) return cached;
@@ -210,25 +220,28 @@ export function createApertureScene(): ApertureSceneController {
       shift: s.shift,
       tilt: s.tilt,
     });
-    const { hole, xAtHole, xUp, xLow, xObj, tiltSlope, alpha_mrad, centerPassed } = info;
+    const { hole, alpha_mrad, centerPassed } = info;
+    const { scale, xUp, xAtHole, xLow, xObj, tiltSlope } = viewCoordinates(info, s);
 
     clear(beamGroup);
     rayTracks = [];
     const rHole = hole.r;
-    const rInBeam = 1.35;
+    const radiiUm = s.mode === 1
+      ? [1, 2.5, info.beamRadiusUm]
+      : [hole.um * 0.2, hole.um * 0.47, (info.beamRadiusUm + hole.um / 2) / 2];
 
-    for (let ring = 0; ring < 3; ring++) {
-      const frac = [0.28, 0.62, 1.0][ring];
-      const nAng = ring === 0 ? 6 : 10;
-      for (let k = 0; k < nAng; k++) {
-        const ang = (k * tau) / nAng;
-        const cs = Math.cos(ang);
-        const sn = Math.sin(ang);
-        const rx = rInBeam * frac * cs;
-        const rz = rInBeam * frac * sn;
+    for (const radiusUm of radiiUm) {
+      const count = radiusUm === radiiUm[0] ? 6 : 10;
+      for (let index = 0; index < count; index++) {
+        const ang = (index * tau) / count;
+        const dxUm = radiusUm * Math.cos(ang);
+        const dzUm = radiusUm * Math.sin(ang);
+        const passed = Math.hypot(info.residualUm + dxUm, dzUm) <= hole.um / 2;
+        const viewScale = passed || s.mode === 1 ? scale : Math.min(scale, 1.35 / radiusUm);
+        const rx = dxUm * viewScale;
+        const rz = dzUm * viewScale;
         const hx = xAtHole + rx;
         const hz = rz;
-        const passed = Math.hypot(hx, hz) <= rHole * 0.98;
         const pts = [
           vec(xUp + rx * 0.9, 11.0, rz * 0.9),
           vec(xUp + rx * 0.92, yUp, rz * 0.92),
@@ -236,9 +249,9 @@ export function createApertureScene(): ApertureSceneController {
           vec(hx, yAp + 0.14, hz),
         ];
         if (passed) {
-          pts.push(vec(xObj + hx * 0.75, yObj, hz * 0.75), vec(tiltSlope * 4.2, ySample + 0.16, 0));
+          pts.push(vec(xObj + rx * 0.75, yObj, hz * 0.75), vec(tiltSlope * 4.2, ySample + 0.16, 0));
         }
-        const col = passed ? (frac > 0.75 ? 0xe87b22 : 0x079086) : 0x9d5b34;
+        const col = passed ? (radiusUm > hole.um * 0.4 ? 0xe87b22 : 0x079086) : 0x9d5b34;
         line(beamGroup, pts, col, passed ? 0.82 : 0.22);
         rayTracks.push({ pts, passed });
       }
@@ -318,15 +331,17 @@ export function createApertureScene(): ApertureSceneController {
     samplePlate.position.y = ySample - spread * 3.0;
 
     const isStruct = s.mode === 2;
-    beamGroup.visible = hitRing.visible = dofBand.visible = !isStruct;
+    beamGroup.visible = hitRing.visible = !isStruct;
+    dofBand.visible = s.mode === 0;
+    const { xLow, xUp, xAtHole } = viewCoordinates(info, s);
 
-    const showAlignArrows = s.mode === 1 && (Math.abs(info.xLow - info.xUp) > 0.04 || Math.abs(s.tilt) > 0.4);
+    const showAlignArrows = s.mode === 1 && (Math.abs(xLow - xUp) > 0.04 || Math.abs(s.tilt) > 0.4);
     bArrows[0].group.visible = bArrows[1].group.visible = showAlignArrows;
     if (showAlignArrows) {
-      const d1 = info.xLow - info.xUp;
-      const d2 = info.xAtHole - info.xLow - d1;
-      setArrow(bArrows[0], vec(info.xUp, yUp, 0), vec(0, 0, d1 >= 0 ? 1 : -1), Math.min(2.2, 0.6 + Math.abs(d1) * 1.4));
-      setArrow(bArrows[1], vec(info.xLow, yLow, 0), vec(0, 0, d2 >= 0 ? 1 : -1), Math.min(2.2, 0.6 + Math.abs(d2) * 1.4));
+      const d1 = xLow - xUp;
+      const d2 = xAtHole - xLow - d1;
+      setArrow(bArrows[0], vec(xUp, yUp, 0), vec(0, 0, d1 >= 0 ? 1 : -1), Math.min(2.2, 0.6 + Math.abs(d1) * 1.4));
+      setArrow(bArrows[1], vec(xLow, yLow, 0), vec(0, 0, d2 >= 0 ? 1 : -1), Math.min(2.2, 0.6 + Math.abs(d2) * 1.4));
     }
 
     const target = s.preview || s.part;
@@ -369,8 +384,8 @@ export function createApertureScene(): ApertureSceneController {
         );
       } else if (s.mode === 1) {
         rawLabels.push(
-          ['上对中 (Shift)', vec(-3.4, yUp, 0.1), -1, 'coils'],
-          ['下对中 (Tilt)', vec(-3.4, yLow, 0.1), -1, 'coils'],
+          ['上对中线圈', vec(-3.4, yUp, 0.1), -1, 'coils'],
+          ['下对中线圈', vec(-3.4, yLow, 0.1), -1, 'coils'],
           ['物镜光阑 (30 μm)', vec(3.2, yAp, 0.1), 1, 'moly'],
           ['物镜入口', vec(-3.6, yObj, 0.1), -1, '']
         );

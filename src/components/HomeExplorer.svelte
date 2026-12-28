@@ -3,10 +3,12 @@
   import { CHAPTER_CATALOG, getChapterPath } from '@/data/catalog';
   import {
     COLUMN_REGION_CAMERA,
+    type ColumnConfiguration,
     type ColumnRegionId,
     HOME_COLUMN_PINS,
   } from '@/instrument/reference-column';
   import {
+    type DeflectorLabel,
     type HomePinProjection,
     type SemColumnController,
     createSemColumnScene,
@@ -24,12 +26,35 @@
   // 默认高亮第三篇（保留 A 版视觉焦点，全部 8 篇目录与 5 组引线均直达真实路由）
   let highlightedChapter = $state<number>(3);
   let settledChapter = $state<number>(3);
+  let detail = $state(false);
+  let configuration = $state<ColumnConfiguration>('mechanical');
+  const options = [
+    { id: 'mechanical', title: '机械选孔' },
+    { id: 3, title: '三级偏转' },
+    { id: 4, title: '四级偏转' },
+  ] as const;
+  const detailCamera = { yaw: -0.15, pitch: 0.12, cy: 2.12, zoom: 1.89 };
+  function setView(show: boolean, choice = configuration) {
+    detail = show;
+    configuration = choice;
+    if (dwellTimer) clearTimeout(dwellTimer);
+    userDragged = false;
+    highlightedChapter = settledChapter = 3;
+    Object.assign(camTarget, show ? detailCamera : COLUMN_REGION_CAMERA['condenser-column']);
+    const parameters = new URLSearchParams(location.search);
+    if (show) parameters.set('column', String(choice));
+    else parameters.delete('column');
+    const query = parameters.toString();
+    history.replaceState(history.state, '', location.pathname + (query ? '?' + query : '') + location.hash);
+    requestRender();
+  }
   let hydrated = $state(false);
   let webglReady = $state(false);
 
   let stageEl = $state<HTMLDivElement | null>(null);
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   let pins = $state<HomePinProjection[]>([]);
+  let stages = $state<DeflectorLabel[]>([]);
   let stageW = $state(0);
   let stageH = $state(0);
 
@@ -54,7 +79,7 @@
     const apply = () => {
       settledChapter = num;
       const meta = CHAPTER_CATALOG.find((c) => c.number === num);
-      if (meta && !userDragged) {
+      if (meta && !userDragged && !detail) {
         const target = COLUMN_REGION_CAMERA[meta.columnRegionId as ColumnRegionId];
         Object.assign(camTarget, target);
       }
@@ -68,6 +93,8 @@
     const ch = CHAPTER_CATALOG.find((c) => c.number === pin.chapterNumber);
     if (!ch) return normBase;
     const baseHref = getChapterPath(ch.slug, normBase);
+    if (pin.targetAnchor === 'ch04-spot-lab') return baseHref + '?view=octupole#ch04-spot-lab';
+    if (pin.targetAnchor === 'sap' && configuration !== 'mechanical') return baseHref + '?deflect=' + configuration + '#sap';
     return pin.targetAnchor ? `${baseHref}#${pin.targetAnchor}` : baseHref;
   }
 
@@ -106,7 +133,8 @@
 
     const settledMeta = CHAPTER_CATALOG.find((c) => c.number === settledChapter) || CHAPTER_CATALOG[2];
     const out = ctrl.render({
-      activeRegion: settledMeta.columnRegionId as ColumnRegionId,
+      detail, configuration,
+      activeRegion: detail ? 'condenser-column' : settledMeta.columnRegionId as ColumnRegionId,
       yaw: camCur.yaw,
       pitch: camCur.pitch,
       cy: camCur.cy,
@@ -114,6 +142,7 @@
       t: animT,
     });
     pins = out.pins;
+    stages = out.stages;
     stageW = out.w;
     stageH = out.h;
 
@@ -150,7 +179,7 @@
   function resetCamera() {
     userDragged = false;
     const meta = CHAPTER_CATALOG.find((c) => c.number === settledChapter) || CHAPTER_CATALOG[2];
-    Object.assign(camTarget, COLUMN_REGION_CAMERA[meta.columnRegionId as ColumnRegionId]);
+    Object.assign(camTarget, detail ? detailCamera : COLUMN_REGION_CAMERA[meta.columnRegionId as ColumnRegionId]);
     requestRender();
   }
 
@@ -173,6 +202,9 @@
       ctrl = createSemColumnScene(canvasEl);
       if (ctrl) {
         webglReady = true;
+        const initial = new URLSearchParams(location.search).get('column');
+        const option = options.find(item => String(item.id) === initial);
+        if (option) setView(true, option.id);
         lastFrame = performance.now();
         requestRender();
       }
@@ -254,7 +286,9 @@
         aria-label="扫描电子显微镜整机三维半剖参照，可拖动旋转，双击恢复默认视角"
         bind:this={canvasEl}
         onkeydown={(e) => {
-          if (e.key === 'ArrowLeft') {
+          if (e.key === 'Escape' && detail) {
+            setView(false);
+          } else if (e.key === 'ArrowLeft') {
             userDragged = true;
             camTarget.yaw -= 0.14;
             requestRender();
@@ -270,10 +304,14 @@
 
       {#if webglReady && pins.length && stageW > 0}
         <svg class="column-lines" viewBox={`0 0 ${stageW} ${stageH}`} aria-hidden="true">
+          {#each stages as stage}
+            <text x={stage.xy[0]} y={stage.xy[1]} fill="var(--ink)" font-size={stageW < 450 ? 10 : 12}
+              dominant-baseline="middle" stroke="var(--bg)" stroke-width="3" paint-order="stroke">{stage.text}</text>
+          {/each}
           {#each pins as pin}
             {@const edgeX = pin.side > 0 ? stageW - 14 : 14}
             {@const elbowX = pin.side > 0 ? stageW - 92 : 92}
-            {@const active = activeMeta.columnRegionId === pin.region || highlightedChapter === pin.chapterNumber}
+            {@const active = detail ? pin.id === 'plate' : activeMeta.columnRegionId === pin.region || highlightedChapter === pin.chapterNumber}
             <path
               d={`M${pin.xy[0].toFixed(1)},${pin.xy[1].toFixed(1)} L${elbowX.toFixed(1)},${pin.xy[1].toFixed(1)} H${edgeX.toFixed(1)}`}
               fill="none"
@@ -294,14 +332,14 @@
 
         <div class="column-pins">
           {#each pins as pin}
-            {@const active = activeMeta.columnRegionId === pin.region || highlightedChapter === pin.chapterNumber}
+            {@const active = detail ? pin.id === 'plate' : activeMeta.columnRegionId === pin.region || highlightedChapter === pin.chapterNumber}
             <a
               href={resolvePinHref(pin)}
               class="column-pin"
               class:chosen={active}
               style={`top:${(pin.xy[1] - 14).toFixed(1)}px;${pin.side > 0 ? 'right:14px' : 'left:14px'}`}
-              onpointerenter={(e) => e.pointerType === 'mouse' && previewChapter(pin.chapterNumber)}
-              onfocus={() => previewChapter(pin.chapterNumber)}
+              onpointerenter={(e) => !detail && e.pointerType === 'mouse' && previewChapter(pin.chapterNumber)}
+              onfocus={() => !detail && previewChapter(pin.chapterNumber)}
             >
               {pin.label}
             </a>
@@ -325,12 +363,33 @@
       {/if}
     </div>
 
+    {#if webglReady}
+      <div class="optics-switch" role="group" aria-label="镜筒构型">
+        <button type="button" onclick={() => setView(!detail)}>{detail ? '← 整机' : '放大镜筒'}</button>
+        {#if detail}
+          {#each options as option}
+            <button type="button" aria-pressed={configuration === option.id}
+              onclick={() => setView(true, option.id)}>{option.title}</button>
+          {/each}
+          <button type="button" onclick={resetCamera}>复位</button>
+        {/if}
+      </div>
+    {/if}
     <div class="column-caption" aria-live="polite">
+      {#if detail}
+        {#if configuration === 'mechanical'}
+          移动五孔钼片，将选定孔送到光轴上。
+        {:else}
+          {configuration === 3 ? '三级偏转让束线斜穿外围孔，再回到光轴。' : '四级偏转先平移，垂直穿孔后再移回光轴。'}
+        {/if}
+        <a href={resolvePinHref({ chapterNumber: 3, targetAnchor: configuration === 'mechanical' ? 'aperture3d' : 'sap' })}>进入选孔实验 →</a>
+      {:else}
       <strong>第{activeMeta.zhNum}篇　{activeMeta.shortTitle}</strong>　{activeMeta.columnHint}
       <a href={activeHref}>进入阅读 →</a>
+      {/if}
     </div>
     <div class="column-meta-note">
-      教学参考构型半剖示意（可拖动观察，双击复位；非特定商用机型实测 CAD）
+      钨灯丝教学构型 · 束路与尺寸示意 · 拖动观察，双击复位
     </div>
   </section>
 </main>

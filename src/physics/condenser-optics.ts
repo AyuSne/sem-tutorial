@@ -10,7 +10,8 @@ export interface CondenserInput {
 }
 
 export interface CondenserRayTrack {
-  segs: [number, number][]; // [z_mm, r_3d]
+  segs: [number, number][];
+  weight: number;
   cs: number;
   sn: number;
   passed: boolean;
@@ -33,8 +34,7 @@ export interface CondenserOpticsResult {
   d2: number;
   d3: number;
   tracks: CondenserRayTrack[];
-  hitsSpray: [number, number, number][];
-  hitsAp: [number, number, number][];
+  sprayRatio: number;
   transRatio: number;
   passedRays: number;
   totalRays: number;
@@ -50,16 +50,13 @@ export const CONDENSER_GEOMETRY = {
   zAp: 262,
   zEnd: 286,
   zLock: 232,
-  rSpray: 0.86,
-  rAp: 0.34,
-  z2y: (z: number) => 13.2 - z * 0.1,
+  sprayRadiusUm: 50,
+  apertureRadiusUm: 15,
+  maxAngleMrad: 1.5,
 } as const;
 
 export function computeCondenserOptics(input: CondenserInput): CondenserOpticsResult {
-  const { u1, L12, zC1, zSpray, zC2, zAp, zEnd, zLock, rSpray, rAp, z2y } = CONDENSER_GEOMETRY;
-  const ySpray = z2y(zSpray);
-  const yAp = z2y(zAp);
-
+  const { u1, L12, zC1, zSpray, zC2, zAp, zEnd, zLock, sprayRadiusUm, apertureRadiusUm, maxAngleMrad } = CONDENSER_GEOMETRY;
   const v1 = input.v1;
   const u2 = L12 - v1;
   const f1 = (u1 * v1) / (u1 + v1);
@@ -90,66 +87,38 @@ export function computeCondenserOptics(input: CondenserInput): CondenserOpticsRe
   const d2 = d1 / m1;
   const d3 = d2 / m2;
 
-  const tau = Math.PI * 2;
-  const R1 = 0.16;
-  const thetaMax = 0.0135;
+  const edgeC1 = maxAngleMrad * zC1;
+  const slopeAfterC1 = maxAngleMrad - edgeC1 / f1;
+  const edgeSpray = edgeC1 + slopeAfterC1 * (zSpray - zC1);
+  const edgeC2 = edgeC1 + slopeAfterC1 * (zC2 - zC1);
+  const slopeAfterC2 = slopeAfterC1 - edgeC2 / f2;
+  const edgeAp = edgeC2 + slopeAfterC2 * (zAp - zC2);
+  const edgeEnd = edgeC2 + slopeAfterC2 * (zEnd - zC2);
+  const sprayRatio = (sprayRadiusUm / Math.max(sprayRadiusUm, Math.abs(edgeSpray))) ** 2;
+  const transRatio = Math.min(sprayRatio,
+    (apertureRadiusUm / Math.max(apertureRadiusUm, Math.abs(edgeAp))) ** 2);
   const tracks: CondenserRayTrack[] = [];
-  const hitsSpray: [number, number, number][] = [];
-  const hitsAp: [number, number, number][] = [];
-  let totalRays = 0;
-  let passedRays = 0;
 
-  const rings: [number, number][] = [
-    [0.022, 6],
-    [0.065, 6],
-    [0.26, 8],
-    [0.62, 8],
-    [1.0, 10],
-  ];
-
-  for (const [frac, count] of rings) {
-    for (let k = 0; k < count; k++) {
-      totalRays++;
-      const ang = (k * tau) / count;
-      const cs = Math.cos(ang);
-      const sn = Math.sin(ang);
-      const r0 = frac < 0.08 ? 0 : R1 * (k % 2 === 0 ? 0.6 : -0.6) * frac;
-      const slope0 = thetaMax * frac;
-      const segs: [number, number][] = [[0, r0]];
-      const rC1 = r0 + slope0 * zC1;
-      segs.push([zC1, rC1]);
-      const slope1 = slope0 - rC1 / f1;
-      const rAtSpray = rC1 + slope1 * (zSpray - zC1);
-      if (Math.abs(rAtSpray) > rSpray) {
-        segs.push([zSpray, rAtSpray]);
-        hitsSpray.push([rAtSpray * cs, ySpray + 0.05, rAtSpray * sn]);
-        tracks.push({ segs, cs, sn, passed: false, stoppedAt: 'spray' });
-        continue;
+  function sampleBand(low: number, high: number, count: number, stoppedAt: CondenserRayTrack['stoppedAt']) {
+    if (high <= low) return;
+    const weight = (high - low) / count;
+    for (let index = 0; index < count; index++) {
+      const azimuth = index * Math.PI * (3 - Math.sqrt(5));
+      const fraction = Math.sqrt(low + (index + 0.5) * weight);
+      const segs: [number, number][] = [[0, 0], [zC1, edgeC1 * fraction]];
+      if (zD2 < zSpray) segs.push([zD2, 0]);
+      segs.push([zSpray, edgeSpray * fraction]);
+      if (stoppedAt !== 'spray') {
+        if (zD2 > zSpray) segs.push([zD2, 0]);
+        segs.push([zC2, edgeC2 * fraction], [zD3, 0], [zAp, edgeAp * fraction]);
+        if (!stoppedAt) segs.push([zEnd, edgeEnd * fraction]);
       }
-      const rC2 = rC1 + slope1 * (zC2 - zC1);
-      segs.push([zC2, rC2]);
-      const slope2 = slope1 - rC2 / f2;
-      const rAtAp = rC2 + slope2 * (zAp - zC2);
-      if (Math.abs(rAtAp) > rAp) {
-        segs.push([zAp, rAtAp]);
-        hitsAp.push([rAtAp * cs, yAp + 0.05, rAtAp * sn]);
-        tracks.push({ segs, cs, sn, passed: false, stoppedAt: 'ap' });
-        continue;
-      }
-      passedRays++;
-      const rEnd = rC2 + slope2 * (zEnd - zC2);
-      segs.push([zAp, rAtAp], [zEnd, rEnd]);
-      tracks.push({ segs, cs, sn, passed: true, stoppedAt: '' });
+      tracks.push({ segs, weight, stoppedAt, passed: !stoppedAt, cs: Math.cos(azimuth), sn: Math.sin(azimuth) });
     }
   }
-
-  const refTheta = 0.0015;
-  const edgeAtC1 = refTheta * zC1;
-  const edgeSlope1 = refTheta - edgeAtC1 / f1;
-  const edgeAtC2 = edgeAtC1 + edgeSlope1 * (zC2 - zC1);
-  const edgeSlope2 = edgeSlope1 - edgeAtC2 / f2;
-  const edgeAtAp = Math.abs(edgeAtC2 + edgeSlope2 * (zAp - zC2));
-  const transRatio = Math.min(1, Math.pow(rAp / Math.max(edgeAtAp, rAp), 2));
+  sampleBand(0, transRatio, 14, '');
+  sampleBand(transRatio, sprayRatio, 12, 'ap');
+  sampleBand(sprayRatio, 1, 12, 'spray');
 
   return {
     v1,
@@ -167,11 +136,10 @@ export function computeCondenserOptics(input: CondenserInput): CondenserOpticsRe
     d2,
     d3,
     tracks,
-    hitsSpray,
-    hitsAp,
+    sprayRatio,
     transRatio,
-    passedRays,
-    totalRays,
+    passedRays: tracks.filter(track => track.passed).length,
+    totalRays: tracks.length,
     drift: zD3 - zLock,
   };
 }

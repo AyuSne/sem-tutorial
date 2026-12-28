@@ -58,7 +58,16 @@ export function createCondenserScene(): CondenserSceneController {
     cut
   );
 
-  const { z2y } = CONDENSER_GEOMETRY;
+  const z2y = (axialMm: number) => 13.2 - axialMm * 0.1;
+  const { sprayRadiusUm, apertureRadiusUm, zSpray, zAp } = CONDENSER_GEOMETRY;
+  function displayRadius(axialMm: number, radialUm: number) {
+    const radius = Math.abs(radialUm);
+    if (axialMm !== zSpray && axialMm !== zAp) return 1.6 * Math.tanh(radialUm / 55);
+    const ratio = radius / (axialMm === zSpray ? sprayRadiusUm : apertureRadiusUm);
+    const opening = axialMm === zSpray ? 0.86 : 0.34;
+    return Math.sign(radialUm) * (ratio <= 1 ? opening * ratio
+      : opening + (1.56 - opening) * (1 - 1 / ratio));
+  }
   const yC1 = z2y(100);
   const ySpray = z2y(152);
   const yC2 = z2y(210);
@@ -182,11 +191,11 @@ export function createCondenserScene(): CondenserSceneController {
 
   const spray = makePiece('spray', ySpray, 0);
   barrel(spray, 0.86, 1.65, -0.16, 0.16, 'moly', 'molyFace', 72);
-  barrel(spray, 0.84, 0.92, -0.18, 0.18, 'lip', 'lip', 72);
+  barrel(spray, 0.86, 0.92, -0.18, 0.18, 'lip', 'lip', 72);
 
   const objAp = makePiece('objAp', yAp, -2.6);
   barrel(objAp, 0.34, 1.66, -0.18, 0.18, 'moly', 'molyFace', 72);
-  barrel(objAp, 0.32, 0.4, -0.2, 0.2, 'lip', 'lip', 72);
+  barrel(objAp, 0.34, 0.4, -0.2, 0.2, 'lip', 'lip', 72);
   const holder = mesh(objAp, new THREE.BoxGeometry(7.8, 0.28, 0.55), 'steel');
   holder.position.set(5.55, 0, 0);
 
@@ -228,15 +237,19 @@ export function createCondenserScene(): CondenserSceneController {
     clear(hitGroup);
     rayTracks = [];
 
+    const allHits: THREE.Vector3[] = [];
     for (const tr of cached.tracks) {
-      const pts = tr.segs.map(([z, r]) => vec(r * tr.cs, z2y(z), r * tr.sn));
+      const pts = tr.segs.map(([axialMm, radialUm]) => {
+        const radius = displayRadius(axialMm, radialUm);
+        return vec(radius * tr.cs, z2y(axialMm), radius * tr.sn);
+      });
+      if (!tr.passed) allHits.push(pts[pts.length - 1]);
       const col = tr.passed ? 0xf28a2d : 0xa65020;
       const alpha = tr.passed ? 0.86 : 0.26;
       line(beamGroup, pts, col, alpha);
       rayTracks.push({ pts, passed: tr.passed });
     }
 
-    const allHits = cached.hitsSpray.concat(cached.hitsAp);
     if (allHits.length) {
       const hm = new THREE.InstancedMesh(
         new THREE.SphereGeometry(0.075, 8, 6),
@@ -244,7 +257,7 @@ export function createCondenserScene(): CondenserSceneController {
         allHits.length
       );
       const m4 = new THREE.Matrix4();
-      allHits.forEach(([x, y, z], i) => hm.setMatrixAt(i, m4.makeTranslation(x, y, z)));
+      allHits.forEach((hit, index) => hm.setMatrixAt(index, m4.makeTranslation(hit)));
       hitGroup.add(hm);
     }
 
