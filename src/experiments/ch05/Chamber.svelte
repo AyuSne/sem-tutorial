@@ -3,6 +3,7 @@
   import { solidAngle, activeAngle, defaultWD, clearance, segments, mount, radians } from '../../physics/chamber';
   import { point, width } from '../../data/teaching-samples/atlas01';
   import { jump } from './shared';
+  import { replay } from './replay';
   import SignalDetail from './SignalDetail.svelte';
   import { trajectories } from '../../physics/chamber-flight';
   import { chamber } from './chamber-scene';
@@ -16,7 +17,7 @@
   function advance(now: number) {
     frame = 0;
     if (!playing || !available || document.hidden) return;
-    phase = (phase + Math.min(60, now - last) / (slow ? 11800 : 3400)) % 1;
+    phase = (phase + Math.min(60, now - last) / (slow ? 14800 : 4900)) % 1;
     last = now;
     schedule();
   }
@@ -31,6 +32,14 @@
   let v = restore('chamber2', initial),
     host: HTMLDivElement,
     stage: ReturnType<typeof chamber> | undefined;
+  function seek(position: number) {
+    phase = position;
+    playing = false;
+    const trace = tracks.flights[selected];
+    v.zoom = position >= .65 && (trace?.path.at(-1)?.[0] ?? 0) <= -mount.grid ? 1.85 : 1;
+    v.yaw = 12;
+    v.pitch = 4;
+  }
   function turn(x: number, y: number) {
     v.yaw = ((v.yaw + x + 540) % 360) - 180;
     v.pitch = Math.max(-65, Math.min(80, v.pitch + y));
@@ -146,10 +155,11 @@
   <button on:click={() => playing = !playing}>{playing ? '暂停' : '播放'}</button>
   <button aria-pressed={slow} on:click={() => slow = !slow}>慢放</button>
   <input aria-label="回放进度" type="range" min="0" max="1" step=".001" bind:value={phase} on:input={() => playing = false}/>
-  <span>{phase < 0.18 ? '入射' : phase < 0.72 ? '传播' : v.mode === 0 ? '读出' : '终点'}</span>
+  <span>{replay(phase, v.mode === 0 ? tracks.flights[selected] : undefined).name}</span>
   <button on:click={() => {v.yaw = 0; v.pitch = 0}}>正视</button>
   <button on:click={() => {v.yaw = 0; v.pitch = -32}}>仰视</button>
-  <button on:click={() => v.zoom = v.zoom > 1.4 ? 1 : 1.85}>{v.zoom > 1.4 ? '全景' : '看近处'}</button>
+  <button aria-pressed={v.zoom < 1} on:click={() => v.zoom = v.zoom < 1 ? 1 : 0.8}>全景</button>
+  <button aria-pressed={v.zoom > 1} on:click={() => v.zoom = v.zoom > 1 ? 1 : 1.85}>{['看读出','看孔口','看分瓣','看窗口'][v.mode]}</button>
 </div>
 {#if gap <= 0}
   <output class="collision">台缘可能干涉 · 暂停收集，请减小倾角、退出探头或增加 WD</output>
@@ -167,7 +177,7 @@
       <button aria-pressed={selected === index} on:click={() => selected = index}>{index === 4 ? 'BSE' : 'SE ' + (index+1)}</button>
     {/each}
   </div>
-  <SignalDetail flight={tracks.flights[selected]} lens={false} {phase}/>
+  <SignalDetail flight={tracks.flights[selected]} lens={false} {phase} {seek}/>
   <small>青色 4 eV，棕色 15 keV。试 −50 V，再用 +250 V、WD 8.8 mm 追踪 SE 3。</small>
 {:else if v.mode === 1}
   <div class="row">
@@ -175,7 +185,7 @@
     <label>抽取场 <input type="range" min="4" max="20" bind:value={v.extraction}/>{v.extraction} V/mm</label>
     <output>{end ? '半径 ' + Math.hypot(end[0], end[2]).toFixed(3) + ' mm · ' + first?.result : '样品平面阻挡'}</output>
   </div>
-  <SignalDetail flight={low[0]} lens={true} {phase}/>
+  <SignalDetail flight={first ?? low[0]} lens={true} {phase}/>
 {:else if v.mode === 2}
   {#if v.inserted}
     <div class="sectors">
@@ -204,11 +214,12 @@
   <label>倾转 <input type="range" min="0" max="70" step="5" bind:value={v.tilt}/>{v.tilt}°</label>
   <button on:click={() => v.turn = (v.turn + 1) % 4}>转台 {v.turn * 90}° ↻</button>
   {#if v.mode !== 1}<button on:click={() => v.inserted = !v.inserted}>{v.inserted ? '退出' : '插入'} BSE</button>{/if}
+  <button class="mobile-reset" on:click={() => {selected = 2; v = { ...initial }}}>恢复原例</button>
   <button on:click={() => v.eds = !v.eds}>{v.eds ? '退出' : '插入'} EDS</button>
 </div>
 <div class="hint">
   {#if gap > 0}台缘至{v.inserted ? '探头' : '极靴护圈'}轴向余量 {gap.toFixed(2)} mm · {/if}
-  拖动或方向键旋转 · 各轨迹按自身飞行时间归一回放，读出仅示顺序。
+  {v.zoom >= 1 && Math.abs(v.yaw) <= 38 ? '局部剖切 · 全景查看支承与附件' : '拖动或方向键旋转'} · 飞行时间逐条归一，读出示意。
 </div>
 {#if href}<a class="continue" href={href}>带当前条件进入第五篇 →</a>{/if}
 
@@ -216,12 +227,31 @@
   .sectors {display:grid;gap:6px;margin:8px 0;text-align:center;font-size:13px}
   .sectors button {display:grid;justify-items:start}
   .track {font-size:13px}
+  .row.modes {margin:0 0 8px;border-bottom:1px solid var(--rule);padding-bottom:6px}
+  .row.playback {margin:6px 0}
+  .row.track {margin:4px 0;padding-top:4px}
+  .row button[aria-pressed=true] {font-weight:600}
+  .row.modes button {min-height:34px}
+  .row.modes button:last-child {font-size:13px;color:var(--dim)}
+  .row.modes button[aria-pressed=true] {text-decoration-thickness:2px}
+  @container (max-width:560px) {
+    .row.modes {display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
+    .row.modes button {text-align:left}
+    .row.modes button:last-child {display:none}
+    .playback span {min-width:2em}
+    .row.playback {display:grid; grid-template-columns:auto auto 1fr auto}
+    .row.playback input {width:100%}
+    .row.track {justify-content:space-between}
+  }
+  @container (min-width:561px) {
+    .row .mobile-reset {display:none}
+  }
   .row :is(button,label) {white-space:nowrap}
   .row button {padding:0;border:none}
   .row label {font-variant-numeric:tabular-nums}
   @container (max-width:480px) {
     .row.modes, .row.playback, .row.track {gap:5px 12px;font-size:13px}
-    .row.playback input {width:60px}
+    .row.playback input {width:100%}
   }
   .sectors {grid-template-columns:repeat(4,1fr)}
   .sectors i {height:4px;display:block;background:var(--teal);margin:4px 0}
@@ -233,8 +263,11 @@
   .chamber {
     position: relative;
     width: 100%;
-    height: clamp(285px, 52cqw, 530px);
+    height: clamp(295px, 56cqw, 540px);
     touch-action: pan-y;
+  }
+  .chamber :global(.chamber-notes) {
+    position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
   }
   .chamber :global(canvas) {
     position: static;

@@ -1,6 +1,6 @@
 # 全书状态与能力索引
 
-本页含[首页原位样品室与动态读出](CHAMBER_CHECKS.md)、[样品室与四瓣复验](CHAPTER_05_CHECKS.md#四瓣与样品室复验)、`4fccbca` 镜筒与 `eb7d558` 后的[低能链复验](CHAPTER_04_CHECKS.md#低能链复验)。它给出查找能力和验收证据的入口。最新会话见 [HANDOFF](HANDOFF.md)，未解决的问题按编号见 [BACKLOG](BACKLOG.md)。查新变化可运行 `git diff --stat 4fccbca HEAD`，另查未提交改动。
+本页含[样品室剖面、动态读出与视觉复验](CHAMBER_CHECKS.md)、[样品室与四瓣复验](CHAPTER_05_CHECKS.md#四瓣与样品室复验)、`4fccbca` 镜筒与 `eb7d558` 后的[低能链复验](CHAPTER_04_CHECKS.md#低能链复验)。它给出查找能力和验收证据的入口。最新会话见 [HANDOFF](HANDOFF.md)，未解决的问题按编号见 [BACKLOG](BACKLOG.md)。查新变化可运行 `git diff --stat 4fccbca HEAD`，另查未提交改动。
 
 ## 八篇与实验索引
 

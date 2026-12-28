@@ -3,7 +3,9 @@ import { getStageHub } from '../../visualization/renderer/stage-hub';
 import { createAlloyLibrary, type AlloyName } from '../../visualization/renderer/alloy-materials';
 import { annulus, mount, radians, quadrants, segments, defaultWD } from '../../physics/chamber';
 import { accessories, sampleStage } from '../../instrument/chamber-assembly';
-import { atTime, collectorHeight, gridX, type Path, type Flight } from '../../physics/collection';
+import { replay } from './replay';
+import { annotations, frame } from './chamber-camera';
+import { atTime, type Path, type Flight } from '../../physics/collection';
 import { type Conditions, type trajectories } from '../../physics/chamber-flight';
 export type View = Conditions & { yaw: number; pitch: number; zoom: number };
 export function chamber(host: HTMLElement, onFailure: () => void) {
@@ -12,13 +14,20 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
   if (!renderer) throw Error('WebGL 2 不可用');
   const scene = new T.Scene(),
     alloy = createAlloyLibrary();
+  const tableAlloy = createAlloyLibrary();
+  const section = { value: false };
+  for (const finish of Object.values(tableAlloy)) {
+    finish.uniforms.section = section;
+    finish.vertexShader = 'varying float sectionDepth;\n' + finish.vertexShader.replace(
+      'void main() {', 'void main() { sectionDepth = (modelMatrix * vec4(position, 1.)).z;');
+    finish.fragmentShader = 'varying float sectionDepth; uniform bool section;\n' +
+      finish.fragmentShader.replace('void main() {', 'void main() { if (section && sectionDepth > 0.) discard;');
+  }
   const camera = new T.OrthographicCamera(-19, 19, 10, -10, 0.1, 130);
   const beam = new T.MeshBasicMaterial({ color: 0xc45a20 }),
     se = new T.MeshBasicMaterial({ color: 0x008576 }),
-    bse = new T.MeshBasicMaterial({ color: 0xa43f15 });
-  const tag = document.createElement('span');
-  tag.className = 'l5-tag';
-  host.append(tag);
+    bse = new T.MeshBasicMaterial({ color: 0xc3450a });
+  const notes = annotations(host);
   const labels = segments.map(name => {
     const label = document.createElement('span');
     label.className = 'l5-tag';
@@ -58,21 +67,31 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
   function path(points: Path, r: number, mat: T.Material) {
     if (points.length < 2) return;
     const curve = new T.CatmullRomCurve3(points.map((position) => new T.Vector3(...position)), false, 'catmullrom');
-    mesh(new T.TubeGeometry(curve, Math.max(4, points.length), r, 7, false), mat);
+    return mesh(new T.TubeGeometry(curve, Math.max(4, points.length), r, 7, false), mat);
   }
-  const markers: { marker: T.Mesh; flight: Flight }[] = [];
+  const markers: { marker: T.Mesh; flight: Flight; trail: T.Mesh; guide: T.Mesh }[] = [];
+  const ghost = new T.MeshBasicMaterial({ color: 0x596c68, transparent: true, opacity: .25, depthWrite: false });
+  const light = new T.MeshBasicMaterial({ color: 0xffb127 });
+  const gain = new T.MeshBasicMaterial({ color: 0xa9360c });
+  const burst: T.Mesh[] = [];
+  const multiplier: Path = [[-15.65, 0, .44]];
+  for (let index = 0; index < 6; index++)
+    multiplier.push([-16.05 - index * .46, index % 2 ? .64 : -.64, .65]);
+  multiplier.push([-18.59, 0, .6]);
+  let halo: T.Mesh;
   const photon = new T.MeshBasicMaterial({ color: 0x694bb0 });
   const pulse = new T.MeshBasicMaterial({ color: 0xff8c14 });
   let primary: T.Mesh;
   function clear() {
-    markers.length = 0;
+    markers.length = burst.length = 0;
     scene.traverse((node) => (node as T.Mesh).geometry?.dispose());
     scene.clear();
   }
   function build({ wd, mode, tilt, turn, mask, inserted, eds }: View, tracks: ReturnType<typeof trajectories>) {
     clear();
     const cut = Math.PI / 2;
-    scene.add(accessories(alloy, wd, inserted, mask, mode === 1, eds));
+    const probes = accessories(alloy, wd, inserted, mask, mode === 1, eds);
+    scene.add(probes);
     const profile = [
       [mount.poleBore, 0],
       [4.7, 0],
@@ -97,17 +116,23 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       wd,
     );
     ring(1.42, 4.6, wd - 0.24, 0.24, 'edge', cut, Math.PI);
+    ring(5.42, 7.3, wd + 6.6, 0.31, 'iron', cut, Math.PI);
+    ring(5.42, 7.3, wd + 6.2, 0.25, 'brass', cut, Math.PI);
+    ring(1.42, 1.7, wd + 2, 1.58, 'liner', cut, Math.PI);
+    ring(1.7, 2.06, wd + 2, 0.26, 'copper', cut, Math.PI);
+    const frameStart = scene.children.length;
     for (const [horizontal, level] of [[-18.9, wd - defaultWD + mount.gridHeight],
       [17.2 * Math.cos(mount.edsAngle * radians), wd - defaultWD + 17.2 * Math.sin(mount.edsAngle * radians)]]) {
       mesh(new T.BoxGeometry(1.4, 4.6, 0.45), 'iron', horizontal, level, -8.25);
     }
-    mesh(new T.BoxGeometry(34.5, 0.35, 1.1), 'iron', -2.3, wd + 1, -8.25);
+    mesh(new T.BoxGeometry(34.5, 0.85, 1.1), 'iron', -2.3, wd + 1, -8.25);
     mesh(new T.BoxGeometry(1, 0.35, 4.4), 'steel', 0, wd + 1, -6.65);
     for (const [horizontal, level] of [[-18.9, wd - defaultWD + mount.gridHeight],
       [17.2 * Math.cos(mount.edsAngle * radians), wd - defaultWD + 17.2 * Math.sin(mount.edsAngle * radians)]]) {
       mesh(new T.BoxGeometry(0.8, wd + 1 - level, 0.6), 'iron', horizontal, (level + wd + 1) / 2, -8.25);
     }
-    scene.add(sampleStage(alloy, tilt, turn));
+    for (const part of scene.children.slice(frameStart)) part.name = 'support';
+    scene.add(sampleStage(tableAlloy, tilt, turn));
     path(
       [
         [0, wd + 8, 0],
@@ -117,7 +142,12 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       beam,
     );
     mesh(new T.ConeGeometry(0.18, 0.65, 16), beam, 0, 0.46).rotation.z = Math.PI;
-    primary = mesh(new T.SphereGeometry(0.18, 14, 10), pulse);
+    primary = mesh(new T.SphereGeometry(0.23, 18, 12), pulse);
+    halo = mesh(new T.TorusGeometry(0.36, 0.042, 9, 48), pulse);
+    if (mode === 0) {
+      for (let index = 0; index < 7; index++)
+        burst.push(mesh(new T.SphereGeometry(.12, 14, 10), light));
+    }
     if (mode === 2 && inserted && tracks.flights.length) {
       const normal = new T.Vector3(...tracks.normal);
       const length = Math.min(3.2, (wd - annulus.offset) * 0.64);
@@ -129,9 +159,13 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
     for (const flight of tracks.flights) {
       if (flight.path.length < 2) continue;
       const material = mode === 3 ? photon : flight.energy === 4 ? se : bse;
-      path(flight.path, mode === 2 ? 0.021 : 0.036, material);
-      const marker = mesh(new T.SphereGeometry(mode === 2 ? 0.115 : 0.165, 14, 10), material);
-      markers.push({ marker, flight });
+      const samples = Array.from({ length: 161 }, (_, index) => atTime(flight, index / 160));
+      const curve = new T.CatmullRomCurve3(samples.map(position => new T.Vector3(...position)), false, 'catmullrom');
+      curve.getPointAt = (fraction, target) => curve.getPoint(fraction, target);
+      const trail = mesh(new T.TubeGeometry(curve, 160, mode === 2 ? .039 : .054, 6, false), material);
+      const guide = path(flight.path, .019, ghost)!;
+      const marker = mesh(new T.SphereGeometry(mode === 2 ? .135 : .18, 16, 10), material);
+      markers.push({ marker, flight, trail, guide });
     }
   }
   let current: ReturnType<typeof trajectories> | undefined;
@@ -142,51 +176,44 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       build(v, tracks);
       current = tracks;
     }
+    const overview = v.zoom < 1 || Math.abs(v.yaw) > 38;
+    section.value = !overview && v.pitch < -4;
+    scene.traverse(part => {
+      if (part.name === 'support') part.visible = overview;
+      if (part.name === 'et') part.visible = overview || v.mode === 0;
+      if (part.name === 'eds') part.visible = overview || v.mode === 3;
+      if (part.name === 'front') part.visible = overview;
+    });
     const [w, h] = hub.ensureSize();
     if (!w || !h) return;
-    const aspect = w / h,
-      half = Math.max(
-        v.wd * 0.5 + 7.5 + Math.abs(Math.sin((v.pitch * Math.PI) / 180)) * 5,
-        22 / aspect,
-      ) / v.zoom;
+    const aspect = w / h;
+    const { center, middle, half } = frame(v, w, h);
     camera.left = -half * aspect;
     camera.right = half * aspect;
     camera.top = half;
     camera.bottom = -half;
     const a = (v.yaw * Math.PI) / 180,
       b = (v.pitch * Math.PI) / 180,
-      y = v.wd * 0.5 + 0.7;
+      y = middle;
     camera.position.set(
       50 * Math.sin(a) * Math.cos(b),
       y + 50 * Math.sin(b),
       50 * Math.cos(a) * Math.cos(b),
     );
-    const center = (1 - 1 / v.zoom) * (v.mode === 0 ? -13 : v.mode === 3 ? 7 : 0);
     camera.position.x += center;
     camera.lookAt(center, y, 0);
     camera.updateProjectionMatrix();
-    // 默认观察方向在投影端点旁指明当前收集部件。
-    const anchor = [
-      new T.Vector3(-gridX, v.wd - defaultWD + mount.gridHeight + 2.1, 0),
-      new T.Vector3(0, v.wd + collectorHeight + 0.4, 0),
-      new T.Vector3(4.9, v.wd - annulus.offset, 0),
-      new T.Vector3(8, v.wd - 1.7, 0),
-    ][v.mode];
     camera.updateMatrixWorld();
-    const p = anchor.project(camera);
+    notes.draw(v, camera, w, h);
     labels.forEach((label, index) => {
       const sector = quadrants[index];
       const projected = new T.Vector3(sector.horizontal * 2.5, v.wd - annulus.offset, sector.depth * 2.5).project(camera);
-      label.hidden = v.mode !== 2 || !v.inserted || v.pitch > -15 || Math.abs(v.yaw) > 35 || w < 520;
+      label.hidden = v.mode !== 2 || !v.inserted || v.pitch > -15 || Math.abs(v.yaw) > 35 || Math.abs(projected.x) > .91 || Math.abs(projected.y) > .78 || (w < 510 && v.zoom < 1);
       label.textContent = segments[index] + (v.mask & (1 << index) ? ' ×' : '');
       label.style.left = 50 + 50 * projected.x + '%';
       label.style.top = 50 - 50 * projected.y + '%';
     });
-    tag.hidden = (v.mode === 3 && !v.eds) || Math.abs(p.y) > 0.8 || v.mode === 2 || Math.abs(v.yaw) > 45 || Math.abs(v.pitch) > 35;
-    tag.textContent = ['ET · 收集栅网', 'In-lens · 镜筒内环', 'BSE · 分瓣环', 'EDS · 入射窗'][v.mode];
-    tag.style.left = Math.max(18, Math.min(82, 50 + 50 * p.x)) + '%';
-    tag.style.top = 50 - 50 * p.y + '%';
-    renderer!.setClearColor(0xf0f0ea, 1);
+    renderer!.setClearColor(0xf7f6ef, 1);
     animate(phase);
   }
   let phase = 1, selected = -1;
@@ -197,15 +224,55 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
   function animate(progress: number) {
     phase = progress;
     if (!view || !primary || canvas.parentElement !== host) return;
-    primary.visible = progress < 0.18;
-    primary.position.y = (view.wd + 7) * (1 - progress / 0.18);
-    for (const { marker, flight } of markers) {
-      const highlight = selected >= 0 && current?.flights[selected] === flight;
-      marker.scale.setScalar(highlight ? 1.7 : 1);
-      marker.visible = progress >= 0.18;
-      marker.material = highlight && progress >= 0.72 && flight.result === '击中闪烁体'
-        ? pulse : view.mode === 3 ? photon : flight.energy === 4 ? se : bse;
-      marker.position.set(...atTime(flight, Math.min(1, Math.max(0, (progress - 0.18) / 0.54))));
+    const chosen = current?.flights[selected];
+    const { incident, travel, read, light: propagation, gain: multiplication } = replay(progress, chosen);
+    const scale = Math.max(1, camera.top * 2 / Math.max(1, canvas.clientHeight) * 23);
+    primary.visible = incident < 1;
+    primary.position.y = (view.wd + 7) * (1 - incident);
+    primary.scale.setScalar(scale);
+    halo.visible = false;
+    for (const { marker, flight, trail, guide } of markers) {
+      const highlight = selected >= 0 && chosen === flight;
+      marker.scale.setScalar((highlight ? 1.6 : 1) * scale);
+      marker.visible = incident === 1 && read === 0;
+      guide.visible = !highlight || travel < 1;
+      marker.position.set(...atTime(flight, travel));
+      trail.geometry.setDrawRange(0, Math.floor(travel * 160) * 36);
+      trail.material = selected < 0 || highlight || view.mode !== 0 ? marker.material : ghost;
+      if (highlight && incident === 1 && read === 0) {
+        halo.visible = true;
+        halo.position.copy(marker.position);
+        halo.quaternion.copy(camera.quaternion);
+        halo.scale.setScalar(1.15 * scale);
+        halo.material = marker.material;
+      }
+    }
+    if (view.mode === 0 && read > 0) {
+      const level = view.wd - defaultWD + mount.gridHeight;
+      const step = Math.min(6, Math.floor(multiplication * 7));
+      const offset = multiplication * 7 - step;
+      const start = multiplier[step], finish = multiplier[step+1];
+      const count = propagation < 1 ? 3 : step + 1;
+      for (const [index, dot] of burst.entries()) {
+        dot.visible = index < count;
+        dot.material = propagation < 1 ? light : gain;
+        if (propagation < 1) {
+          const impact = chosen!.path.at(-1)![1];
+          dot.position.set(-11.525 - propagation * 4.09,
+            impact * (1 - propagation) + level * propagation + (index - 1) * .34 * Math.sin(Math.PI * propagation), .38);
+        } else {
+          dot.position.set(start[0] + (finish[0]-start[0])*offset, level + start[1] +
+            (finish[1]-start[1])*offset + (index - (count-1)*.5)*.108, .76);
+        }
+        dot.scale.setScalar(scale * (propagation < 1 ? 1.35 : .8));
+      }
+      halo.visible = true;
+      halo.position.copy(burst[0].position);
+      halo.material = propagation < 1 ? light : gain;
+      halo.quaternion.copy(camera.quaternion);
+      halo.scale.setScalar(scale * 1.2);
+    } else {
+      for (const dot of burst) dot.visible = false;
     }
     renderer!.render(scene, camera);
   }
@@ -220,9 +287,9 @@ export function chamber(host: HTMLElement, onFailure: () => void) {
       canvas.removeEventListener('webglcontextlost', onFailure);
       canvas.remove();
       labels.forEach(label => label.remove());
-      tag.remove();
+      notes.remove();
       clear();
-      [beam, se, bse, photon, pulse, ...Object.values(alloy)].forEach((m) => m.dispose());
+      [beam, se, bse, photon, pulse, ghost, light, gain, ...Object.values(alloy), ...Object.values(tableAlloy)].forEach((m) => m.dispose());
     },
   };
 }
