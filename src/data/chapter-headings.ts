@@ -312,6 +312,13 @@ export const CH03_SIDEBAR_GROUPS: readonly SidebarGroup[] = [
   },
 ] as const;
 
+const CH01_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
+  'ch01-wavelength-limit': [{id:'ch01-scale-lab',label:'从毫米到纳米'}],
+  'ch01-measure-not-photograph': [{id:'ch01-room-lab',label:'用数字画一张图'}],
+  'ch01-midair-crossing': [{id:'ch01-birth-lab',label:'一张 SEM 图像如何诞生'}],
+  'ch01-contrast-origin': [{id:'ch01-relief-lab',label:'同高的两面坡'}],
+  'ch01-magnification': [{id:'ch01-zoom-lab',label:'放大与看清'}],
+};
 const CH04_EXPERIMENTS: Record<string, readonly SidebarItem[]> = {
   'ch04-chromatic-aberration': [{ id: 'ch04-spot-lab', label: '轴上像差与束斑实验' }],
   'ch04-distortion': [{ id: 'ch04-offaxis-lab', label: '离轴彗差、场曲与畸变' }],
@@ -344,6 +351,7 @@ export function getChapterSidebarGroups(slug: string): readonly SidebarGroup[] {
     } else if (h.level === 3 && current) {
       current.children.push({ id: h.id, label: h.shortLabel });
     }
+    if (headings === CH01_HEADINGS && current) current.children.push(...(CH01_EXPERIMENTS[h.id] || []));
     if (headings === CH04_HEADINGS && current) current.children.push(...(CH04_EXPERIMENTS[h.id] || []));
     if (headings === CH06_HEADINGS && current) current.children.push(...(CH06_EXPERIMENTS[h.id] || []));
     if (headings === CH05_HEADINGS && current) current.children.push(...(CH05_EXPERIMENTS[h.id] || []));
@@ -379,6 +387,7 @@ export interface ChapterTocEntry {
 export function getChapterTocEntries(slug: string): ChapterTocEntry[] {
   const headings = CHAPTER_HEADINGS[slug] || [];
   const extras = headings === CH03_HEADINGS ? CH03_TOC_EXTRAS
+    : headings === CH01_HEADINGS ? CH01_EXPERIMENTS
     : headings === CH04_HEADINGS ? CH04_EXPERIMENTS
     : headings === CH05_HEADINGS ? CH05_EXPERIMENTS
     : headings === CH06_HEADINGS ? CH06_EXPERIMENTS : {};

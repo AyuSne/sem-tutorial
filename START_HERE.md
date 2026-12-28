@@ -16,6 +16,7 @@
 | 理解用户口味、决定范围 | [项目与偏好](docs/PROJECT.md)、[决策](docs/DECISIONS.md) | [原始设计参考](网站设计参考/一些设计的参考.md) |
 | 改首页、中文阅读、动效 | [设计规范](docs/DESIGN_SYSTEM.md)、[参考画板](docs/REFERENCES.md) | [A 版首页](第一阶段-视觉样稿/画板/A首页.png)、[宽版实图](第一阶段-视觉样稿/宽版.png) |
 | 改第三篇实验、公式、模型 | [第三篇档案](docs/CHAPTER_03.md)、[验收](docs/QUALITY.md) | [模型参数与数值记录](第三篇-电磁透镜精修/阅读与模型说明.md)、[第三篇原文](03-电磁透镜与扫描系统.md) |
+| 第一篇尺度与逐点成像 | [第一篇档案](docs/CHAPTER_01.md)、[验收记录](docs/CHAPTER_01_CHECKS.md) | [像素记录](src/physics/imaging/pixel.ts)、[五站源码](src/experiments/ch01/) |
 | 第四篇像差、束斑与束减速 | [第四篇档案](docs/CHAPTER_04.md)、[验收记录](docs/CHAPTER_04_CHECKS.md) | [像差基准](simulation/aberration/reference.json)、[像差内核](src/physics/aberration/)、[四站源码](src/experiments/ch04/) |
 | 第五篇散射、探测与计数 | [第五篇档案](docs/CHAPTER_05.md)、[验收记录](docs/CHAPTER_05_CHECKS.md) | [输运基准](simulation/transport/reference.json)、[四站源码](src/experiments/ch05/) |
 | 第六篇分辨率、采样与扫描 | [第六篇档案](docs/CHAPTER_06.md)、[验收记录](docs/CHAPTER_06_CHECKS.md) | [配准记录](simulation/imaging/reference.json)、[成像内核](src/physics/imaging/) |

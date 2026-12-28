@@ -1,0 +1,23 @@
+---
+import {withBase} from '../../data/catalog'
+import '../ch05/labs.css'
+import './labs.css'
+const specs={
+ scale:['01','一根头发能占满多大视野？','尺度示意','头发直径约 70 µm。横向视野缩到 16 µm，只容得下约四分之一根头发的宽度。','长度按标尺换算，头发直径采用原文例值。样品 01、金颗粒与双圆盘是并列的教学标样，各有独立坐标。轮廓为几何示意，屏幕显示的最小细节受显示像素限制。'],
+ room:['02','只给数字，能画出什么？','暗室类比','按顺序把 80 涂亮、20 涂暗。每行 24 格时，读数拼出一片叶子。','光斑依次照亮 24 × 16 个位置。80 和 20 是原文示例，按百分比映射灰度。改变纸上行宽只重排已读数字。电子在样品中的散射和逃逸需要另作解释。'],
+ birth:['03','一张 SEM 图像如何诞生','样品 01 · 统计模拟','落点决定写入的位置。在选定时段累计信号，映射为灰度，写入对应的一格。','样品 01 为 16 × 12 µm，320 × 240 点。使用第五篇 SE 相对响应、50 pA 束流、0.2 有效系数和泊松抽样。灰度按满量程期望线性映射并裁至 0～255。时间带显示各时段的累计计数。示意束路与探测器横向放大，播放分段减速。模型忽略带宽和飞行延迟。'],
+ relief:['04','同样高，为什么一明一暗？','样品 01 · 方向响应','铜脊两坡等高，左侧收集时左坡较亮。换到右侧，明暗对调。','表面按样品 01 的高度函数投影。左右信号来自第五篇分瓣背散射模型，考虑表面法线与遮挡。两侧使用相同白点，求和用两倍白点。材料对比采用 20 keV 块体的近似趋势。'],
+ zoom:['05','放大以后，看清了吗？','采样与空间响应','缩小扫描范围或加密采样，都能缩短点间距。放大已有图像只会把原来的格子画大。','参考倍率用约定的纸面图宽除以扫描宽度。样品 01 用连续几何重新采样，固定 1 µs 驻留，无回扫。独立双圆盘沿用第六篇几何，高斯核描述束斑与额外扩散，忽略计数噪声。能否分开还取决于对比度和判据。']
+}
+interface Props{kind:keyof typeof specs}
+const {kind}=Astro.props
+const [num,title,tag,alt,model]=specs[kind]
+---
+<section id={'ch01-'+kind+'-lab'} class="lab5 lab1" data-kind={kind} data-atlas-added data-pagefind-ignore="all" tabindex="-1" aria-label={title}>
+<div class="l5-head"><b><i>{num}</i>{title}</b><small>{tag}</small></div>
+<div class="l5-fallback"><img loading="lazy" width="918" height="390" src={withBase('images/ch01/'+kind+'.png',import.meta.env.BASE_URL)} alt={alt}/><small>{alt}</small></div>
+<div class="l5-mount"></div>
+<div class="l5-foot">
+<details><summary>模型与边界</summary>{model}</details>
+<button class="l5-back" hidden>返回原句</button><button class="l5-expand" hidden>展开</button>
+</div></section>

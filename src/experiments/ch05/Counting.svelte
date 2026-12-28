@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { chapter, transfer } from '../../stores/experiment-transfer';
+  import { chapter, transfer, take } from '../../stores/experiment-transfer';
   import { onMount } from 'svelte';
   import { defaultProbe, point } from '../../data/teaching-samples/atlas01';
   import { field } from '../../physics/detector-response';
   import { capture, mapGray } from '../../physics/counting-statistics';
-  import { restore, save, listen } from './shared';
+  import { restore, save, listen, jump } from './shared';
   import Micro from './Micro.svelte';
   export let lab: HTMLElement;
   const initial = { dwell: 1, frames: 1, seed: 501, gain: 1, offset: 0, probe: defaultProbe };
-  const state = restore('counting', initial),
+  const incoming = take<typeof initial>('counting');
+  const state = incoming ? { ...initial, ...incoming } : restore('counting', initial),
     source = field(false).se;
   let { dwell, frames, seed, gain, offset, probe } = state;
   $: raw = capture(source, dwell, frames, seed);
@@ -74,10 +75,13 @@
   </div>
 </div>
 <div class="readout">
-  <span>{p.id} · {p.material}</span><span>期望 {lambda.toFixed(1)} e⁻</span><span>
+  <span>{p.id} · {p.material}（{p.x.toFixed(3)}, {p.y.toFixed(3)} µm）</span><span>期望 {lambda.toFixed(1)} e⁻</span><span>
     本次 {raw.counts[probe]} e⁻
   </span><span>理论 SNR {Math.sqrt(lambda).toFixed(2)}</span><span>灰度 {mapped.gray[probe]}</span>
 </div>
+<button on:click={(event) => jump(event.currentTarget,'transport','origin:'+probe)}>
+  追踪此处 {p.material} 的信号来源 ↑
+</button>
 <div class="row">
   <label>
     增益 <input type="range" min=".1" max="4" step=".05" bind:value={gain} />{gain.toFixed(2)}

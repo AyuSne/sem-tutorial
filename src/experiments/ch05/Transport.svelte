@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { point } from '../../data/teaching-samples/atlas01';
   import { chapter, transfer, take } from '../../stores/experiment-transfer';
   import { onMount } from 'svelte';
   import {
@@ -15,9 +16,10 @@
     type Accumulator,
   } from '../../physics/electron-transport/statistics';
   import { accept, protocolVersion, type Job, type Result } from '../../workers/transport-protocol';
-  import { listen, nm, save, restore } from './shared';
+  import { jump, listen, nm, save, restore } from './shared';
   import { plot } from './projection';
   export let lab: HTMLElement;
+  let origin: ReturnType<typeof point> | undefined;
   const initial = { ...baseline, mode: 0, layer: 0, az: 0, fixed: false, surface: false, step: 1 };
   const carry = take<typeof initial>('transport');
   let v = carry ? { ...initial, ...carry } : restore('mc', initial),
@@ -73,6 +75,7 @@
       busy = data.phase !== 'complete';
     };
     const stop = listen(lab, (a) => {
+      origin = undefined;
       v = { ...initial };
       if (a === 'low' || a === 'high') {
         v.keV = a === 'low' ? 1 : 20;
@@ -88,6 +91,10 @@
         v.layer = 4;
       }
       if (a.startsWith('pixel-')) v.element = a.slice(6) as ElementId;
+      if (a.startsWith('origin:')) {
+        origin = point(Number(a.split(':')[1]));
+        v = { ...initial, element: origin.material, layer: 1 };
+      }
       run();
     });
     const observer = new ResizeObserver(() => {
@@ -143,6 +150,10 @@
 </script>
 
 <div class="row">
+  {#if origin}
+    <small>选点 {origin.id} · {origin.material}（{origin.x.toFixed(3)}, {origin.y.toFixed(3)} µm）。下图用均匀块体解释信号范围，无法还原单个像素的真实轨迹。</small>
+    <button on:click={(event)=>jump(event.currentTarget,'counting','focus')}>回到计数 ↓</button>
+  {/if}
   {#each Object.keys(materials) as el}<button
       aria-pressed={v.element === el}
       on:click={() => {

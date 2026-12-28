@@ -56,7 +56,11 @@
     if (a === 'inspect' && selected) {
       engine?.reset();
       imported = true;
-      const { pitch, image } = selected;
+      const { pitch, image, index } = selected;
+      if (index !== undefined) {
+        x = index % 128;
+        y = Math.floor(index / 128);
+      }
       data = { pitch, image, ...spectrum(image) };
     } else if (a === 'astig') choose(1);
     else if (a === 'edge') v.edge = true;

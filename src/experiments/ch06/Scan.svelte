@@ -127,6 +127,7 @@
       aligned.image.map((x) => Math.min(1, Math.max(0, x))),
       cfg.pitch,
       names[modes.indexOf(v.mode)],
+      cfg.pattern === 'atlas' ? region(cfg).index : undefined,
     );
     jump(e.currentTarget, 'metrology', 'inspect');
   }
@@ -144,7 +145,7 @@
   <button on:click={() => preset('reset')}>恢复原例</button>
 </div>
 {#if v.probe >= 0}<small>
-    沿用样品 01 · {point(v.probe).id} 的计数条件 · {v.pattern === 'atlas'
+    沿用样品 01 · {point(v.probe).id}（{point(v.probe).x.toFixed(3)}, {point(v.probe).y.toFixed(3)} µm）的计数条件 · {v.pattern === 'atlas'
       ? '原位置，50 nm/px'
       : '已切至纳米测试区'}
   </small>{/if}

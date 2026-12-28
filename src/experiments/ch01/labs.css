@@ -1,0 +1,175 @@
+.lab1 .lab-actions button[aria-pressed='true'] {
+  font-weight: 500;
+}
+.lab1 .lab-actions {
+  justify-content: flex-start;
+}
+.lab1 .l5-mount .tape button {
+  min-height: 0;
+}
+@container (max-width:475px) {
+  .lab1 .plate text {
+    font-size: 18px;
+  }
+  .lab1 .plate text:first-of-type {
+    font-size: 16px;
+  }
+  .lab1 .pick .target {
+    width: 7px;
+    height: 7px;
+  }
+  .lab1 .pick .target b {
+    font-size: 11px;
+    bottom: 7px;
+  }
+  .lab1 .cap {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .lab1 .bar {
+    font-size: 10px;
+  }
+}
+.lab1 .paper {
+  background: color-mix(in srgb, var(--ink) 4%, var(--bg));
+  position: relative;
+}
+.lab1 svg,
+.lab1 canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.lab1 .paper > svg,
+.lab1 .paper > canvas {
+  width: 100%;
+}
+.lab1 .lab-actions,
+.lab1 .line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 19px;
+  margin: 12px 0;
+}
+.lab1 .line {
+  font-size: 14px;
+  justify-content: space-between;
+}
+.lab1 .lab-actions input {
+  flex: 1;
+  min-width: 75px;
+}
+.lab1 input.long {
+  width: 100%;
+  display: block;
+  margin: 8px 0;
+  cursor: ew-resize;
+}
+.lab1 .notes {
+  font-size: 14px;
+  line-height: 1.75;
+  margin-top: 10px;
+}
+.lab1 .lead {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 5px 16px;
+  border-radius: 3px;
+}
+.lab1 .lead:hover {
+  color: var(--bg);
+  background: var(--teal);
+  text-decoration: none;
+}
+.lab1 button:focus-visible,
+.lab1 input:focus-visible,
+.lab1 a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+.lab1 button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.lab1 .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.lab1 .pair > * {
+  min-width: 0;
+}
+.lab1 .cap {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+  color: var(--dim);
+}
+.lab1 .pick {
+  display: block;
+  position: relative;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.lab1 .pick canvas {
+  width: 100%;
+  image-rendering: pixelated;
+}
+.lab1 .pick .target {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border: 1px solid white;
+  box-shadow: 0 0 0 1px #222;
+  pointer-events: none;
+}
+.lab1 .bar {
+  position: absolute;
+  bottom: 6%;
+  left: 5%;
+  border-bottom: 3px solid currentColor;
+  font: 12px/1.65 var(--sans);
+  white-space: nowrap;
+  color: white;
+  text-shadow: 0 1px 2px #111;
+}
+.lab1 summary {
+  display: list-item;
+  min-height: 24px;
+}
+.lab1 .l5-mount details {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.lab1 .l5-mount details[open] > summary {
+  margin-bottom: 8px;
+}
+@container (max-width:570px) {
+  .lab1 .pair {
+    gap: 10px;
+  }
+  .lab1 .stack {
+    grid-template-columns: 1fr;
+  }
+  .lab1 .lab-actions,
+  .lab1 .line {
+    gap: 6px 12px;
+  }
+  .lab1 .cap {
+    font-size: 12px;
+  }
+  .lab1 .lab-actions {
+    font-size: 14px;
+  }
+  .lab1 .l5-head {
+    gap: 4px;
+  }
+  .lab1 .l5-head small {
+    font-size: 12px;
+  }
+}
