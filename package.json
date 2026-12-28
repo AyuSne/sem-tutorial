@@ -15,7 +15,9 @@
     "convert:chapters": "node scripts/convert-chapter.mjs --all",
     "verify:fidelity": "node scripts/verify-fidelity.mjs",
     "solve:lens": "node simulation/lens/solve.mjs 0.05 36 public/data/lens-field.json",
-    "verify:all": "npm run test && npm run check && npm run build && npm run verify:fidelity"
+    "verify:browser": "node scripts/verify-browser.mjs",
+    "verify:review": "npm run verify:all && npm run verify:browser",
+    "verify:all": "npm run typecheck && npm run test && npm run check && npm run build && npm run verify:fidelity"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
@@ -36,6 +38,7 @@
     "hast-util-to-string": "^3.0.1",
     "node-html-parser": "^7.0.1",
     "pagefind": "^1.6.0",
+    "playwright-core": "1.66.1",
     "svelte-check": "^4.8.2",
     "typescript": "^5.8.3",
     "unist-util-visit": "^5.0.0",

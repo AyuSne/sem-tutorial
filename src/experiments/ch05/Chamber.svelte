@@ -164,6 +164,7 @@
   $: first = low.find(flight => flight.path.length > 1);
   $: end = first?.path.at(-1);
   $: sum = tracks.values.reduce((total, value) => total + value, 0);
+  $: scalePercent = Math.max(5, Math.ceil(Math.max(...tracks.values) * 20) * 5);
   $: difference = tracks.values[0] + tracks.values[1] - tracks.values[2] - tracks.values[3];
   $: if (stage) stage.select(v.mode === 0 ? selected : -1);
 </script>
@@ -206,7 +207,7 @@
     {/each}
   </div>
   <SignalDetail flight={tracks.flights[selected]} lens={false} {phase} {seek}/>
-  <small>青色 4 eV，棕色 15 keV。试 −50 V，再用 +250 V、WD 8.8 mm 追踪 SE 3。</small>
+  <small>青色 4&nbsp;eV，棕色 15&nbsp;keV。试 −50&nbsp;V，再用 +250&nbsp;V、WD&nbsp;8.8&nbsp;mm 追踪 SE&nbsp;3。</small>
 {:else if v.mode === 1}
   <div class="row">
     <label>磁场 <input type="range" min="12" max="42" bind:value={v.field}/>{v.field} mT</label>
@@ -218,14 +219,15 @@
   {#if v.inserted}
     <div class="sectors">
       {#each segments as name, index}
-        <button aria-label={(v.mask & (1 << index) ? '打开 ' : '遮住 ') + name} aria-pressed={!!(v.mask & (1 << index))} on:click={() => v.mask ^= 1 << index}>
+        <button aria-label={(v.mask & (1 << index) ? '打开 ' : '遮住 ') + name} aria-description={'响应 ' + (tracks.values[index] * 100).toFixed(2) + '%'} aria-pressed={!!(v.mask & (1 << index))} on:click={() => v.mask ^= 1 << index}>
           {v.mask & (1 << index) ? '打开' : '遮住'} {name}
-          <i style:width={Math.min(100, 100 * tracks.values[index] / 0.1) + '%'}></i>
+          <span class="meter" aria-hidden="true"><i style:width={10000 * tracks.values[index] / scalePercent + '%'}></i></span>
           {(tracks.values[index] * 100).toFixed(2)}%
         </button>
       {/each}
     </div>
     <div class="readout">
+      <span>各瓣量程 0–{scalePercent}%</span>
       <span>每百个入射电子合计 {(sum * 100).toFixed(2)} · 左右归一差 {sum ? (difference / sum).toFixed(3) : '—'}</span>
       <span>整环 {solidAngle(v.wd).toFixed(3)} sr · 扣缝与遮片 {activeAngle(v.wd,v.mask).toFixed(3)} sr</span>
     </div>
@@ -254,7 +256,7 @@
 
 <style>
   .sectors {display:grid;gap:6px;margin:8px 0;text-align:center;font-size:13px}
-  .sectors button {display:grid;justify-items:start}
+  .sectors button {display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:5px;padding:4px 2px;text-align:left}
   .track {font-size:13px}
   .row.modes {margin:0 0 8px;border-bottom:1px solid var(--rule);padding-bottom:6px}
   .row.playback {margin:6px 0}
@@ -283,7 +285,8 @@
     .row.playback input {width:100%}
   }
   .sectors {grid-template-columns:repeat(4,1fr)}
-  .sectors i {height:4px;display:block;background:var(--teal);margin:4px 0}
+  .sectors .meter {display:block;width:100%;background:var(--rule)}
+  .sectors i {height:5px;display:block;background:var(--teal)}
   .playback input {flex:1;min-width:68px}
   .continue {display:block;margin-top:10px;color:var(--accent)}
   .modes button:last-child {margin-left:auto}
