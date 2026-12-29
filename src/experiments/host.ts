@@ -4,6 +4,7 @@ import { activate } from './ch05/shared';
 export function host(
   title: string,
   load: Record<string, () => Promise<{ default: Component<{ lab: HTMLElement }> }>>,
+  preview?: (kind:string, action:string, from:HTMLButtonElement)=>boolean,
 ) {
   const nodes = [...document.querySelectorAll<HTMLElement>('.lab5')];
   const instances: Record<string, object> = {};
@@ -119,6 +120,7 @@ export function host(
       'click',
       () => {
         const [kind, action] = btn.dataset.labAction!.split(':');
+        if (preview?.(kind,action,btn)) return;
         go(
           nodes.find((n) => n.dataset.kind === kind)!,
           action,

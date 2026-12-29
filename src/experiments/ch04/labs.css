@@ -210,3 +210,121 @@
     font-size: 12px;
   }
 }
+
+.lab4 .focus-tabs, .focus-study :is(.compare-title,.views,.metric,.profile-caption,.selection,.plane-control,.parameter) {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:6px 1.35em;
+}
+.lab4 .focus-tabs {
+  border-bottom:1px solid var(--rule);
+  padding-bottom:6px;
+}
+.focus-study .compare-title { justify-content:space-between; padding:14px 0 6px; }
+.focus-study .compare-title strong { font-weight:500; font-size:17px; }
+.focus-study .observation {
+  display:grid;
+  grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);
+  gap:3%;
+  align-items:center;
+}
+.focus-study .focus-stage { height:clamp(350px,50cqw,514px); position:relative; touch-action:pan-y; }
+.focus-study .focus-stage :is(canvas,svg) { width:100%; height:100%; display:block; }
+.focus-study .focus-stage canvas { cursor:grab; }
+.focus-study .leaders { position:absolute; inset:0; pointer-events:none; font-size:13px; }
+.focus-study .views { justify-content:center; font-size:14px; color:var(--dim); }
+.focus-study .evidence { position:relative; }
+.focus-study .metric,.focus-study .profile-caption { justify-content:space-between; gap:2px; }
+.focus-study .metric { font-size:14px; }
+.focus-study .metric strong { font-weight:500; font-size:19px; color:var(--accent); }
+.focus-study .metric + .metric strong { color:var(--teal); }
+.focus-study .images { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 0; }
+.focus-study .images .view canvas { image-rendering:auto; }
+.focus-study .profile { width:100%; display:block; }
+.focus-study .mass { display:block; text-align:center; }
+.focus-study .pending { position:absolute; top:45%; left:50%; transform:translateX(-50%); color:white; background:#202623d0; padding:2px 6px; }
+.focus-study .loading { text-align:center; min-height:210px; }
+.focus-study :is(.selection,.parameter,.plane-control) {
+  border-top:1px solid var(--rule); padding:7px 0; align-items:center; font-size:14px;
+}
+.focus-study .selection { margin-top:10px; }
+.focus-study :is(.parameter,.selection) span { margin-left:auto; }
+.focus-study .plane-control input { width:clamp(130px,27cqw,330px); }
+.focus-study label { gap:9px; }
+.focus-study output { min-width:5.2em; }
+.focus-study .note { display:block; line-height:1.8; }
+@container (max-width:720px) {
+  .lab4 .focus-tabs { gap:2px 12px; font-size:13px; }
+  .focus-study .observation { display:block; }
+  .focus-study .focus-stage { height:clamp(290px,93cqw,405px); }
+  .focus-study .leaders { font-size:12px; }
+  .focus-study .compare-title { gap:0; }
+  .focus-study .evidence { margin:10px auto; max-width:390px; }
+  .focus-study :is(.selection,.parameter,.plane-control,.views) { gap:2px 12px; font-size:13px; }
+  .focus-study :is(.selection,.parameter) span { margin-left:0; }
+  .focus-study .images { margin:6px 0; }
+  .focus-study .images .caption,.focus-study small { font-size:12px; }
+  .focus-study .metric strong { font-size:16px; }
+}
+
+.focus-study .mass { display:flex; justify-content:space-between; gap:4px; flex-wrap:wrap; font-size:12px; color:var(--dim); }
+.focus-study .mass span:first-child { color:var(--teal); }
+.focus-popup .return-focus { margin-left:auto; color:var(--accent); }
+.focus-popup .focus-tabs { position:sticky; top:-12px; z-index:3; background:var(--bg); }
+.focus-popup .focus-stage { height:clamp(310px,48svh,520px); }
+.focus-popup .evidence { max-width:390px; margin:auto; }
+@container (max-width:720px) {
+  .lab4 .focus-tabs { gap:2px 10px; font-size:12px; justify-content:space-between; }
+  .lab4 .focus-tabs button { padding-inline:0; }
+  .focus-study .focus-stage { height:clamp(225px,70cqw,312px); }
+  .focus-study .evidence { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:0 8px; }
+  .focus-study .metric { display:block; font-size:12px; }
+  .focus-study .metric strong { display:block; font-size:15px; }
+  .focus-study .images { grid-column:1/-1; max-width:268px; width:100%; justify-self:center; }
+  .focus-study .profile-caption { display:none; }
+  .focus-study .mass { display:block; text-align:left; }
+  .focus-study .mass span { display:block; }
+  .focus-study .views button { padding-inline:0; }
+  .focus-study .compare-title { padding-top:6px; }
+  .focus-study .compare-title strong { font-size:15px; }
+  .focus-study label,.focus-study output { gap:6px; }
+  .focus-study output { min-width:0; }
+  .focus-study .plane-control label { flex-basis:100%; }
+  .focus-study .plane-control input { flex:1; }
+  .focus-study :is(.selection,.parameter,.plane-control) { padding:4px 0; gap:3px 10px; justify-content:space-between; }
+  .focus-study :is(.selection,.parameter,.plane-control) button { padding-inline:0; }
+  .focus-study .selection small { display:none; }
+}
+@container (max-width:340px) {
+  .lab4 .focus-tabs {gap:0 5px;}
+  .focus-study .mass {font-size:11px;}
+}
+
+.focus-study .energy-low { color:var(--accent); }
+.focus-study .energy-high { color:#386eb1; }
+body.night .focus-study .energy-high { color:#92bbff; }
+.focus-study .selection .energy-mid { color:var(--teal); }
+.focus-study .selection button[aria-pressed=true] { font-weight:600; }
+.focus-study .focus-stage.dragging canvas { cursor:ns-resize; }
+.focus-study .force-color { display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; margin-right:5px; }
+.focus-study .pending { animation:focus-pending .18s step-end; }
+@keyframes focus-pending { from { opacity:0 } to {opacity:1} }
+@container (max-width:720px) {
+  .focus-popup .focus-stage { height:clamp(198px,28svh,265px); }
+  .focus-popup .focus-study .images { max-width:218px; }
+  .focus-popup .focus-study .evidence { margin:4px auto; }
+  .focus-popup .focus-study .profile { max-height:52px; }
+  .focus-study .focus-stage { touch-action:none; }
+  .focus-study .selection label { flex:1; }
+  .focus-study .selection label input { flex:1; }
+  .focus-study .plane-control label input { min-width:72px; }
+  .focus-study .selection small { display:block; }
+  .focus-study .selection .energy-hint { display:none; }
+}
+@media (max-width:735px) {
+  .focus-popup.l5-dialog { width:100%; max-width:100%; max-height:100svh; padding-block:0; }
+  .focus-popup .focus-tabs { top:0; }
+  .focus-popup .lab4 { padding:0 0 12px; }
+  .focus-popup .focus-tabs { padding-block:6px; }
+}

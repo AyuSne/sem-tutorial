@@ -51,7 +51,7 @@ import Lab from '@/experiments/ch04/Lab.astro';
 **SEM 里的物理根源：没有玻璃，却犯了同一个毛病**
 回到第三阶段电磁透镜的极靴结构，就能一眼看出 SEM 为什么也会出现一模一样的球差：磁场是从上下极靴的金属尖嘴里「挤」进真空的。正中心离铁嘴最远，磁场相对温和；**离中心轴越远（$r$ 越大），电子越贴近极靴的金属表面，那里的磁场天然就比正中心更强、磁感线拐弯也更急**。
 
-结果与球面放大镜完全一致：**外圈电子受到的向内拉力超过了理想的线性比例，被物镜拉得「过猛」，比近轴电子更早提前交汇在轴线上！**
+结果与球面放大镜完全一致：**<span>外圈电子<button type="button" data-atlas-added="" data-pagefind-ignore="all" hidden data-lab-action="spot:outer" aria-label="观察外圈电子">↗</button></span>受到的向内拉力超过了理想的线性比例，被物镜拉得「过猛」，比近轴电子更早提前交汇在轴线上！**
 
 ![从放大镜到SEM：为什么没有玻璃也有球差](./assets/fig04_02_0_spherical_intuition.png)
 
@@ -69,7 +69,7 @@ import Lab from '@/experiments/ch04/Lab.astro';
 **最小弥散圆与屏幕上的真实体感**
 正因为外圈先交汇、近轴后交汇，哪怕光源是一个完美的点，穿过物镜后也找不到一个所有电子同时交汇的焦点：
 - 在上面一点的位置，外围电子先聚成尖，中心电子还没收拢；
-- 在下面一点的位置，中心电子聚成尖，外围电子早已交汇完又散开了。
+- 在下面一点的位置，<span>中心电子<button type="button" data-atlas-added="" data-pagefind-ignore="all" hidden data-lab-action="spot:inner" aria-label="观察中心电子">↗</button></span>聚成尖，外围电子早已交汇完又散开了。
 
 整束电子永远聚不成一个 0 尺寸的点，只能在这两个位置之间找一个折中的最细腰身，叫做**<span>最小弥散圆<button type="button" data-atlas-added="" data-pagefind-ignore="all" hidden data-lab-action="spot:spherical" aria-label="观察最小弥散圆">↗</button></span>（Disc of Least Confusion）**。反映在 SEM 屏幕上，球差保持圆对称，不会把颗粒拉歪或拉丝，但它会在清晰亮核外围裹上一层洗不掉的朦胧光晕，让画面整体显得发灰、不够锐利。
 
@@ -157,7 +157,7 @@ $$
 - 肖特基场发射枪（Schottky FEG）：$\Delta E \approx 0.5\text{--}0.8\text{ eV}$（常取典型值 $0.6\text{ eV}$）；
 - 冷场发射枪（Cold FEG）：$\Delta E \approx 0.2\text{--}0.4\text{ eV}$（常见约 $0.2\text{--}0.3\text{ eV}$）。
 
-把这群速度略有快慢的电子飞进物镜磁场，想象成两辆车开进同一个大弯道：**跑得稍慢的电子**惯性小、容易拐弯，在较近处**提前聚焦**；**跑得稍快的电子**「冲劲儿」足、拉不太动，要多冲出一段距离才**推迟聚焦**。结果焦点被沿光轴前后拉成一段，在样品表面摊开成模糊圆斑。
+把这群速度略有快慢的电子飞进物镜磁场，想象成两辆车开进同一个大弯道：**<span>跑得稍慢的电子<button type="button" data-atlas-added="" data-pagefind-ignore="all" hidden data-lab-action="spot:slow" aria-label="观察跑得稍慢的电子">↗</button></span>**惯性小、容易拐弯，在较近处**提前聚焦**；**<span>跑得稍快的电子<button type="button" data-atlas-added="" data-pagefind-ignore="all" hidden data-lab-action="spot:fast" aria-label="观察跑得稍快的电子">↗</button></span>**「冲劲儿」足、拉不太动，要多冲出一段距离才**推迟聚焦**。结果焦点被沿光轴前后拉成一段，在样品表面摊开成模糊圆斑。
 
 > **一个容易卡住的反直觉问题：速度越快，洛伦兹力 $\vec{F} = q(\vec{v} \times \vec{B})$ 不是越大吗？为什么<span>跑得快的电子<button type="button" data-atlas-added="" data-pagefind-ignore="all" hidden data-lab-action="spot:chromatic-paradox" aria-label="观察跑得快的电子">↗</button></span>反而拐得更小、推迟聚焦？**
 > 算一笔向心力账就彻底清楚了。电子在磁场里拐弯时，洛伦兹力提供向心力：

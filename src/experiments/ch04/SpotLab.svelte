@@ -19,6 +19,8 @@
   import { target } from '../../physics/imaging/response';
   import { listen, restore, save } from '../ch05/shared';
   import View from '../ch06/View.svelte';
+  import FocusStudy from './FocusStudy.svelte';
+  import { focusActions, focusPreset, initialFocus } from '@/physics/aberration/focus-study';
   import { createSpotScene } from './spot-scene';
 
   export let lab: HTMLElement;
@@ -87,7 +89,22 @@
         ...init, yaw: 0, pitch: 78, useAstig: true, useSpherical: false, parasiticAstigNm: 700,
       } : init);
 
-  let stageHost: HTMLDivElement | undefined;
+  let guided = !carry && !octupoleView;
+  let setting = initialFocus('spherical');
+  let initialRing=.72;
+  let initialEnergy=1;
+  let revision=0;
+  function route(name:string) {
+    if (focusActions.includes(name)) {
+      guided=true;
+      ({setting,initialRing,initialEnergy}=focusPreset(name));
+      revision++;
+    } else {
+      guided=false;
+      if(name!=='advanced') applyPreset(name);
+      else v.viewMode='focal';
+    }
+  }
   let stage: ReturnType<typeof createSpotScene> | undefined;
   let webglFailed = false;
   let fieldDataset: LensFieldDataset | null = null;
@@ -274,42 +291,37 @@
     v.pitch = Math.max(-35, Math.min(82, v.pitch + dy));
   }
 
-  onMount(() => {
-    lab.classList.add('ready');
-    if (stageHost) {
-      try {
-        stage = createSpotScene(stageHost, () => {
-          webglFailed = true;
-        });
-      } catch {
-        webglFailed = true;
-      }
-      stageHost.onpointerdown = (e) => stageHost?.setPointerCapture(e.pointerId);
-      stageHost.onpointermove = (e) => {
-        if (stageHost?.hasPointerCapture(e.pointerId)) turn(-e.movementX * 0.5, e.movementY * 0.45);
-      };
+  function attachStage(stageHost: HTMLDivElement) {
+    try {
+      stage = createSpotScene(stageHost, () => { webglFailed = true; });
+    } catch {
+      webglFailed = true;
     }
-    if (v.viewMode === 'rk4') ensureField();
-
-    const onKey = (e: KeyboardEvent) => {
+    stageHost.onpointerdown = e => stageHost.setPointerCapture(e.pointerId);
+    stageHost.onpointermove = e => {
+      if (stageHost.hasPointerCapture(e.pointerId)) turn(-e.movementX * .5,e.movementY * .45);
+    };
+    const onKey = (e:KeyboardEvent) => {
       if (!e.key.startsWith('Arrow')) return;
       e.preventDefault();
-      turn(
-        e.key === 'ArrowLeft' ? -8 : e.key === 'ArrowRight' ? 8 : 0,
-        e.key === 'ArrowUp' ? 6 : e.key === 'ArrowDown' ? -6 : 0,
-      );
+      turn(e.key==='ArrowLeft'?-8:e.key==='ArrowRight'?8:0,e.key==='ArrowUp'?6:e.key==='ArrowDown'?-6:0);
     };
-    stageHost?.addEventListener('keydown', onKey);
-    const stop = listen(lab, applyPreset);
-    return () => {
-      stop();
-      stageHost?.removeEventListener('keydown', onKey);
+    stageHost.addEventListener('keydown',onKey);
+    if (fieldDataset) stage?.setFieldDataset(fieldDataset);
+    return {destroy(){
+      stageHost.removeEventListener('keydown',onKey);
       stage?.destroy();
-    };
+      stage=undefined;
+    }};
+  }
+
+  onMount(() => {
+    lab.classList.add('ready');
+    return listen(lab,route);
   });
 
-  $: save(stateKey, v);
-  $: if (v.viewMode === 'rk4' && !fieldDataset) ensureField();
+  $: if(!guided) save(stateKey, v);
+  $: if (!guided && v.viewMode === 'rk4' && !fieldDataset) ensureField();
 
   $: gunSpec = GUN_PRESETS[v.gun];
   $: astigState = combineAstigmatism(v.parasiticAstigNm, v.parasiticAngleDeg, v.stigXNm, v.stigYNm);
@@ -358,7 +370,7 @@
     return v.logScale ? Math.log1p(norm * 80) / Math.log1p(80) : norm;
   });
 
-  $: if (stage && !webglFailed) {
+  $: if (!guided && stage && !webglFailed) {
     stage.draw({
       viewMode: v.viewMode,
       rk4Submode: v.rk4Submode,
@@ -380,17 +392,25 @@
     });
   }
 
+  function safeCalibration(field:LensFieldDataset,current:number,voltage:number) {
+    try {
+      return calibrateNumericalLens(field,current,voltage,1);
+    } catch (e) {
+      if(e instanceof Error && e.message.includes('未在计算域内聚焦')) return null;
+      throw e;
+    }
+  }
   // 第三篇真实磁场 RK4 实时指标计算
   $: rk4Cal =
-    v.viewMode === 'rk4' && fieldDataset
-      ? calibrateNumericalLens(fieldDataset, v.rk4CurrentA, v.rk4VoltageKv, 1.0)
+    !guided && v.viewMode === 'rk4' && fieldDataset
+      ? safeCalibration(fieldDataset, v.rk4CurrentA, v.rk4VoltageKv)
       : null;
   $: rk4Field =
-    v.viewMode === 'rk4' && fieldDataset
+    !guided && v.viewMode === 'rk4' && fieldDataset
       ? sampleMidplaneFieldEnhancement(fieldDataset, v.rk4CurrentA, 16)
       : null;
   $: rk4ChromCompare =
-    v.viewMode === 'rk4' && fieldDataset && v.rk4Submode === 'chromatic'
+    !guided && v.viewMode === 'rk4' && fieldDataset && v.rk4Submode === 'chromatic'
       ? [0.82, 1.0, 1.18].map((mult) => {
           const kv = v.rk4VoltageKv * mult;
           const tr = traceGeneralRay(fieldDataset!, { x0: 0.72, y0: 0, zStart: -12, zEnd: 15 }, v.rk4CurrentA, kv, {
@@ -407,7 +427,7 @@
         })
       : [];
   $: rk4QuadCompare =
-    v.viewMode === 'rk4' && fieldDataset && v.rk4Submode === 'astig'
+    !guided && v.viewMode === 'rk4' && fieldDataset && v.rk4Submode === 'astig'
       ? (() => {
           const netGx = v.rk4QuadErr + v.rk4QuadStig;
           const rx = traceGeneralRay(fieldDataset!, { x0: 0.5, y0: 0 }, v.rk4CurrentA, v.rk4VoltageKv, {
@@ -446,6 +466,15 @@
   }
 </script>
 
+<div class="focus-tabs">
+  <button aria-pressed={guided && setting.effect==='spherical'} on:click={()=>route('outer')}>球差 · 入射位置</button>
+  <button aria-pressed={guided && setting.effect==='chromatic'} on:click={()=>route('chromatic-1kv')}>色差 · 电子能量</button>
+  <button aria-pressed={!guided && v.viewMode==='focal'} on:click={()=>route('advanced')}>综合调节</button>
+  <button aria-pressed={!guided && v.viewMode==='rk4'} on:click={()=>route(guided && setting.effect==='chromatic'?'chromatic-paradox':'rk4')}>磁场追迹</button>
+</div>
+{#if guided}
+  {#key revision}<FocusStudy {setting} {initialRing} {initialEnergy}/>{/key}
+{:else}
 {#if v.fromNote}
   <div class="notice">
     沿用第六篇诊断现场：{v.fromNote}。可拖动离焦与八极消像散器观察镜筒内成因，点页面顶部「返回原句」可回第六篇。
@@ -468,14 +497,11 @@
   <button aria-pressed={v.viewMode === 'focal' && v.useSpherical && v.useAstig && v.useChromatic} on:click={() => applyPreset('combined')}>
     三巨头叠加
   </button>
-  <button aria-pressed={v.viewMode === 'rk4'} on:click={() => applyPreset('rk4')}>
-    真实磁场 RK4 验证
-  </button>
   <button on:click={() => applyPreset('reset')}>恢复原例</button>
 </div>
 
 {#if !webglFailed}
-  <div class="stage-box" bind:this={stageHost}>
+  <div class="stage-box" use:attachStage>
     <span class="stage-badge">
       {v.viewMode === 'rk4'
         ? '第三篇软铁极靴真实磁场 RK4 追迹 · mm 尺度'
@@ -524,9 +550,11 @@
       <label>Stig X 补偿 <input type="range" min="-0.02" max="0.02" step="0.002" bind:value={v.rk4QuadStig} />{(v.rk4QuadStig * 1000).toFixed(0)} mT/mm</label>
     {/if}
   </div>
-  {#if fieldDataset && rk4Cal && rk4Field}
+  {#if fieldDataset && rk4Field}
     <div class="sheet">
-      {#if v.rk4Submode === 'spherical'}
+      {#if v.rk4Submode === 'spherical' && !rk4Cal}
+        <div class="hint">追迹范围内未找到完整焦点，无法标定。请增大励磁或降低电压。</div>
+      {:else if v.rk4Submode === 'spherical' && rk4Cal}
         <div class="grid2">
           <div class="panel">
             <div class="panel-title">
@@ -561,14 +589,14 @@
             </svg>
           </div>
           <div class="panel">
-            <div class="panel-title"><strong>真实磁场 RK4 实测指标（r_max = 1.0 mm）</strong></div>
+            <div class="panel-title"><strong>教学磁场 RK4 数值指标（r_max = 1.0 mm）</strong></div>
             <table class="sub-table">
               <tbody>
                 <tr><th>近轴焦点 z_parax</th><td>{rk4Cal.paraxialFocusMm.toFixed(3)} mm</td></tr>
                 <tr><th>外圈焦点 z_outer</th><td>{rk4Cal.outerFocusMm.toFixed(3)} mm（提前 {rk4Cal.longitudinalShiftMm.toFixed(3)} mm）</td></tr>
                 <tr><th>最小弥散圆欠焦比</th><td>{(rk4Cal.dlcUnderfocusFraction * 100).toFixed(1)}%（三阶理论 75%）</td></tr>
                 <tr><th>半径缩小倍率</th><td>{rk4Cal.dlcShrinkRatio.toFixed(2)}×（三阶理论 4.0×）</td></tr>
-                <tr><th>实测球差系数 Cs</th><td>{rk4Cal.csNumericalMm.toFixed(1)} mm（大孔径教学透镜）</td></tr>
+                <tr><th>数值球差系数 Cs</th><td>{rk4Cal.csNumericalMm.toFixed(1)} mm（大孔径教学透镜）</td></tr>
                 <tr><th>电流/电压焦移灵敏度比</th><td>{rk4Cal.currentToVoltageRatio.toFixed(3)}×（非相对论 −2.0×）</td></tr>
               </tbody>
             </table>
@@ -767,4 +795,6 @@
       带当前像差去第六篇测边缘与 2D FFT ↗
     </a>
   </div>
+{/if}
+
 {/if}

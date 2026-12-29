@@ -52,6 +52,78 @@ async function slider(name, value, scope = page) {
   }, value);
 }
 
+async function focusLab() {
+  await open({reducedMotion:'reduce'});
+  await page.goto(home+'chapters/04-aberrations-and-low-voltage/#ch04-spot-lab');
+  const lab=page.locator('#ch04-spot-lab');
+  const settled=(scope=lab)=>scope.locator('.evidence[aria-busy=false] .images').waitFor();
+  const size=async()=> {
+    await settled();
+    return Number((await lab.locator('.mass span').first().innerText()).match(/[\d.]+/)[0]);
+  };
+  const envelope=async()=>Number((await lab.locator('.metric strong').last().innerText()).split(' ')[0]);
+  const spot=async()=>lab.locator('.images canvas').first().evaluate(c=>c.toDataURL());
+  const broad=await size();
+  const original=await spot();
+  await slider('入射环半径占孔半径',25,lab);
+  assert.match(await lab.locator('.selection').innerText(),/-24.5 nm/);
+  await slider('入射环半径占孔半径',100,lab);
+  assert.match(await lab.locator('.selection').innerText(),/-392 nm/);
+  assert.equal(await spot(),original);
+  const before=await envelope();
+  await click('最小弥散圆',lab);
+  assert.ok(await size()<broad);
+  assert.ok(Math.abs(before-4*await envelope())<.03);
+  await capture('sphere-best',lab);
+  await click('放大焦区',lab);
+  await click('18 mrad',lab);
+  await settled();
+  assert.match(await lab.locator('.parameter').innerText(),/5.832 nm/);
+  await click('9 mrad',lab);
+  await settled();
+  assert.match(await lab.locator('.parameter').innerText(),/0.729 nm/);
+  const src=page.locator('[data-lab-action="spot:slow"]');
+  await src.click();
+  const popup=page.locator('.focus-popup[open]');
+  await settled(popup);
+  assert.match(await popup.locator('.selection').innerText(),/999.7 eV/);
+  await click('移到所选焦点',popup);
+  await settled(popup);
+  assert.match(await popup.locator('.selection').innerText(),/落点离轴 0 nm/);
+  await page.keyboard.press('Escape');
+  await popup.waitFor({state:'hidden'});
+  assert.ok(await src.evaluate(el=>document.activeElement===el));
+  assert.match(await lab.locator('.parameter').innerText(),/0.729 nm/);
+  await click('色差 · 电子能量',lab);
+  const low=await size();
+  assert.equal(await envelope(),14.4);
+  await capture('chromatic-low',lab);
+  await click('20 kV',lab);
+  assert.ok(await size()<low);
+  assert.equal(await envelope(),.72);
+  await capture('chromatic-high',lab);
+  await slider('色差能量展宽',0,lab);
+  assert.ok(await size()>0);
+  assert.equal(await envelope(),0);
+  await click('磁场追迹',lab);
+  await lab.getByText('快电子',{exact:true}).waitFor();
+  await click('综合调节',lab);
+  await click('像散与 90° 翻转',lab);
+  await lab.getByRole('button',{name:'欠焦焦线'}).waitFor();
+  await click('球差 · 入射位置',lab);
+  await settled();
+  for(const width of [390,320]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await lab.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await capture('sphere-'+width,lab);
+  }
+  await page.setViewportSize({width:1440,height:960});
+  await lab.locator('a[href*="ch06-resolution-lab"]').click();
+  await page.locator('#ch06-resolution-lab').getByText(/第四篇二维物理束斑核.*球差穿焦/).waitFor();
+  checked('第四篇入射环、最小圆、能量焦移、单能反例、原句返回及第六篇传递');
+  await page.close();
+}
+
 async function scanLab() {
   await open({reducedMotion:'reduce'});
   await click('放大镜筒');
@@ -668,6 +740,7 @@ try {
   browser = await chromium.launch({channel:process.env.ATLAS_BROWSER || 'chrome',
     args:['--enable-unsafe-swiftshader']});
   report.browser = browser.version();
+  await focusLab();
   await scanLab();
   await columnLabs();
   await fieldAndEmission();

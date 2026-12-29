@@ -34,6 +34,8 @@
 
 ## 浏览器复验
 
+第四篇用 focusLab 检查入射环、最小圆、能量展宽、磁场追迹、原句回位和第六篇传递。复看 sphere-best、chromatic-low、chromatic-high 和 sphere 窄屏图，补查[穿焦过程](CHAPTER_04_CHECKS.md#球差与色差导览)。
+
 第三篇用 scanLab 复验第五节，检查 scan-coil、scan-single、scan-dual、scan-blank、scan-sample 和窄屏截图，另看[支点扫动与换行中间帧](CHAPTER_03_CHECKS.md#扫描线圈与支点)。另查 [columnLabs](../scripts/verify-browser.mjs) 的 first-image、second-image、strip、disk、bore、bore-stop、bore-through 和 selector 窄屏截图。手动补看局部切换、途中换孔与原句返回，参照[第三篇复验](CHAPTER_03_CHECKS.md#后半篇局部观察)。
 
 `npm run verify:review` 先运行完整自动化，再用本机 Chrome 检查本次构建。已有同一 `ATLAS_BASE` 的成品时可运行 `npm run verify:browser`。锁文件包含 playwright-core，默认使用已安装的 Chrome，未捆绑浏览器。可用 `ATLAS_BROWSER` 指定已安装的 Playwright 浏览器通道。脚本启动回环地址的临时 Astro 预览并在结束时关闭。

@@ -7,6 +7,8 @@ import { spread } from '../imaging/response.ts';
 import { effectiveRelativeEnergySpread, electronWavelengthNm } from './optical-model.ts';
 
 export interface ProbeOpticalSpec {
+  /** Opt in to equal weight per equal-area annulus. Existing presets retain their radial weighting. */
+  uniformPupil?: boolean;
   /** 着陆能量 (kV / keV) */
   voltageKv: number;
   /** 着陆会聚半角 α (mrad) */
@@ -117,15 +119,17 @@ export function airyIntensity(rNm: number, lambdaNm: number, alphaRad: number): 
 // 缓存等面积分层圆瞳采样点，零随机噪声
 const pupilCache = new Map<number, { rx: Float64Array; ry: Float64Array; rho2: Float64Array }>();
 
-function getPupilSamples(rings = 24) {
-  const hit = pupilCache.get(rings);
+function getPupilSamples(rings = 24, uniform = false) {
+  const key = uniform ? -rings : rings;
+  const hit = pupilCache.get(key);
   if (hit) return hit;
   const xs: number[] = [];
   const ys: number[] = [];
   const r2s: number[] = [];
   for (let m = 0; m < rings; m++) {
-    // 每环面积正比于 2m+1，采样点数也取 4*(2m+1) 使每条射线权重完全相等
-    const count = 4 * (2 * m + 1);
+    // rho² is uniform. Equal counts give equal area weights. The original
+    // 2m+1 counts overweight the rim and are kept for saved experiments.
+    const count = uniform ? 4 * rings : 4 * (2 * m + 1);
     const rho = Math.sqrt((m + 0.5) / rings);
     const phiOffset = (m * 0.61803398875 * 2 * Math.PI) / count;
     for (let k = 0; k < count; k++) {
@@ -140,7 +144,7 @@ function getPupilSamples(rings = 24) {
     ry: Float64Array.from(ys),
     rho2: Float64Array.from(r2s),
   };
-  pupilCache.set(rings, built);
+  pupilCache.set(key, built);
   return built;
 }
 
@@ -211,7 +215,7 @@ export function computeProbePSF(
 
   // 1. 在 2n × 2n 环绕网格上累积几何像差 + 色差积分点扩散函数（零边界截断）
   const geo = plane(m);
-  const { rx, ry, rho2 } = getPupilSamples(rings);
+  const { rx, ry, rho2 } = getPupilSamples(rings, spec.uniformPupil);
   const rayCount = rx.length;
   const eNodes = hasChrom ? GH9_NODES : [0];
   const eWeights = hasChrom ? GH9_WEIGHTS : [1];
