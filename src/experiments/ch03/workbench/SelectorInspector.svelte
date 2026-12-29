@@ -26,7 +26,7 @@
   {@const cx2 = 110 + off / 2}
   {@const clipId = `sc-${seed}-${s.diskHole}`}
 
-  <b>有效开口面积比</b>
+  <b>{info.stages === 4 ? '四级' : info.stages === 3 ? '三级' : '两级'} · 有效开口面积比</b>
   <div class="primary">{pct > 0 && pct < 0.1 ? '<0.1' : pct.toFixed(1)}%</div>
   <div class="outer">
     {#if info.blocked}
@@ -111,10 +111,10 @@
   </div>
   <p>
     {info.blocked
-      ? '物镜入口不适用。虚线只表示几何延长。'
+      ? (s.detail ? '射线在孔壁终止，物镜入口没有出射束。' : '物镜入口不适用。虚线只表示几何延长。')
       : !aligned
         ? info.stages === 2 ? '束心曾越过光轴，到物镜入口时已再次偏离。' : '出射方向平行于轴，但位置仍有偏差。'
         : '物镜入口已归轴，位置偏差和倾角均为零。'}
-    {s.mode === 2 ? '调整下游回正量不会改变孔内横移。' : '孔内 tan θ = ' + info.tanHolePhys + '。仅在均匀平行照明下，重叠面积比才等于入孔后的电流通过率。'}
+    {s.detail ? '横移 = 厚度 × |tan θ|。按孔口交叠面积计算，示踪线条数不代表电流。' : s.mode === 2 ? '调整下游回正量不会改变孔内横移。' : '孔内 tan θ = ' + info.tanHolePhys + '。仅在均匀平行照明下，重叠面积比才等于入孔后的电流通过率。'}
   </p>
 {/if}

@@ -21,10 +21,23 @@
   {@const yd3 = sy(info.zD3)}
   {@const yap = sy(262)}
   {@const ylock = sy(info.zLock)}
-  <b>总缩小倍数</b>
-  <div class="primary">{info.mTotal.toFixed(1)}×</div>
+  {@const first = s.detail === 'd2'}
+  {#if first || s.detail === 'd3'}
+    <b>{first ? 'C1 成像 · d₁ → d₂' : 'C2 成像 · d₂ → d₃'}</b>
+    <div class="primary">{first ? 'd₂' : 'd₃'} = {+(first ? info.d2 : info.d3).toPrecision(3)} μm</div>
+  {:else if s.detail === 'spray'}
+    <b>喷射孔后剩余</b>
+    <div class="primary">{percent(info.sprayRatio)}</div>
+  {:else}
+    <b>总缩小倍数</b>
+    <div class="primary">{info.mTotal.toFixed(1)}×</div>
+  {/if}
   <div class="outer">
-    {#if s.mode === 1}
+    {#if s.detail === 'spray'}
+      孔径 100 μm · 距 C1 52 mm
+    {:else if first || (s.detail === 'd3' && s.mode !== 1)}
+      物距 {first ? 100 : info.u2} mm　像距 {first ? info.v1 : info.v2} mm
+    {:else if s.mode === 1}
       {Math.abs(info.drift) < 0.05
         ? 'd₃ 锁死在 232 mm · 物镜不失焦'
         : `d₃ 漂移 ${info.drift > 0 ? '+' : ''}${info.drift.toFixed(1)} mm · 物镜失焦`}
@@ -52,6 +65,10 @@
       }).join(' ')} stroke={track.passed ? 'var(--accent)' : 'var(--dim)'}
         stroke-opacity={track.passed ? 0.55 : 0.24} fill="none" />
     {/each}
+    {#if s.detail}
+      <circle cx="110" cy={first ? yd2 : s.detail === 'd3' ? yd3 : spray}
+        r="8" fill="none" stroke="var(--teal)" stroke-width="1.4" />
+    {/if}
     <circle cx="110" cy={yd2} r="3.5" fill="var(--teal)" />
     <circle cx="110" cy={yd3} r="3.8" fill="var(--accent)" />
     <g font-size="10.5" fill="var(--dim)">
@@ -67,13 +84,23 @@
   <div class="components">
     <div>喷射孔后　{percent(info.sprayRatio)}</div>
     <div>物镜孔后　{percent(info.transRatio)}</div>
+    {#if s.mode === 1}
+      <div>C2 焦距　{info.f2.toFixed(2)} mm</div>
+      <div>像面位置　{info.zD3.toFixed(2)} mm</div>
+    {/if}
     <div>C1 缩小　{info.m1.toFixed(1)}×</div>
     <div>C2 缩小　{info.m2.toFixed(1)}×</div>
     <div>d₂ 束腰　{+info.d2.toPrecision(3)} μm</div>
     <div>d₃ 束腰　{+info.d3.toPrecision(3)} μm</div>
   </div>
   <p>
-    {#if s.mode === 1}
+    {#if s.detail === 'spray'}
+      把 v₁ 调到 52 mm，第一束腰落在喷射孔上。这里按轴上物点计算截流。
+    {:else if first}
+      让 d₂ 上下移动。它是 C1 的像，也是 C2 的物。橙线追迹轴上物点，像径按有限物径另算。
+    {:else if s.detail === 'd3' && s.mode === 0}
+      改变 C2 像距，比较第二束腰与物镜光阑的间距。两级合计缩小 {info.mTotal.toFixed(1)} 倍。
+    {:else if s.mode === 1}
       {s.zoomLock
         ? '调 C1 改变束流时，C2 同步补偿让 d₃ 高度纹丝不动。'
         : '关闭联动后，改 C1 会让下游 d₃ 上下漂移导致物镜失焦。'}

@@ -17,6 +17,7 @@ export interface ApertureCameraMotion extends LensCameraMotion {
 
 export interface ApertureStationState {
   kind: 'aperture';
+  detail: '' | 'strip';
   mode: number;
   holeIdx: number;
   shift: number;
@@ -57,7 +58,7 @@ export function createApertureScene(): ApertureSceneController {
   const shell: THREE.Object3D[] = [];
   const cut: THREE.Object3D[] = [];
   const { vec, basic, group, mesh, part, barrel, line, clear, makeArrow, setArrow, syncNight } =
-    createGeometryHelpers(root, mats, shell, cut);
+    createGeometryHelpers(root, mats, shell, cut, true);
 
   const { yUp, yLow, yAp, yObj, ySample } = APERTURE_AXIAL_Y;
 
@@ -105,12 +106,23 @@ export function createApertureScene(): ApertureSceneController {
       const a = (q * PI) / 2;
       const qg = group(cg);
       qg.rotation.y = a;
-      mesh(qg, new THREE.BoxGeometry(0.78, 1.55, 1.45), 'wire').position.set(3.25, 0, 0);
-      mesh(qg, new THREE.BoxGeometry(0.52, 1.25, 1.15), 'copper').position.set(3.25, 0, 0);
-      for (let k = -2; k <= 2; k++) {
-        mesh(qg, new THREE.BoxGeometry(0.84, 0.08, 1.5), 'brass').position.set(3.25, k * 0.28, 0);
+      const winding = new THREE.Shape();
+      winding.absarc(0, 0, .58, 0, tau, false);
+      const core = new THREE.Path();
+      core.absarc(0, 0, .36, 0, tau, true);
+      winding.holes.push(core);
+      const former = new THREE.ExtrudeGeometry(winding, { depth: .89, bevelEnabled:false });
+      former.rotateY(PI/2);
+      mesh(qg, former, 'liner').position.x = 2.76;
+      for (let k = 0; k < 8; k++) {
+        const turn = mesh(qg, new THREE.TorusGeometry(.65, .055, 10, 48), 'wire');
+        turn.rotation.y = PI/2;
+        turn.position.x = 2.82 + k*.11;
       }
-      if (q === 1) shell.push(qg);
+      const pole = mesh(qg, new THREE.CylinderGeometry(.35, .35, 1.02, 32), 'iron');
+      pole.rotation.z = PI/2;
+      pole.position.x = 3.26;
+      if (q === 3) shell.push(qg);
     }
   }
   const bArrows = [0, 1].map(() => makeArrow(root, 0x08857e, 0.05, 0.15, 0.4));
@@ -142,6 +154,11 @@ export function createApertureScene(): ApertureSceneController {
   stripGeo.translate(0, -0.12, 0);
   mesh(stripGroup, stripGeo, 'moly');
 
+  for (const hole of APERTURE_HOLES) {
+    const rim = mesh(stripGroup, new THREE.TorusGeometry(hole.r+.035, .018, 8, 64), 'lip');
+    rim.rotation.x = PI/2;
+    rim.position.set(hole.x, .15, 0);
+  }
   const activeHoleRing = mesh(stripGroup, new THREE.TorusGeometry(1, 0.045, 8, 40), basic(0x05847a, 0.95));
   activeHoleRing.rotation.x = PI / 2;
   activeHoleRing.position.y = 0.17;
@@ -190,10 +207,6 @@ export function createApertureScene(): ApertureSceneController {
   line(root, [vec(0, 11.2, 0), vec(0, ySample + 0.18, 0)], 0x99a7ae, 0.65);
 
   const beamGroup = group();
-  const hitRing = mesh(root, new THREE.TorusGeometry(0.5, 0.055, 8, 48), basic(0xe05514, 0.72));
-  hitRing.rotation.x = PI / 2;
-  hitRing.position.y = yAp + 0.16;
-
   let particles: THREE.InstancedMesh | null = null;
   let rayTracks: { pts: THREE.Vector3[]; passed: boolean }[] = [];
   let lastKey = '';
@@ -224,6 +237,7 @@ export function createApertureScene(): ApertureSceneController {
     const { scale, xUp, xAtHole, xLow, xObj, tiltSlope } = viewCoordinates(info, s);
 
     clear(beamGroup);
+    const hits: THREE.Vector3[] = [];
     rayTracks = [];
     const rHole = hole.r;
     const radiiUm = s.mode === 1
@@ -237,7 +251,7 @@ export function createApertureScene(): ApertureSceneController {
         const dxUm = radiusUm * Math.cos(ang);
         const dzUm = radiusUm * Math.sin(ang);
         const passed = Math.hypot(info.residualUm + dxUm, dzUm) <= hole.um / 2;
-        const viewScale = passed || s.mode === 1 ? scale : Math.min(scale, 1.35 / radiusUm);
+        const viewScale = passed || s.mode === 1 ? scale : Math.min(scale, .87 / radiusUm);
         const rx = dxUm * viewScale;
         const rz = dzUm * viewScale;
         const hx = xAtHole + rx;
@@ -246,38 +260,42 @@ export function createApertureScene(): ApertureSceneController {
           vec(xUp + rx * 0.9, 11.0, rz * 0.9),
           vec(xUp + rx * 0.92, yUp, rz * 0.92),
           vec(xLow + rx * 0.96, yLow, rz * 0.96),
-          vec(hx, yAp + 0.14, hz),
+          vec(hx, yAp + 0.157, hz),
         ];
         if (passed) {
           pts.push(vec(xObj + rx * 0.75, yObj, hz * 0.75), vec(tiltSlope * 4.2, ySample + 0.16, 0));
         }
+        if (!passed) hits.push(pts[3]);
         const col = passed ? (radiusUm > hole.um * 0.4 ? 0xe87b22 : 0x079086) : 0x9d5b34;
         line(beamGroup, pts, col, passed ? 0.82 : 0.22);
         rayTracks.push({ pts, passed });
       }
     }
 
+    if (hits.length) {
+      const marks = new THREE.InstancedMesh(new THREE.SphereGeometry(.04, 12, 8), basic(0xff6622), hits.length);
+      hits.forEach((pt,i) => marks.setMatrixAt(i, new THREE.Matrix4().makeTranslation(pt)));
+      beamGroup.add(marks);
+    }
     const centerPts = [
       vec(xUp, 11.0, 0),
       vec(xUp, yUp, 0),
       vec(xLow, yLow, 0),
-      vec(xAtHole, yAp + 0.14, 0),
+      vec(xAtHole, yAp + 0.157, 0),
     ];
     if (centerPassed) {
       centerPts.push(vec(xObj, yObj, 0), vec(tiltSlope * 4.2, ySample + 0.16, 0));
     }
-    line(beamGroup, centerPts, centerPassed ? 0xd85512 : 0xc93524, 0.98, true);
+    line(beamGroup, centerPts, centerPassed ? 0xd85512 : 0xc93524, 0.98);
 
     particles = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.072, 8, 6),
+      new THREE.SphereGeometry(0.047, 8, 6),
       basic(0xff993b),
       rayTracks.length * 2
     );
     particles.frustumCulled = false;
     beamGroup.add(particles);
 
-    hitRing.scale.setScalar(rHole / 0.5 + 0.25);
-    hitRing.position.x = 0;
 
     const dofH = Math.min(2.8, Math.max(0.35, 1.35 / alpha_mrad));
     dofBand.scale.set(rHole * 1.5 + 0.25, dofH, rHole * 1.5 + 0.25);
@@ -294,7 +312,8 @@ export function createApertureScene(): ApertureSceneController {
 
     const info = rebuild(s);
     const { pitch, yaw, spread, zoom, cy } = motion;
-    const range = (motion.fov / zoom) * Math.max(1, (1.3 * h) / w);
+    const width = THREE.MathUtils.lerp(17.2, 29, THREE.MathUtils.smoothstep(motion.fov, 8.5, 29));
+    const range = Math.max(motion.fov, width * h/w) / zoom;
     cam.top = range / 2;
     cam.bottom = -cam.top;
     cam.right = (cam.top * w) / h;
@@ -324,18 +343,23 @@ export function createApertureScene(): ApertureSceneController {
     activeHoleRing.scale.setScalar(info.hole.r + 0.08);
 
     const knobBaseX = stripGroup.position.x + 11.9;
-    bellowsGroup.scale.set(1, Math.max(1.8, knobBaseX - 7.65), 1);
+    bellowsGroup.scale.set(1, Math.max(.65, knobBaseX - 7.65), 1);
 
     coilsGroup.position.y = spread * 2.6;
     objGuide.position.y = yObj - spread * 2.4;
     samplePlate.position.y = ySample - spread * 3.0;
 
     const isStruct = s.mode === 2;
-    beamGroup.visible = hitRing.visible = !isStruct;
-    dofBand.visible = s.mode === 0;
+    const local = s.detail === 'strip';
+    const moving = Math.abs(motion.stripX - targetX) > .001 || spread > .001;
+    housing.visible = coilsGroup.visible = samplePlate.visible = objGuide.visible = !local;
+    bellowsGroup.visible = !local;
+    beamGroup.visible = !moving && !isStruct;
+
+    dofBand.visible = !moving && !local && s.mode === 0;
     const { xLow, xUp, xAtHole } = viewCoordinates(info, s);
 
-    const showAlignArrows = s.mode === 1 && (Math.abs(xLow - xUp) > 0.04 || Math.abs(s.tilt) > 0.4);
+    const showAlignArrows = !local && !moving && s.mode === 1 && (Math.abs(xLow - xUp) > 0.04 || Math.abs(s.tilt) > 0.4);
     bArrows[0].group.visible = bArrows[1].group.visible = showAlignArrows;
     if (showAlignArrows) {
       const d1 = xLow - xUp;
@@ -373,7 +397,12 @@ export function createApertureScene(): ApertureSceneController {
     }
 
     const rawLabels: [string, THREE.Vector3, -1 | 1, string][] = [];
-    if (s.labels) {
+    if (s.labels && local) {
+      for (const [i,hole] of APERTURE_HOLES.entries()) {
+        const x = stripGroup.position.x + hole.x;
+        rawLabels.push([hole.um + ' μm', vec(x, yAp+.16, 0), x < -.01 ? -1 : 1, s.mode === 0 ? 'hole'+i : '']);
+      }
+    } else if (s.labels && s.cut) {
       if (isStruct) {
         rawLabels.push(
           ['上对中线圈', vec(-3.5, yUp + spread * 2.6, 0.1), -1, 'coils'],
@@ -391,9 +420,9 @@ export function createApertureScene(): ApertureSceneController {
         );
       } else {
         rawLabels.push(
-          ['双级对中线圈', vec(-3.5, (yUp + yLow) / 2, 0.1), -1, 'coils'],
+          ['双级对中线圈', vec(-3.5, yUp, 0.1), -1, 'coils'],
           [`钼微孔条 (${info.hole.um} μm)`, vec(stripGroup.position.x + 2.4, yAp + 0.2, 0.1), 1, 'moly'],
-          ['波纹管推拉杆', vec(9.5, yAp - 1.2, 0.1), 1, 'bellows'],
+          ['波纹管推拉杆', vec(7.65+bellowsGroup.scale.y*.5, yAp - .96, 0.1), 1, 'bellows'],
           ['物镜入口', vec(-3.6, yObj, 0.1), -1, '']
         );
       }

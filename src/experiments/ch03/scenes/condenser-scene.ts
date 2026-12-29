@@ -13,6 +13,7 @@ import type { LensCameraMotion, SceneLabel } from './lens-scene';
 export interface CondenserStationState {
   kind: 'condense';
   sourceUm?:number;
+  detail: '' | 'd2' | 'd3' | 'spray';
   mode: number;
   v1: number;
   v2: number;
@@ -55,7 +56,8 @@ export function createCondenserScene(): CondenserSceneController {
     root,
     mats,
     shell,
-    cut
+    cut,
+    true
   );
 
   const z2y = (axialMm: number) => 13.2 - axialMm * 0.1;
@@ -208,6 +210,12 @@ export function createCondenserScene(): CondenserSceneController {
     return r;
   });
 
+  const imagePlane = group();
+  const mat = basic(0x009b91, .13);
+  mat.side = THREE.DoubleSide;
+  mat.depthWrite = false;
+  mesh(imagePlane, new THREE.CircleGeometry(1.62, 80), mat).rotation.x = -PI/2;
+  mesh(imagePlane, new THREE.TorusGeometry(1.62, .018, 8, 80), basic(0x00847a)).rotation.x = PI/2;
   const lockPlane = group();
   const lockDiscMat = basic(0x05847a, 0.15);
   lockDiscMat.side = THREE.DoubleSide;
@@ -243,16 +251,20 @@ export function createCondenserScene(): CondenserSceneController {
         const radius = displayRadius(axialMm, radialUm);
         return vec(radius * tr.cs, z2y(axialMm), radius * tr.sn);
       });
-      if (!tr.passed) allHits.push(pts[pts.length - 1]);
+      if (!tr.passed) {
+        const hit = pts[pts.length - 1];
+        hit.y += tr.stoppedAt === 'spray' ? .17 : .19;
+        allHits.push(hit);
+      }
       const col = tr.passed ? 0xf28a2d : 0xa65020;
-      const alpha = tr.passed ? 0.86 : 0.26;
+      const alpha = tr.passed ? 0.82 : 0.48;
       line(beamGroup, pts, col, alpha);
       rayTracks.push({ pts, passed: tr.passed });
     }
 
     if (allHits.length) {
       const hm = new THREE.InstancedMesh(
-        new THREE.SphereGeometry(0.075, 8, 6),
+        new THREE.SphereGeometry(0.062, 8, 6),
         basic(0xd05218, 0.88),
         allHits.length
       );
@@ -262,7 +274,7 @@ export function createCondenserScene(): CondenserSceneController {
     }
 
     particles = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.085, 8, 6),
+      new THREE.SphereGeometry(0.048, 8, 6),
       basic(0xff993b),
       rayTracks.length * 3
     );
@@ -319,9 +331,17 @@ export function createCondenserScene(): CondenserSceneController {
     }
 
     const isStruct = s.mode === 2;
+    const local = !!s.detail;
+    shield.visible = liner.visible = !local;
+    holder.visible = !local;
+    // Keep each lens while its deflection plane is in frame during a camera move.
+    parts.c1.visible = !local || Math.abs(yC1-cy) < range/2;
+    parts.c2.visible = !local || Math.abs(yC2-cy) < range/2;
+    imagePlane.visible = local && s.detail !== 'spray';
+    imagePlane.position.y = z2y(s.detail === 'd2' ? info.zD2 : info.zD3);
     beamGroup.visible = hitGroup.visible = !isStruct;
     waistRings.forEach((r) => (r.visible = !isStruct));
-    lockPlane.visible = s.mode === 1;
+    lockPlane.visible = s.mode === 1 && (!local || (s.detail === 'd3' && !s.zoomLock));
     axisLine.visible = true;
 
     const target = s.preview || s.part;
@@ -355,7 +375,17 @@ export function createCondenserScene(): CondenserSceneController {
     }
 
     const rawLabels: [string, THREE.Vector3, -1 | 1, string][] = [];
-    if (s.labels) {
+    if (s.labels && s.cut && local) {
+      const d2 = s.detail !== 'd3';
+      const z = d2 ? info.zD2 : info.zD3;
+      if (s.detail !== 'spray') {
+        rawLabels.push([d2 ? '第一像面 d₂' : '第二像面 d₃', vec(1.62, z2y(z), 0), 1, '']);
+      }
+      rawLabels.push(
+        [d2 ? 'C1 极靴' : 'C2 极靴', vec(-2.46, (d2 ? yC1 : yC2)+.54, 0), -1, 'lens'],
+        [d2 ? '喷射光阑' : '物镜光阑', vec(-1.32, d2 ? ySpray : yAp, 0), -1, 'ap']
+      );
+    } else if (s.labels && s.cut) {
       if (isStruct) {
         rawLabels.push(
           ['外层磁屏蔽筒', vec(-10.8 - spread * 5.2, 9.2, 0.1), -1, 'shield'],

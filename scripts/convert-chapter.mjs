@@ -1,6 +1,6 @@
 // 从只读作者原稿生成可维护的 MDX 工作稿，不修改原稿一个字。
 // 支持单章（如 `node scripts/convert-chapter.mjs 08`）或全书（`--all`）。
-// 处理：单行/缩进/引用块内 `$$...$$` 块级规范化；第三篇保留 7 三维站、5 二维图、宽屏并读与 30 处短语锚定。
+// 处理：单行/缩进/引用块内 `$$...$$` 块级规范化；第三篇保留 8 三维站、4 二维图、宽屏并读与 42 处短语锚定。
 import { enhanceChapter02 } from './enhance-chapter02.mjs';
 import { enhanceChapter01 } from './enhance-chapter01.mjs';
 import { enhanceChapter04 } from './enhance-chapter04.mjs';
@@ -48,7 +48,7 @@ function insertAfterLineContaining(text, marker, block, label) {
 function enhanceChapter03(initialMdx) {
   let mdx = initialMdx;
 
-  // 插入 7 个三维交互站与 5 个二维教学图解（位置严格对齐第三篇精修基准）
+  // 插入 8 个三维交互站与 4 个二维教学图解（位置严格对齐第三篇精修基准）
   mdx = insertAfterLineContaining(
     mdx,
     '# 第三阶段：怎么把电子束「捏细」并「满场挪动」？——电磁透镜与扫描系统',
@@ -113,9 +113,9 @@ function enhanceChapter03(initialMdx) {
 
   mdx = insertBeforeLineContaining(mdx, '### 2. 为什么必须用「双偏转', '<RasterScanFigure client:visible />', 'raster');
 
-  mdx = insertBeforeLineContaining(mdx, 'fig03_14_', '<DualDeflectionFigure client:visible />', 'pivot');
+  mdx = insertBeforeLineContaining(mdx, 'fig03_14_', '<StationWorkbench client:idle id="pivot" kind="scan" seed={7} still="images/ch03/still7.png" label="扫描线圈、双偏转支点与逐行扫描三维实验" />', 'pivot');
 
-  // 30 处原文短语语义锚定（仅包裹原短语，不增删改原句任何一个字）
+  // 42 处原文短语语义锚定（仅包裹原短语，不增删改原句任何一个字）
   const phraseBindings = [
     ['环形通电线圈', 'tour', '0:0', '在三维透镜中观察环形通电线圈'],
     ['磁轭（Yoke）', 'tour', '0:1', '在三维透镜中观察磁轭（Yoke）'],
@@ -131,6 +131,9 @@ function enhanceChapter03(initialMdx) {
     ['拉莫尔旋转', 'tour', '3:2', '在三维透镜中观察拉莫尔旋转'],
     ['聚光镜电流调大', 'condense-preset', 'hiRes', '在三维聚光镜中对比强激励高分辨状态'],
     ['聚光镜电流调小', 'condense-preset', 'eds', '在三维聚光镜中对比弱激励大束流状态'],
+    ['第一级聚光镜 C1', 'condense-preset', 'd2', '跟随第一束腰，改变 C1 像距'],
+    ['第二级聚光镜 C2', 'condense-preset', 'd3', '看 C2 怎样把第一束腰再次成像'],
+    ['金属推拉杆（光阑杆）', 'aperture-preset', 'strip', '沿五孔条换孔，观察电子在哪里停下'],
     ['变焦聚光镜', 'condense-preset', 'zoomLock', '体验 C1+C2 联动锁住 d₃ 不失焦'],
     ['喷射光阑', 'condense-preset', 'spray', '在三维装配中查看喷射光阑位置'],
     ['换小孔', 'aperture-preset', 'small', '切到 10 μm 小孔观察光圈与景深变化'],
@@ -146,6 +149,15 @@ function enhanceChapter03(initialMdx) {
     ['中心孔 + 外围等半径环形排布', 'selector-preset', 'ringDisk', '在三维多孔钼盘上查看环形孔排布'],
     ['为什么光阑厚度怕斜入射', 'selector-preset', 'thickSlope', '调厚钼片观察三级斜穿导致的束斑截断'],
     ['拉近工作距离', 'distance-preset', '4', '查看对应图解'],
+    ['X 方向偏转线圈', 'scan-preset', 'X', '沿入射方向对照磁场和 X 向受力'],
+    ['Y 方向偏转线圈', 'scan-preset', 'Y', '切换到垂直的另一组线圈'],
+    ['光栅扫描（Raster Scan）', 'scan-preset', 'raster', '跟随束斑，看行末回扫和下一行的写入'],
+    ['只在物镜上方装一组扫描线圈', 'scan-preset', 'single', '检查单偏转在视野边缘是否碰到孔板'],
+    ['固定支点（Pivot Point）', 'scan-preset', 'pivot', '改变扫描目标，看多条束路共用的支点'],
+    ['扫描线圈的电流幅度', 'magnification', 'drive', '调节扫描电流，对照样品扫描范围和固定画幅'],
+    ['100 μm × 100 μm', 'magnification', 'hundred', '看 100 μm 扫宽如何映射到 10 cm 画幅'],
+    ['10 μm × 10 μm', 'magnification', 'ten', '扫描电流降到十分之一，比较同一画幅'],
+    ['高倍率并不自动等于高分辨率', 'magnification', 'empty', '先增加倍率，再固定倍率对照 50 nm 和 2 nm 束斑'],
     ['拉远工作距离', 'distance-preset', '15', '查看对应图解'],
   ];
 
@@ -183,7 +195,6 @@ import BuschFigure from '@/experiments/ch03/figures/BuschFigure.svelte';
 import WobbleFigure from '@/experiments/ch03/figures/WobbleFigure.svelte';
 import WorkingDistanceFigure from '@/experiments/ch03/figures/WorkingDistanceFigure.svelte';
 import RasterScanFigure from '@/experiments/ch03/figures/RasterScanFigure.svelte';
-import DualDeflectionFigure from '@/experiments/ch03/figures/DualDeflectionFigure.svelte';
 
 `;
 

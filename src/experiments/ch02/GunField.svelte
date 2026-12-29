@@ -106,10 +106,10 @@
         {#if r!==0}<path d={'M'+cx+' '+y+'H'+sx} stroke="var(--dim)" stroke-dasharray="2 2"/>{/if}
         <g transform={'translate('+sx+','+y+') rotate('+angle+')'}>
           {#each [1,-1] as side}
-            {@const d=side}
-            <g transform={'translate('+side*15+',0) scale(1,'+d+')'} stroke={side===1?'var(--accent)':'var(--teal)'} fill="none" stroke-width="2.6">
+            <!-- +Y 经旋转后沿电场方向，负电荷的受力反向。 -->
+            <g transform={'translate('+side*15+',0) scale(1,'+side+')'} stroke={side===1?'var(--teal)':'var(--accent)'} fill="none" stroke-width="2.6">
               <path d="M0 -12V15M-5 8L0 16L5 8" stroke="var(--bg)" stroke-width="5"/>
-              <path d="M0 -12V15M-5 8L0 16L5 8"/>
+              <path class="probe-arrow" d="M0 -12V15M-5 8L0 16L5 8"/>
             </g>
           {/each}
           <circle r="7" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>

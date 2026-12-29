@@ -34,9 +34,11 @@
 
 ## 浏览器复验
 
+第三篇用 scanLab 复验第五节，检查 scan-coil、scan-single、scan-dual、scan-blank、scan-sample 和窄屏截图，另看[支点扫动与换行中间帧](CHAPTER_03_CHECKS.md#扫描线圈与支点)。另查 [columnLabs](../scripts/verify-browser.mjs) 的 first-image、second-image、strip、disk、bore、bore-stop、bore-through 和 selector 窄屏截图。手动补看局部切换、途中换孔与原句返回，参照[第三篇复验](CHAPTER_03_CHECKS.md#后半篇局部观察)。
+
 `npm run verify:review` 先运行完整自动化，再用本机 Chrome 检查本次构建。已有同一 `ATLAS_BASE` 的成品时可运行 `npm run verify:browser`。锁文件包含 playwright-core，默认使用已安装的 Chrome，未捆绑浏览器。可用 `ATLAS_BROWSER` 指定已安装的 Playwright 浏览器通道。脚本启动回环地址的临时 Astro 预览并在结束时关闭。
 
-- [脚本](../scripts/verify-browser.mjs)覆盖整机外观与半剖、电子行程播放与拖动、两档热枪偏压和双间隙出口、首页旋转、束路、电子枪到第二篇、镜筒与样品室、第五篇收集到第六篇采样再后退、第七篇三个真空预设。另看 rear、gun、axial、gun-mobile 和 vacuum 截图。检查中断和焦点恢复、12 种切换、ET 反例、断点、条长与读数、遮片、台缘干涉、转台、跨章条件和降级。修改其他组件时补做相应读者路径。
+- [脚本](../scripts/verify-browser.mjs)覆盖空间场偏轴取样、力的反向、四种表面读数、暂停回位和窄屏，另看 field-retard、field-mobile、surface-320 与 surface-390 截图。也覆盖整机外观与半剖、电子行程播放与拖动、两档热枪偏压和双间隙出口、首页旋转、束路、电子枪到第二篇、镜筒与样品室、第五篇收集到第六篇采样再后退、第七篇三个真空预设。另看 rear、gun、axial、gun-mobile 和 vacuum 截图。检查中断和焦点恢复、12 种切换、ET 反例、断点、条长与读数、遮片、台缘干涉、转台、跨章条件和降级。修改其他组件时补做相应读者路径。
 - 终端打印 `_scratch/review/` 下的独立目录。先看 `frames.png` 的六行，依次为进入、四个通道切换和返回，再对照 `column.png`、`et.png`、`light.png`、`mobile-320.png`、`mobile-390.png` 和 `tilt.png`。每行四帧。像素变化只排查画面冻结，不能评价运动质量。失败时查 `result.json` 和可用的 `failure.png`。
 - [工作流](../.github/workflows/atlas-review.yml)按根路径与子路径分别执行，保存临时证据供审阅。长期保留的对照、判断和未测范围归入对应章节验收档案，不在自动化中写入“视觉通过”。
 
@@ -175,7 +177,7 @@ try {
 1. 读者要学会什么？为什么采用 A？A 的哪些细节仍待确认？
 2. 如果解析器渲染出星号，应改哪一层？为什么不能顺手修订作者措辞？
 3. 当前第三篇从哪里运行？修改正文挂载、改变材料、只改字号，各自触及哪些文件和检查？
-4. 第三篇有几个三维入口？哪几个互动是二维？为什么正式版 34 个图片标签包含 27 张作者图与 7 张工作台降级图？
+4. 第三篇有几个三维入口？哪几个互动是二维？为什么正式版 35 个图片标签包含 27 张作者图与 8 张工作台降级图？
 5. 怎样用反转励磁和网格加密检验结果？还能不能把 9.62 mm 当作实机保证？
 6. 用户只说“继续”时优先做什么？什么情况下才能说某一项已由作者认可？
 7. 如何复现 SEM-01，哪些结果已在内核确认，哪些仍需要实际网页和独立物理依据？

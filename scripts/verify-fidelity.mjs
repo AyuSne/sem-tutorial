@@ -4,7 +4,7 @@
 // 2) 2,237 个 KaTeX 公式源（含 161 处块级公式、第四篇引用块公式与第八篇缩进公式）；
 // 3) 全书 124 张作者原图顺序/alt/宽高及 dist/assets 精准文件集（零漏图、零多拷未引用图或 .excalidraw.md）；
 // 4) 全书 26 张表格单元格、第八篇 <details><summary> 折叠证明与带圈序号；
-// 5) 第三篇 30 短语锚点与 12 处交互站/图解锚点不退化；
+// 5) 第三篇 42 短语锚点与 12 处交互站/图解锚点不退化；
 // 6) 类型化核心术语库 Zod 校验 + 全部跨章锚点与 insideDetails 真实 DOM 存在性 + Pagefind 索引产出。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -324,13 +324,13 @@ for (const meta of CHAPTER_CATALOG) {
 
   // 第三篇交互锚点专项回归
   if (meta.number === 3) {
-    if (phraseButtons.length !== 30) {
-      failures.push(`[${meta.slug}] 原文短语联动锚点数不匹配：预期 30，实际 ${phraseButtons.length}`);
+    if (phraseButtons.length !== 42) {
+      failures.push(`[${meta.slug}] 原文短语联动锚点数不匹配：预期 42，实际 ${phraseButtons.length}`);
     }
-    for (const id of ['lens0', 'lens1', 'lens2', 'lens3', 'condense', 'aperture3d', 'sap']) {
+    for (const id of ['lens0', 'lens1', 'lens2', 'lens3', 'condense', 'aperture3d', 'sap', 'pivot']) {
       if (!doc.querySelector(`#${id}`)) failures.push(`[${meta.slug}] 缺少三维交互站锚点 #${id}`);
     }
-    for (const id of ['busch', 'wobble', 'distance', 'raster', 'pivot']) {
+    for (const id of ['busch', 'wobble', 'distance', 'raster']) {
       if (!doc.querySelector(`#${id}`)) failures.push(`[${meta.slug}] 缺少二维图解锚点 #${id}`);
     }
   }

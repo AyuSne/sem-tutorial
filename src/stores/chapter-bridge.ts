@@ -1,7 +1,7 @@
 // 跨 Astro Island 的第三篇协调总线：
-// 管理 7 个三维站唯一画布调度、全屏展开与短语导览快照保护、30 处原文短语动作与 URL ?deflect 同步。
+// 管理 8 个三维站唯一画布调度、全屏展开与短语导览快照保护、42 处原文短语动作与 URL ?deflect 同步。
 
-export type StationKind = 'lens' | 'condense' | 'aperture' | 'selector';
+export type StationKind = 'lens' | 'condense' | 'aperture' | 'selector' | 'scan';
 
 export interface TourStep {
   title: string;
@@ -268,8 +268,31 @@ class ChapterBridge {
       return;
     }
 
+    if (action === 'magnification') {
+      this.withStation('pivot', (st) => {
+        this.openStationModal(st, true);
+        st.chooseMode(3, true);
+        st.patchState({drive: arg === 'empty' ? 1 : arg === 'ten' ? 10 : 100, t: 197});
+        if (!this.expandedStation) scrollToEl('pivot');
+      });
+      return;
+    }
+
+    if (action === 'scan-preset') {
+      this.withStation('pivot', (st) => {
+        this.openStationModal(st, true);
+        st.chooseMode(arg === 'raster' ? 2 : arg === 'X' || arg === 'Y' ? 0 : 1, true);
+        if (arg === 'X' || arg === 'Y') st.runCommand(arg);
+        if (arg === 'single') st.runCommand('single');
+        if (arg === 'raster') st.patchState({ t: 19, play: !reduced });
+        if (!this.expandedStation) scrollToEl('pivot');
+      });
+      return;
+    }
+
     if (action === 'condense-preset') {
       this.withStation('condense', (st) => {
+        this.openStationModal(st, true);
         if (arg === 'hiRes') {
           st.chooseMode(0);
           st.runCommand('presetHiRes');
@@ -279,18 +302,23 @@ class ChapterBridge {
         } else if (arg === 'zoomLock') {
           st.chooseMode(1);
           st.patchState({ zoomLock: true });
-        } else if (arg === 'spray') {
-          st.chooseMode(2);
-          st.runCommand('ap');
+          st.runCommand('detail:d3');
+        } else if (arg === 'spray' || arg === 'd2' || arg === 'd3') {
+          st.chooseMode(0);
+          st.runCommand('detail:' + arg);
         }
-        scrollToEl('condense');
+        if (!this.expandedStation) scrollToEl('condense');
       });
       return;
     }
 
     if (action === 'aperture-preset') {
       this.withStation('aperture3d', (st) => {
-        if (arg === 'small') {
+        this.openStationModal(st, true);
+        if (arg === 'strip') {
+          st.chooseMode(0);
+          st.runCommand('detail:strip');
+        } else if (arg === 'small') {
           st.chooseMode(0);
           st.runCommand('hole0');
         } else if (arg === 'large') {
@@ -306,33 +334,37 @@ class ChapterBridge {
           st.chooseMode(2);
           st.runCommand('heater');
         }
-        scrollToEl('aperture3d');
+        if (!this.expandedStation) scrollToEl('aperture3d');
       });
       return;
     }
 
     if (action === 'selector-stage') {
       this.withStation('sap', (st) => {
+        this.openStationModal(st, true);
         st.chooseMode(0);
+        st.patchState({ diskHole: 1, thick: 45 });
         st.runCommand(`st${arg}`);
-        scrollToEl('sap');
+        if (!this.expandedStation) scrollToEl('sap');
       });
       return;
     }
 
     if (action === 'selector-preset') {
       this.withStation('sap', (st) => {
+        this.openStationModal(st, true);
         if (arg === 'ringDisk') {
           st.chooseMode(1);
           st.runCommand('dhole0');
         } else if (arg === 'thickSlope') {
           st.chooseMode(0);
-          st.patchState({ stages: 3, thick: 80 });
+          st.patchState({ stages: 3, diskHole: 1, thick: 80 });
+          st.runCommand('detail:bore');
         } else if (arg === 'eccentricity') {
           st.chooseMode(2);
-          st.patchState({ stages: 4, misalign: 0 });
+          st.patchState({ stages: 4, diskHole: 1, misalign: 0 });
         }
-        scrollToEl('sap');
+        if (!this.expandedStation) scrollToEl('sap');
       });
       return;
     }

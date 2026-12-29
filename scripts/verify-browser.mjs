@@ -52,6 +52,186 @@ async function slider(name, value, scope = page) {
   }, value);
 }
 
+async function scanLab() {
+  await open({reducedMotion:'reduce'});
+  await click('放大镜筒');
+  await page.getByRole('link',{name:'上下扫描',exact:true}).click();
+  const lab = page.locator('#pivot');
+  const modal = page.locator('#big[open]');
+  const shows = (scope, text) => scope.getByText(text,{exact:true}).waitFor();
+  await shows(lab,'穿过光阑中心');
+  await capture('scan-dual',lab);
+  await click('单偏转',lab);
+  await shows(lab,'射线被孔板截断');
+  await capture('scan-single',lab);
+  await slider('目标偏移',27,lab);
+  await shows(lab,'过孔但偏轴');
+  await slider('目标偏移',28,lab);
+  await shows(lab,'射线被孔板截断');
+  await click('双偏转',lab);
+  await shows(lab,'穿过光阑中心');
+  await click('XY 线圈',lab);
+  await slider('相对电流',100,lab);
+  await click('Y 偏转',lab);
+  await click('反向',lab);
+  assert.equal(await lab.getByRole('slider').inputValue(),'-100');
+  await capture('scan-coil',lab);
+  await click('逐行扫描',lab);
+  await click('到行末',lab);
+  await shows(lab,'第 1 行 · 第 24 列');
+  await click('单步',lab);
+  await shows(lab,'行回扫 · 不写入');
+  assert.match(await lab.locator('.outer').innerText(), /已写 24 .*灰度 —/);
+  await capture('scan-blank',lab);
+  await slider('扫描进度',29,lab);
+  await shows(lab,'第 2 行 · 第 1 列');
+  await click('俯看样品',lab);
+  await capture('scan-sample',lab);
+  const source = page.locator('[data-phrase-action="scan-preset"][data-phrase-arg="single"]');
+  await source.click();
+  await shows(modal,'射线被孔板截断');
+  await page.keyboard.press('Escape');
+  await shows(lab,'第 2 行 · 第 1 列');
+  assert.ok(await source.evaluate(el => el===document.activeElement));
+  await page.locator('#pivot [data-closeup="sample"]').waitFor();
+  const raster = page.locator('#raster');
+  await slider('像素列、行',47,raster);
+  await click('在三维中看这一点',raster);
+  await shows(modal,'第 2 行 · 第 24 列');
+  await click('单步',modal);
+  await shows(modal,'行回扫 · 不写入');
+  await page.keyboard.press('Escape');
+  await shows(lab,'第 2 行 · 第 1 列');
+  await click('回到束路',lab);
+  await slider('扫描进度',456,lab);
+  await click('播放',lab);
+  await shows(lab,'第 16 行 · 第 24 列');
+  await shows(lab,'重播');
+  await click('重播',lab);
+  await click('暂停',lab);
+  await slider('扫描进度',197,lab);
+  await click('放大倍率',lab);
+  const screen = lab.locator('.monitor canvas');
+  const measure = () => screen.evaluate(el => {
+    const data = el.getContext('2d').getImageData(0,128,256,1).data;
+    const profile = Array.from({length:256},(_,i)=>data[i*4]);
+    return {width:el.clientWidth, height:el.clientHeight, centre:profile[128],
+      peak:Math.max(...profile.slice(78,178))};
+  });
+  const screenWidth = (await measure()).width;
+  for (const [width,mag] of [[100,'1,000×'],[10,'10,000×'],[1,'100,000×'],[.2,'500,000×']]) {
+    await click(width+' μm',lab);
+    await shows(lab,mag);
+    assert.equal((await measure()).width,screenWidth);
+    assert.equal(await lab.getByRole('slider',{name:'扫描电流幅度'}).getAttribute('aria-valuetext'),width+'%');
+    assert.equal(+(await lab.locator('.specimen rect').getAttribute('width')),width*2.56);
+    await capture('mag-'+width,lab);
+    if(width<=1) {
+      const {centre,peak}=await measure();
+      assert.equal(centre,peak);
+    }
+  }
+  await shows(lab,'束斑约 64 格');
+  await click('2 nm',lab);
+  await shows(lab,'双峰间出现低谷');
+  const resolved=await measure();
+  assert.ok(resolved.centre<.65*resolved.peak);
+  assert.equal(resolved.width,screenWidth);
+  await capture('mag-resolved',lab);
+  const empty = page.locator('[data-phrase-action="magnification"][data-phrase-arg="empty"]');
+  await empty.click();
+  await shows(modal,'100,000×');
+  await shows(modal,'空放大 · 仍是单峰');
+  await page.keyboard.press('Escape');
+  await shows(lab,'500,000×');
+  await shows(lab,'双峰间出现低谷');
+  assert.ok(await empty.evaluate(el=>el===document.activeElement));
+  await click('逐行扫描',lab);
+  assert.equal(await lab.getByRole('slider').inputValue(),'197');
+  checked('固定画幅、扫描范围、单峰与双峰、空放大原句返回');
+  for (const width of [390,320]) {
+    await page.setViewportSize({width,height:844});
+    for (const el of [lab,raster])
+      assert.ok(await el.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await capture('scan-'+width,lab);
+    await click('放大倍率',lab);
+    assert.ok(await lab.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await capture('mag-mobile-'+width,lab);
+    await click('逐行扫描',lab);
+  }
+  checked('XY 受力、扫描支点、回扫消隐、三维落点与原句返回');
+  await page.close();
+}
+
+async function columnLabs() {
+  await open({ reducedMotion: 'reduce' });
+  await click('放大镜筒');
+  await click('三级偏转');
+  await page.getByRole('link', {name:'进入选孔实验 →'}).click();
+  const sap = page.locator('#sap');
+  const condense = page.locator('#condense');
+  const aperture = page.locator('#aperture3d');
+  const ui = (scope, key) => scope.locator(`[data-ui="${key}"]`).click();
+  const detail = (scope, key) => scope.locator(`[data-detail="${key}"]`).click();
+  const expectText = (scope, value) => scope.getByText(value, {exact:true}).waitFor();
+  await detail(sap, 'bore');
+  await expectText(sap, '44.7%');
+  await capture('bore', sap);
+  await slider('钼片厚度 t', 120, sap);
+  await expectText(sap, '0.0%');
+  await capture('bore-stop', sap);
+  await ui(sap, 'st4');
+  await expectText(sap, '100.0%');
+  await capture('bore-through', sap);
+  const before = page.url();
+  const source = page.locator('[data-phrase-arg="thickSlope"]');
+  await source.click();
+  const dialog = page.locator('#big[open]');
+  await expectText(dialog, '10.4%');
+  await ui(dialog, 'st4');
+  await expectText(dialog, '100.0%');
+  await page.keyboard.press('Escape');
+  await expectText(sap, '100.0%');
+  assert.equal(page.url(),before);
+  assert.ok(await source.evaluate(el => document.activeElement === el));
+  assert.equal(await sap.locator('[data-key="thick"]').inputValue(), '120');
+  await click('多孔盘', sap);
+  await click('选孔 7.5 μm', sap);
+  await sap.locator('[data-ui="dhole5"][aria-pressed="true"]').waitFor();
+  await capture('disk', sap);
+  await detail(aperture, 'strip');
+  await click('选孔 120 μm', aperture);
+  await expectText(aperture, '120 μm 孔');
+  await capture('strip', aperture);
+  await click('电子对中', aperture);
+  await slider('纯平移 Shift', 35, aperture);
+  await expectText(aperture, '部分截断');
+  await ui(aperture, 'alignZero');
+  await expectText(aperture, '已精准对中 ✓');
+  await detail(condense, 'd2');
+  await expectText(condense, 'd₂ = 2 μm');
+  await capture('first-image', condense);
+  await detail(condense, 'spray');
+  await slider('C1 像距 v₁', 52, condense);
+  await condense.locator(".primary").filter({hasText:"100%"}).waitFor();
+  await click('变焦锁焦', condense);
+  await detail(condense, 'd3');
+  await expectText(condense, '像面位置　232.00 mm');
+  await capture('second-image', condense);
+  await ui(condense, 'zoomLock');
+  await condense.locator('.outer').filter({hasText:'漂移'}).waitFor();
+  await click('偏转选孔', sap);
+  await detail(sap, 'bore');
+  for (const width of [390,320]) {
+    await page.setViewportSize({width,height:844});
+    for (const station of [sap, aperture, condense])
+      assert.ok(await station.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await capture('selector-' + width, sap);
+  }
+  checked('第三篇束腰、换孔、擦边、斜穿截止与原句返回');
+  await page.close();
+}
+
 async function reader() {
   await open();
   await button('放大样品室').waitFor();
@@ -240,15 +420,38 @@ async function fieldAndEmission() {
   await click('看这里的电场 →');
   const field = panel().locator('.field-view');
   await field.locator('canvas').waitFor();
+  async function checkArrows(name) {
+    // Read the actual stroke and projected shaft, including parent rotation and reflection.
+    const arrows = await field.evaluate(node => {
+      const paths = [...node.querySelectorAll('.probe-arrow')];
+      return ['.ef', '.force'].map(selector => {
+        const label = node.querySelector(selector);
+        const color = getComputedStyle(label).color;
+        const path = paths.find(p => getComputedStyle(p).stroke === color);
+        if (!path) throw Error('缺少与图例同色的箭头 ' + selector);
+        const matrix = path.getScreenCTM();
+        const start = path.getPointAtLength(0).matrixTransform(matrix);
+        const end = path.getPointAtLength(24).matrixTransform(matrix);
+        const angle = Math.atan2(end.y-start.y,end.x-start.x);
+        const actual = '→↘↓↙←↖↑↗'[(Math.round(angle*4/Math.PI)+8)%8];
+        return {actual,expected:label.innerText.trim().slice(-1)};
+      });
+    });
+    for (const arrow of arrows) assert.equal(arrow.actual,arrow.expected,name);
+    await capture(name,field);
+  }
   const force = field.locator('.force');
   const voltage = field.locator('strong');
   assert.match(await force.innerText(),/↓/);
   assert.equal(await voltage.innerText(),'13 V');
+  await checkArrows('probe-open');
   await click('杯极 −500 V');
   assert.match(await force.innerText(),/↑/);
   assert.equal(await voltage.innerText(),'-11 V');
+  await checkArrows('probe-cutoff');
   await click('偏轴');
   await field.getByText(/偏轴探针/).waitFor();
+  await checkArrows('probe-offset');
   await click('回轴');
   await click('全枪');
   await click('纵剖');
@@ -257,8 +460,10 @@ async function fieldAndEmission() {
   await click('肖特基');
   await click('阳极');
   await click('阳极 20 kV');
+  await checkArrows('probe-accelerate');
   assert.match(await force.innerText(),/↓/);
   await click('阳极 1 kV');
+  await checkArrows('probe-retard');
   assert.match(await force.innerText(),/↑/);
   await capture('field-retard',panel());
   await click('▷ 电子行程');
@@ -463,6 +668,8 @@ try {
   browser = await chromium.launch({channel:process.env.ATLAS_BROWSER || 'chrome',
     args:['--enable-unsafe-swiftshader']});
   report.browser = browser.version();
+  await scanLab();
+  await columnLabs();
   await fieldAndEmission();
   await gunReplay();
   await gunAndVacuum();

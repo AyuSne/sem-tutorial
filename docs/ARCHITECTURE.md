@@ -19,7 +19,8 @@
 - **首页**　`?gun=1` 直达枪室，`?chamber=1` 直达样品室。枪室沿用第二篇 [Gun](../src/experiments/ch02/Gun.svelte)，用两个共享 StageHub 的快照画布显示主视角与纵剖。首页整机保留自身渲染器。跨入第二篇时 `gunSource` 指定枪型，非轴向观察参数由会话存储恢复。第五篇反差站跳转采样前将当前历史项改到反差站锚点。
 - **部件与装配**　[页面](../src/pages/index.astro)和 [HomeExplorer](../src/components/HomeExplorer.svelte)控制目录、全貌与近景。[部件映射](../src/instrument/reference-column.ts)定义标签和入口，[整机场景](../src/instrument/sem-column-scene.ts)创建首页渲染器，[镜筒](../src/instrument/column-optics.ts)与[枪体](../src/instrument/gun-assembly.ts)组织部件。[样品室组件](../src/instrument/chamber-assembly.ts)共享物理尺寸，首页以默认 WD 缩放。第五篇分瓣和第六篇采样分别调用成像 Worker 的 bseImage、bseGrid。WD、模式变更重算整图，分瓣增益与接线只重新合成。
 - **01、02、04～07**　各章 `Lab.astro` 生成静态落点，`Host.svelte` 注册加载器，[共享挂载](../src/experiments/host.ts)负责按需加载、展开与回位。`.lab5` 和 [ch05/shared.ts](../src/experiments/ch05/shared.ts) 有跨章调用者，改名或改事件先搜全站。
-- **03**　[主机](../src/components/Ch03LabHost.svelte)与[协调器](../src/stores/chapter-bridge.ts)管理短语、导览、七个工作台和活动画布。五个二维图解单独挂载。维护点见[第三篇](CHAPTER_03.md)。
+- **03**　[主机](../src/components/Ch03LabHost.svelte)与[协调器](../src/stores/chapter-bridge.ts)管理短语、导览、八个工作台和活动画布。四个二维图解单独挂载。第五节的 raster 与 pivot 复用[样品与时序映射](../src/physics/scan-optics.ts)，从二维图带当前格进入三维时补上此前各行的消隐步数。维护点见[第三篇](CHAPTER_03.md)。
+- **枪室电场**　[场图数据](../src/experiments/ch02/field-map.ts)缓存热枪的单位电势基底与针尖枪的预设网格。[等势面](../src/experiments/ch02/field-scene.ts)绕轴旋转半周，复用 StageSlot。表面图、枪室场与行程各用不同的空间参考，选中的枪型和电极工况在视图间传递。
 - **整机渲染**　[独立材质和接触阴影](../src/visualization/renderer/instrument-studio.ts)用于整机与枪室主视图。[StageSlot](../src/visualization/renderer/stage-slot.ts)可注入绘制方法，其他实验仍用原渲染路径。深度缓冲在正交视图下成对采样，相同镜位与尺寸的行程帧复用枪体快照。
 - **三维资源**　[StageHub](../src/visualization/renderer/stage-hub.ts)在同一页面共享渲染器。02、04 使用 [StageSlot](../src/visualization/renderer/stage-slot.ts)，03 场景与 05 样品室直接使用 StageHub。首页有自己的实现。目标是每页至多一个活跃 WebGL 2 上下文。检查时数上下文、画布与冻结快照，分别确认离屏暂停、销毁、失败降级与静态图。
 - **08**　保留原生折叠证明，阅读层负责展开和定位，详见[第八篇](CHAPTER_08.md)。

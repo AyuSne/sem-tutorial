@@ -42,6 +42,12 @@
   import ApertureInspector from './ApertureInspector.svelte';
   import CondenserInspector from './CondenserInspector.svelte';
   import LensInspector from './LensInspector.svelte';
+  import { lastTick, type ScanState } from '@/physics/scan-optics';
+  import { createScanScene } from '../scenes/scan-scene';
+  import Magnification from './Magnification.svelte';
+  import MagnificationControls from './MagnificationControls.svelte';
+  import ScanControls from './ScanControls.svelte';
+  import DualDeflectionFigure from '../figures/DualDeflectionFigure.svelte';
   import SelectorInspector from './SelectorInspector.svelte';
 
   interface Props {
@@ -67,6 +73,7 @@
       '<b>两级聚光镜（C1 + C2）教学装配</b>　默认交叉点直径 d₁ = 20 μm，物距 u₁ = 100 mm，C1 与 C2 间距 110 mm，喷射光阑位于两级之间，物镜光阑位于 C2 下方 52 mm。轴向等比，横向分段放大。<br>薄透镜缩倍给出有限物径的几何像径。截流取轴上物点，入射方向在半角 1.5 mrad 的近轴圆锥内按立体角均匀分布。两孔直径分别为 100 和 30 μm。按两孔共同接受的角域算通过率，不计有限源宽、空间电荷和高阶像差。',
     aperture:
       '<b>物镜光阑与双级直流对中</b>　呈现钼（Mo）五孔推拉薄片（10 / 20 / 30 / 60 / 120 μm）、加热自清洁电极、可伸缩金属波纹管与上方两级直流对中线圈（Shift / Tilt）。<br>会聚半角按光阑至样品等效距离 L = 10 mm 估算（α ≈ d / 2L），相对束流按孔面积比（以 30 μm 为 1.0×），球差与衍射趋势分别按 α³ 与 1/α 相对标度示意。对中模式模拟上游偏心入射，展示如何用上下线圈解耦平移与倾角。',
+    scan: '<b>扫描线圈与支点</b>　用近轴主射线和两次等效偏转解释支点，不求解实际线圈场和物镜聚焦。上、下级到孔面的距离比为 145 : 72。双偏转时下级反向偏转，幅度为上级的 145/72 倍。青色磁场、蓝色横向受力按电子负电荷定向。横向放大，零件为教学装配。<br>下游等效限束孔只用于说明支点，首页选孔板位于扫描线圈上游。24 × 16 合成样品的灰度沿用前图。回扫消隐、时长放大，扫描驱动用相对量表示。<br><b>放大倍率</b>　XY 两级同比调整，设偏转与扫描电流成正比，物镜焦距固定。10 cm 为算例画幅。改用方形标样，保留逐行扫描的相对位置，以 16 行演示束路，右图预览 256 × 256 点的完整采样。两亮点中心距 36 nm，各自半高全宽 24 nm。琥珀色标尺表示束斑半高全宽，跨格数等于束斑宽度除以采样间距。用圆高斯束斑卷积、等间隔点采样，灰度范围固定。未计噪声、像差和样品相互作用。',
     selector:
       '<b>三级与四级偏转选孔</b>　多孔钼盘采用“中心主力孔（30 μm）+ 外围等半径环形 5 孔（7.5 / 10 / 20 / 60 / 120 μm）”排布。三级对称间距 b = c 下偏转比严格为 +1 : −2 : +1；四级上下双偏转比为 +1 : −1 : −1 : +1。<br>上述比例对应无回正误差的外围孔。参考孔偏置 500 μm，D1 至孔板 5 mm，物镜入口距 D1 为 13 mm。两、三级偏转面间隔 6 mm，四级偏转面位于 0、3、9、12 mm。近轴角以斜率表示。孔片厚度与孔径在三维图中为示意，剖面按平行束在两孔口的重叠计算，不计壁面散射。',
   };
@@ -75,7 +82,8 @@
     lens: ['结构', '磁场', '单电子', '聚焦'],
     condense: ['总览', '变焦锁焦', '结构'],
     aperture: ['选孔光圈', '电子对中', '结构'],
-    selector: ['三级 vs 四级', '环形多孔盘', '归轴与偏心'],
+    scan: ['XY 线圈', '扫描支点', '逐行扫描', '放大倍率'],
+    selector: ['偏转选孔', '多孔盘', '归轴与偏心'],
   };
 
   const PART_NOTES: Record<string, string> = {
@@ -99,6 +107,7 @@
     | LensStationState
     | CondenserStationState
     | ApertureStationState
+    | ScanState
     | SelectorStationState;
 
   function makeDefaultState(k: StationKind, sSeed: number): AnyStationState {
@@ -127,9 +136,14 @@
         z: 8.6,
       };
     }
+    if (k === 'scan') {
+      return { kind:'scan', mode:1, drive:100, spotNm:50, axis:'X', dual:true, direction:1, offset:73, fan:true, t:0,
+        play:false, particles:false, cut:true, labels:true, spread:0, part:'', preview:'', detail:'' };
+    }
     if (k === 'condense') {
       return {
         kind: 'condense',
+        detail: '',
         mode: 0,
         v1: 10,
         v2: 10,
@@ -147,6 +161,7 @@
     if (k === 'aperture') {
       return {
         kind: 'aperture',
+        detail: '',
         mode: 0,
         holeIdx: 2,
         shift: 0,
@@ -163,6 +178,7 @@
     }
     return {
       kind: 'selector',
+      detail: '',
       mode: 0,
       stages: chapterBridge.getInitialDeflectStages(),
       diskHole: 1,
@@ -190,32 +206,42 @@
         spread: st.spread,
       };
     }
+    if (st.kind === 'scan') {
+      const coil = st.mode===0;
+      return {
+        cy: coil ? 8 : st.detail ? -12.08 : -2.25,
+        fov: coil ? 19 : st.detail ? 12.3 : 29,
+        yaw: view==='3d' ? coil ? -.48 : -.2 : 0,
+        pitch: view==='top' ? 1.569 : view==='front' ? 0 : coil ? .96 : st.mode>=2 ? .44 : .28,
+        zoom:1, spread:0
+      };
+    }
     if (st.kind === 'condense') {
       return {
-        cy: -0.4,
-        fov: 33,
+        cy: st.detail === 'spray' ? -2 : st.detail === 'd2' ? 1 : st.detail === 'd3' ? -10 : -.4,
+        fov: st.detail === 'spray' ? 6 : st.detail ? 10 : 33,
         pitch: view === 'top' ? 1.56 : view === 'front' ? 0 : [0.18, 0.14, 0.26][st.mode] ?? 0.18,
-        yaw: view === '3d' ? [-0.28, -0.18, -0.36][st.mode] ?? -0.28 : 0,
+        yaw: st.detail ? 0 : view === '3d' ? [-0.28, -0.18, -0.36][st.mode] ?? -0.28 : 0,
         zoom: 1,
         spread: st.spread,
       };
     }
     if (st.kind === 'aperture') {
       return {
-        cy: 0.2,
-        fov: 29,
-        pitch: view === 'top' ? 1.56 : view === 'front' ? 0 : [0.28, 0.16, 0.3][st.mode] ?? 0.28,
-        yaw: view === '3d' ? [-0.32, -0.14, -0.4][st.mode] ?? -0.32 : 0,
+        cy: st.detail ? -1.6 : 0.2,
+        fov: st.detail ? 8.5 : 29,
+        pitch: view === 'top' ? 1.56 : view === 'front' ? 0 : st.detail ? .79 : [0.28, 0.16, 0.3][st.mode] ?? 0.28,
+        yaw: st.detail ? 0 : view === '3d' ? [-0.32, -0.14, -0.4][st.mode] ?? -0.32 : 0,
         zoom: 1,
         spread: st.spread,
         stripX: st.mode === 1 ? 0 : -APERTURE_HOLES[st.holeIdx].x,
       };
     }
     return {
-      cy: -0.2,
-      fov: 28,
-      pitch: view === 'top' ? 1.56 : view === 'front' ? 0 : [0.22, 0.82, 0.2][st.mode] ?? 0.22,
-      yaw: view === '3d' ? [-0.32, -0.36, -0.24][st.mode] ?? -0.32 : 0,
+      cy: st.detail ? 0 : st.mode === 1 ? 1.2 : -.2,
+      fov: st.detail ? 13 : st.mode === 1 ? 12 : 28,
+      pitch: view === 'top' ? 1.56 : view === 'front' ? 0 : [0.22, 1.08, 0.2][st.mode] ?? 0.22,
+      yaw: view === '3d' ? (st.detail ? -.12 : [-0.18, 0, -0.24][st.mode] ?? -0.32) : 0,
       zoom: 1,
       spread: st.spread,
     };
@@ -302,11 +328,15 @@
   let visible = false;
   let dirty = true;
   let userPinned = false;
+  let borrowed = false;
+  let sweepElapsed = 0;
+  let amplitudeMove: {from:number; to:number; elapsed:number} | null = null;
   let trackedLensKey = '';
 
   let lensCtrl: LensSceneController | null = null;
   let condenseCtrl: CondenserSceneController | null = null;
   let apertureCtrl: ApertureSceneController | null = null;
+  let scanCtrl: ReturnType<typeof createScanScene> | null = null;
   let selectorCtrl: SelectorSceneController | null = null;
 
   let stationRecord: RegisteredStation;
@@ -375,6 +405,11 @@
       Object.assign(s, makeDefaultState(kind, mode));
     }
     s.mode = mode;
+    if (s.kind !== 'lens') {
+      s.detail = '';
+      if (borrowed) s.labels = true;
+    }
+
     if (s.kind === 'lens') {
       s.slice = false;
       s.play = false;
@@ -389,6 +424,11 @@
       if (mode !== 2) s.pair = false;
       setDirection(mode === 1 ? 'front' : '3d');
       if (mode === 2 && lensCtrl) jumpLensZ(-1.8);
+    } else if (s.kind === 'scan') {
+      amplitudeMove = null;
+      s.play = false;
+      s.cut = true;
+      setDirection('3d');
     } else if (s.kind === 'condense') {
       s.part = '';
       s.preview = '';
@@ -423,10 +463,22 @@
       if (s.stages === 2) s.misalign = 0;
       setDirection('3d');
     }
+    if (s.kind !== 'lens' && matchMedia('(prefers-reduced-motion: reduce)').matches) s.play = false;
     ask(true);
   }
 
   function runCommand(cmd: string) {
+    if (cmd.startsWith('detail:') && s.kind !== 'lens') {
+      const value = cmd.slice(7);
+      if (s.kind === 'condense') s.detail = value === 'd2' || value === 'd3' || value === 'spray' ? value : '';
+      if (s.kind === 'aperture') s.detail = value === 'strip' ? value : '';
+      if (s.kind === 'selector') s.detail = value === 'bore' ? value : '';
+      s.cut = true;
+      s.part = s.preview = '';
+      setDirection('3d');
+      ask(true);
+      return;
+    }
     if (cmd === 'reset') {
       chooseMode(s.mode, true);
       return;
@@ -447,6 +499,22 @@
       to.zoom = clamp(to.zoom * (cmd === 'plus' ? 1.22 : 1 / 1.22), 0.6, 3.5);
       ask(true);
       return;
+    }
+    if (s.kind === 'scan') {
+      if (cmd.startsWith('width:')) {
+        const drive = Number(cmd.slice(6));
+        amplitudeMove = {from:s.drive, to:drive, elapsed:0};
+      }
+      if (cmd === 'X' || cmd === 'Y') s.axis = cmd;
+      if (cmd === 'reverse') s.offset *= -1;
+      if (cmd === 'single' || cmd === 'dual') s.dual = cmd === 'dual';
+      if (cmd === 'fan') s.fan = !s.fan;
+      if (cmd === 'sample') {
+        s.detail = s.detail ? '' : 'sample';
+        setDirection(s.detail ? 'top' : '3d');
+      }
+      if (cmd === 'play' && s.mode >= 2 && s.t >= lastTick) s.t = 0;
+      if (cmd === 'play') sweepElapsed = 0;
     }
     if (cmd === 'play') {
       if (s.kind === 'lens' && s.mode === 2 && s.t >= 0.999) s.t = 0;
@@ -538,7 +606,8 @@
       if (cmd === 'st2' || cmd === 'st3' || cmd === 'st4') {
         s.stages = Number(cmd.slice(2)) as 2 | 3 | 4;
         if (s.stages === 2) s.misalign = 0;
-        chapterBridge.syncDeflectUrl(s.stages);
+        if (borrowed) chapterBridge.syncInlineDeflectButtons(s.stages);
+        else chapterBridge.syncDeflectUrl(s.stages);
       }
       if (cmd.startsWith('dhole')) {
         s.diskHole = Number(cmd.slice(5));
@@ -554,7 +623,16 @@
   }
 
   function layoutLabels(raw: SceneLabel[], w: number, h: number): PlacedLabel[] {
-    if (Math.abs(m.yaw) >= 1.4 || m.pitch >= 1.15) return [];
+    if (Math.abs(m.yaw) >= 1.4 || Math.abs(m.pitch) >= 1.15) return [];
+    if (s.kind === 'aperture' && s.detail) {
+      if (Math.abs(m.yaw) > .6 || m.zoom < .9) return [];
+      return raw.filter(({xy:[x]}) => x > 22 && x < w-22).map((item) => {
+        const [x,y] = item.xy;
+        const right = x >= w/2;
+        const odd = raw.indexOf(item) % 2;
+        return { ...item, u:x, ex:x, k:clamp(y + (odd ? 1 : -1)*h*.21, 28, h-65), right };
+      });
+    }
     const placeSide = (items: SceneLabel[]) => {
       const minGap = 26;
       const topLim = 34;
@@ -625,7 +703,10 @@
     rulerVisible = false;
     vecTags = [];
 
-    if (s.kind === 'condense' && condenseCtrl) {
+    if (s.kind === 'scan' && scanCtrl) {
+      const out = scanCtrl.render(s, m);
+      placedLabels = layoutLabels(out.labels, out.w, out.h);
+    } else if (s.kind === 'condense' && condenseCtrl) {
       const out = condenseCtrl.render(s, m);
       condenseMetrics = out.metrics;
       placedLabels = layoutLabels(out.labels, out.w, out.h);
@@ -658,12 +739,32 @@
           keep = true;
         }
       } else {
-        s.t = (s.t + dt / 3600) % 1;
+        if (s.kind === 'scan') {
+          if (s.mode === 1) {
+            sweepElapsed += dt;
+            const distance = Math.floor(sweepElapsed / 16);
+            sweepElapsed %= 16;
+            s.offset = clamp(s.offset + s.direction * distance, -100, 100);
+            if (Math.abs(s.offset) === 100) s.direction = -Math.sign(s.offset);
+          } else {
+            s.t = Math.min(lastTick, s.t + dt / 78);
+            if (s.t === lastTick) s.play = false;
+          }
+        } else s.t = (s.t + dt / 3600) % 1;
         keep = true;
       }
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (s.kind==='scan' && amplitudeMove) {
+      const move = amplitudeMove;
+      move.elapsed += dt;
+      const u = reduced ? 1 : Math.min(1,move.elapsed/510);
+      const ease = u*u*(3-2*u);
+      s.drive = u===1 ? move.to : +(move.from*(move.to/move.from)**ease).toPrecision(3);
+      if (u===1) amplitudeMove = null;
+      keep = true;
+    }
     const keys = Object.keys(to) as (keyof ApertureCameraMotion)[];
     for (const k of keys) {
       const targetVal = to[k];
@@ -681,8 +782,9 @@
   }
 
   function orbit(dx: number, dy: number) {
-    m.yaw = to.yaw += dx;
-    m.pitch = to.pitch = clamp(to.pitch + dy, -1.52, 1.56);
+    // Start a manual orbit at the visible pose even during a camera transition.
+    m.yaw = to.yaw = m.yaw + dx;
+    m.pitch = to.pitch = clamp(m.pitch + dy, -1.52, 1.56);
     activeView = '';
     ask(true);
   }
@@ -736,6 +838,10 @@
   function onSliderInput(key: string, value: number) {
     if (chapterBridge.getExpandedStation() === stationRecord) {
       document.dispatchEvent(new CustomEvent('atlas-clear-tour-step'));
+    }
+    if (s.kind === 'scan') {
+      if (key==='drive') amplitudeMove = null;
+      if (key!=='drive' && key!=='spotNm') s.play = false;
     }
     (s as unknown as Record<string, unknown>)[key] = value;
     if (key === 'spread') {
@@ -808,9 +914,19 @@
       },
       chooseMode,
       runCommand,
-      getStateSnapshot: () => ({ ...s }),
+      getStateSnapshot: () => {
+        borrowed = true;
+        return { ...s, camera: { ...to }, view: activeView };
+      },
       restoreStateSnapshot: (snap) => {
-        Object.assign(s, snap);
+        borrowed = false;
+        amplitudeMove = null;
+        const {camera, view, ...state} = snap;
+        Object.assign(s, state);
+        Object.assign(to, camera);
+        Object.assign(m, camera);
+        activeView = view as typeof activeView;
+        if (s.kind === 'selector') chapterBridge.syncInlineDeflectButtons(s.stages);
         if (s.kind === 'aperture') {
           to.stripX = s.mode === 1 ? 0 : -APERTURE_HOLES[s.holeIdx].x;
         }
@@ -819,7 +935,7 @@
       patchState: (partial) => {
         Object.assign(s, partial);
         if (s.kind === 'selector' && typeof partial.stages === 'number') {
-          chapterBridge.syncDeflectUrl(partial.stages);
+          if (!borrowed) chapterBridge.syncDeflectUrl(partial.stages);
         }
         ask(true);
       },
@@ -843,6 +959,8 @@
       if (kind === 'lens') {
         fieldData = await ensureFieldDataset();
         lensCtrl = await getLensScene();
+      } else if (kind === 'scan') {
+        scanCtrl = createScanScene();
       } else if (kind === 'condense') {
         condenseCtrl = getCondenserScene();
       } else if (kind === 'aperture') {
@@ -852,6 +970,7 @@
       }
       if (disposed) return;
       ready = true;
+      if (s.kind !== 'lens' && matchMedia('(prefers-reduced-motion: reduce)').matches) s.play = false;
       if (s.kind === 'lens' && s.mode === 2) {
         recalcLens();
         jumpLensZ(-1.8);
@@ -867,7 +986,7 @@
       ([entry]) => {
         visible = entry.isIntersecting;
         if (!visible && chapterBridge.getExpandedStation() !== stationRecord) {
-          if (kind === 'lens') s.play = false;
+          if (kind === 'lens' || kind === 'scan') s.play = false;
           if (chapterBridge.getLiveStation() === stationRecord) freezeCanvas();
         } else {
           ask();
@@ -908,6 +1027,7 @@
     <div
       class="bench"
       data-kind={kind}
+      data-closeup={s.kind === 'lens' ? '' : s.detail}
       data-mode={s.mode}
       bind:this={benchEl}
       onclick={(e) => {
@@ -980,6 +1100,38 @@
         </div>
       </div>
 
+      {#if s.kind === 'scan'}
+        <div class="scan-key">
+          {#if s.mode===0}
+            <span>亮铜为通电绕组 · 虚线为零电流束路</span><span>青绿为磁场，蓝色为受力</span>
+          {:else if s.mode===1}
+            <span>橙线为当前束路，蓝箭头为偏转方向</span><span>下游等效孔 · 横向放大</span>
+          {:else if s.mode===3}
+            <span>物镜焦距固定 · 青框为扫描范围</span><span>方形标样 · 16 行演示 · 256² 采样预览</span>
+          {:else}
+            <span>双偏转 · 逐点写入</span><span>{s.detail ? '橙圈为落点，青圈为消隐时的指令位置' : '橙线标出本行已扫范围'}</span>
+          {/if}
+        </div>
+      {:else if s.kind !== 'lens' && (s.kind === 'selector' ? s.mode === 0 : s.mode !== 2)}
+        <div class="optics-views" role="group" aria-label="观察位置">
+          <button type="button" data-detail="" aria-pressed={!s.detail} onclick={() => runCommand('detail:')}>全景</button>
+          {#each (s.kind === 'condense'
+            ? [['d2','第一束腰 d₂'], ['spray','喷射光阑'], ['d3','第二束腰 d₃']]
+            : s.kind === 'aperture' ? [['strip','放大五孔条']] : [['bore','剖开孔道']]) as [key, title]}
+            <button type="button" data-detail={key} aria-pressed={s.detail === key}
+              onclick={() => runCommand('detail:' + key)}>{title}</button>
+          {/each}
+          <small>
+            {#if s.kind === 'condense'}
+              {s.detail === 'spray' ? '橙点标出被挡住的电子' : s.detail ? '青绿环标出像面 · 横向放大' : '沿光轴向下看两次成像'}
+            {:else if s.kind === 'aperture'}
+              {s.detail ? (s.mode === 0 ? '点孔径换孔 · 孔径分档放大' : '固定 30 μm 孔 · 橙点为截停位置') : '青绿环标出所选微孔'}
+            {:else}
+              {s.detail ? (s.cut ? '橙红点为撞壁位置 · 横纵异尺' : '孔道外观 · 横纵异尺') : '蓝箭头为偏转方向 · 括号内为相对偏转量'}
+            {/if}
+          </small>
+        </div>
+      {/if}
       <div class="workspace">
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
@@ -1022,11 +1174,21 @@
 
           <div class="tags">
             {#each placedLabels as item}
+              {#if item.id.startsWith('hole') || item.id.startsWith('dhole')}
+                <button type="button" class="hole-label" aria-label={'选孔 ' + item.text}
+                  aria-pressed={s.kind === 'aperture' ? item.id === 'hole' + s.holeIdx : s.kind === 'selector' && item.id === 'dhole' + s.diskHole}
+                  style={s.kind === 'aperture'
+                    ? `top:${item.k - (item.k > item.xy[1] ? 0 : 24)}px;left:${item.ex}px;transform:translateX(-50%)`
+                    : `top:${item.k - 24}px;${item.right ? 'right' : 'left'}:16px`}
+                  onclick={() => runCommand(item.id)}>{item.text}</button>
+              {:else}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <span
                 data-part={item.id}
-                style={`top:${(item.k - 20).toFixed(1)}px;${item.right ? 'right' : 'left'}:16px`}
+                style={s.kind === 'aperture' && s.detail
+                  ? `top:${item.k - (item.k > item.xy[1] ? 0 : 20)}px;left:${item.ex}px;transform:translateX(-50%)`
+                  : `top:${(item.k - 20).toFixed(1)}px;${item.right ? 'right' : 'left'}:16px`}
                 onpointerenter={(e) => {
                   if (item.id && e.pointerType === 'mouse') {
                     s.preview = item.id;
@@ -1045,6 +1207,7 @@
               >
                 {item.text}
               </span>
+              {/if}
             {/each}
             {#each vecTags as vt}
               <i
@@ -1085,7 +1248,9 @@
           {/if}
         </div>
 
-        {#if !(s.kind === 'lens' && s.mode === 0)}
+        {#if s.kind === 'scan' && s.mode===3}
+          <Magnification state={s}/>
+        {:else if !(s.kind === 'lens' && s.mode === 0)}
           <div class="inspection">
             {#if s.kind === 'lens'}
               <LensInspector
@@ -1102,6 +1267,8 @@
               <CondenserInspector state={s} metrics={condenseMetrics} />
             {:else if s.kind === 'aperture'}
               <ApertureInspector state={s} metrics={apertureMetrics} />
+            {:else if s.kind === 'scan'}
+              <DualDeflectionFigure state={s} />
             {:else if s.kind === 'selector'}
               <SelectorInspector {seed} state={s} metrics={selectorMetrics} />
             {/if}
@@ -1110,7 +1277,11 @@
       </div>
 
       <div class="controls">
-        {#if s.kind === 'lens'}
+        {#if s.kind === 'scan' && s.mode===3}
+          <MagnificationControls state={s} run={runCommand} input={onSliderInput} />
+        {:else if s.kind === 'scan'}
+          <ScanControls state={s} run={runCommand} input={onSliderInput} />
+        {:else if s.kind === 'lens'}
           {#if s.mode === 0}
             <button type="button" data-ui="cut" aria-pressed={s.cut} onclick={() => runCommand('cut')}>剖切</button>
             <button type="button" data-ui="bare" aria-pressed={s.bare} onclick={() => runCommand('bare')}>仅线圈</button>
@@ -1280,7 +1451,7 @@
                   aria-label="C1 像距 v₁"
                   data-key="v1"
                   min="8"
-                  max="50"
+                  max="56"
                   step="1"
                   value={s.v1}
                   oninput={(e) => onSliderInput('v1', +e.currentTarget.value)}
@@ -1368,7 +1539,9 @@
               <button type="button" data-ui="play" onclick={() => runCommand('play')}>
                 {s.play ? '暂停' : '播放'}
               </button>
-              <button type="button" data-ui="cut" aria-pressed={s.cut} onclick={() => runCommand('cut')}>剖切</button>
+              {#if !s.detail}
+                <button type="button" data-ui="cut" aria-pressed={s.cut} onclick={() => runCommand('cut')}>剖切</button>
+              {/if}
               <button type="button" data-ui="labels" aria-pressed={s.labels} onclick={() => runCommand('labels')}>标注</button>
             </div>
           {:else if s.mode === 1}
@@ -1403,9 +1576,12 @@
               </label>
             </div>
             <div class="ctrl-row">
+              <button type="button" data-ui="play" onclick={() => runCommand('play')}>{s.play ? '暂停' : '播放'}</button>
               <button type="button" data-ui="alignZero" onclick={() => runCommand('alignZero')}>一键对中</button>
               <button type="button" data-ui="alignMiss" onclick={() => runCommand('alignMiss')}>模拟偏心</button>
-              <button type="button" data-ui="cut" aria-pressed={s.cut} onclick={() => runCommand('cut')}>剖切</button>
+              {#if !s.detail}
+                <button type="button" data-ui="cut" aria-pressed={s.cut} onclick={() => runCommand('cut')}>剖切</button>
+              {/if}
             </div>
           {:else}
             <button type="button" data-ui="cut" aria-pressed={s.cut} onclick={() => runCommand('cut')}>剖切</button>
@@ -1473,6 +1649,7 @@
               {/each}
             </div>
             <div class="ctrl-row">
+              <button type="button" data-ui="play" onclick={() => runCommand('play')}>{s.play ? '暂停' : '播放'}</button>
               <button type="button" data-ui="st2" aria-pressed={s.stages === 2} onclick={() => runCommand('st2')}>两级</button>
               <button type="button" data-ui="st3" aria-pressed={s.stages === 3} onclick={() => runCommand('st3')}>三级</button>
               <button type="button" data-ui="st4" aria-pressed={s.stages === 4} onclick={() => runCommand('st4')}>四级</button>
@@ -1519,6 +1696,7 @@
               {/if}
             </div>
             <div class="ctrl-row">
+              <button type="button" data-ui="play" onclick={() => runCommand('play')}>{s.play ? '暂停' : '播放'}</button>
               <button type="button" data-ui="st2" aria-pressed={s.stages === 2} onclick={() => runCommand('st2')}>
                 两级（留倾角）
               </button>
@@ -1531,6 +1709,11 @@
 
       <div class="explain" hidden={!showInfo}>{@html INFO_TEXT[kind]}</div>
     </div>
+    {#if s.kind === 'scan' && s.mode===3}
+      <small>电流滑块按对数刻度调节。屏幕宽度取原文算例。束斑以半高全宽（FWHM）表示，灰度标尺固定。</small>
+    {:else if id === 'pivot'}
+      <small>支点用下游等效限束孔示意。首页的选孔板在线圈上游。这里省略物镜聚焦，截停后的虚线仅为几何延长。</small>
+    {/if}
     {#if id === 'lens3'}
       <small>
         聚焦与束斑截面观察：外圈电子比近轴更早交汇。

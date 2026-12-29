@@ -113,7 +113,7 @@
       st.restoreStateSnapshot(snap);
     }
     if (slot && bench) {
-      slot.append(bench);
+      slot.prepend(bench);
       slot.style.height = '';
     }
     document.dispatchEvent(new CustomEvent('atlas-expand-change'));
@@ -124,7 +124,7 @@
 
     if (st) {
       st.markDirty();
-      if (!st.isVisible() && st.kind === 'lens') st.stopPlayback();
+      if (!st.isVisible() && (st.kind === 'lens' || st.kind === 'scan')) st.stopPlayback();
       requestAnimationFrame(() => {
         st.markDirty();
         chapterBridge.requestTick();

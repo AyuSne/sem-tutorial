@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { chapterBridge } from '@/stores/chapter-bridge';
+  import { grayAt, tickForPixel } from '@/physics/scan-optics';
   import { onMount } from 'svelte';
 
   let pixelIndex = $state(154);
@@ -10,14 +12,7 @@
   const pixels: { x: number; y: number; fill: string }[] = [];
   for (let j = 0; j < 16; j++) {
     for (let i = 0; i < 24; i++) {
-      const r = Math.hypot(i - 8, j - 8);
-      const r2 = Math.hypot(i - 16.5, j - 5);
-      const c =
-        42 +
-        Math.round(
-          (r < 5 ? 135 + 10 * (7 - j) : r2 < 3.3 ? 124 + 16 * (5 - j) : 0) +
-            12 * Math.sin(i * 32 + j * 13)
-        );
+      const c = grayAt(i, j);
       pixels.push({ x: i * 11, y: j * 11, fill: `rgb(${c},${c},${c})` });
     }
   }
@@ -148,6 +143,17 @@
       />
       <output>{cur.i + 1} , {cur.j + 1}</output>
     </label>
+    <button type="button" onclick={() => {
+      stop();
+      const lab = chapterBridge.getStation('pivot');
+      if (!lab) {
+        document.getElementById('pivot')?.scrollIntoView({block:'center'});
+        return;
+      }
+      lab.openExpanded(true);
+      lab.chooseMode(2, true);
+      lab.patchState({t:tickForPixel(pixelIndex)});
+    }}>在三维中看这一点</button>
     <button
       type="button"
       onclick={() => {
