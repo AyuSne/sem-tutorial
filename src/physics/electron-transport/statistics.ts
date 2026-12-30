@@ -1,3 +1,4 @@
+import { bin3d, type Volume } from './volume.ts';
 import type { materials } from './model.ts';
 import type { Point } from './transport.ts';
 
@@ -28,6 +29,7 @@ function channel(grid: number) {
 }
 
 export class Accumulator {
+  volume?: Volume;
   project?: (channel:number,x:number,y:number,weight:number)=>void;
   count = 0;
   bse = 0;
@@ -71,6 +73,7 @@ export class Accumulator {
     else l.overflow += detected;
   }
   deposit(x: number, y: number, z: number, de: number) {
+    if (this.volume) bin3d(this.volume, this.span, x, y, z, de);
     this.add(0, x, y, z, de, de);
   }
   segment(s: number[], i: number, bse: boolean) {

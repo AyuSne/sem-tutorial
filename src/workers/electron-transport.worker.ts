@@ -1,3 +1,4 @@
+import { volumeData } from '../physics/electron-transport/volume.ts';
 import { simulation } from '../physics/electron-transport/transport.ts';
 import { modelVersion } from '../physics/electron-transport/model.ts';
 import { protocolVersion, type Job, type Result } from './transport-protocol.ts';
@@ -11,6 +12,7 @@ self.onmessage = ({ data: job }: MessageEvent<Job | null>) => {
   try {
     if (job.modelVersion !== modelVersion || job.protocolVersion !== protocolVersion) return fail();
     const sim = simulation(job.input);
+    if (job.volume) sim.stats.volume = volumeData();
     function next() {
       if (job !== current) return;
       try {

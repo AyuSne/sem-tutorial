@@ -7,6 +7,7 @@ export type Job = {
   revision: number;
   input: Input;
   target: number;
+  volume?: boolean;
   protocolVersion: number;
   modelVersion: string;
 };

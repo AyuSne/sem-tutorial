@@ -19,10 +19,12 @@
   import { accept, protocolVersion, type Job, type Result } from '../../workers/transport-protocol';
   import { jump, listen, nm, save, restore } from './shared';
   import { plot } from './projection';
+  import Volume from './Volume.svelte';
   export let lab: HTMLElement;
   let origin: ReturnType<typeof point> | undefined;
   const initial = { ...baseline, mode: 0, layer: 0, az: 0, fixed: false, surface: false, step: 1 };
   const carry = take<typeof initial>('transport');
+  let volumeView = !carry;
   let v = carry ? { ...initial, ...carry } : restore('mc', initial),
     canvas: HTMLCanvasElement,
     stats: Accumulator | undefined,
@@ -37,6 +39,7 @@
   function run(target = 4096) {
     clearTimeout(timer);
     job = {
+      volume: true,
       protocolVersion,
       modelVersion,
       instanceId,
@@ -76,6 +79,7 @@
       busy = data.phase !== 'complete';
     };
     const stop = listen(lab, (a) => {
+      volumeView = ['cloud', 'low', 'high', 'C', 'Au'].includes(a);
       origin = undefined;
       v = { ...initial };
       if (a === 'low' || a === 'high') {
@@ -99,7 +103,7 @@
       run();
     });
     const observer = new ResizeObserver(() => {
-      if (stats) plot(canvas, stats, v.layer, v.mode, v.step, v.az, v.fixed, v.surface, v.tilt);
+      if (!volumeView && stats && canvas) plot(canvas, stats, v.layer, v.mode, v.step, v.az, v.fixed, v.surface, v.tilt);
     });
     observer.observe(lab);
     const io = new IntersectionObserver((entries) => {
@@ -122,7 +126,7 @@
     };
   });
   $: save('mc', v);
-  $: if (stats && canvas) plot(canvas, stats, v.layer, v.mode, v.step, v.az, v.fixed, v.surface, v.tilt);
+  $: if (!volumeView && stats && canvas) plot(canvas, stats, v.layer, v.mode, v.step, v.az, v.fixed, v.surface, v.tilt);
   $: m = stats && measures(stats);
   $: l = stats?.layers[v.layer];
   $: trace = stats?.traces[0];
@@ -150,7 +154,11 @@
     );
 </script>
 
-<div class="row">
+<div class="row transport-tabs">
+  <button aria-pressed={volumeView} on:click={()=>volumeView=true}>三维作用体积</button>
+  <button aria-pressed={!volumeView} on:click={()=>volumeView=false}>统计剖面与信号</button>
+</div>
+<div class="row transport-inputs">
   {#if origin}
     <small>选点 {origin.id} · {origin.material}（{origin.x.toFixed(3)}, {origin.y.toFixed(3)} µm）。下图用均匀块体解释信号范围，无法还原单个像素的真实轨迹。</small>
     <button on:click={(event)=>jump(event.currentTarget,'counting','focus')}>回到计数 ↓</button>
@@ -190,6 +198,9 @@
       }}
     />{v.tilt}°
   </label>
+  {#if volumeView}
+    <label><input style="width:auto" type="checkbox" bind:checked={v.fixed}/>锁定标尺</label>
+  {/if}
   <button
     on:click={() => {
       v = { ...initial };
@@ -199,6 +210,15 @@
     恢复原例
   </button>
 </div>
+{#if volumeView}
+  <div aria-busy={busy} class="volume-wrap">
+    {#if stats?.volume}
+      <Volume {stats} fixed={v.fixed} tilt={v.tilt}/>
+    {:else}
+      <div class="waiting">{error||'正在计算散射路径与沉积分布…'}</div>
+    {/if}
+  </div>
+{:else}
 <div class="row">
   {#each channels as ch, k}<button
       aria-pressed={v.layer === k}
@@ -249,6 +269,7 @@
 {:else if v.mode === 2}<label>
     投影方位<input type="range" min="-180" max="180" bind:value={v.az} />{v.az}°
   </label>{/if}
+{/if}
 {#if transportNote(v.element, v.keV)}<div class="hint">{transportNote(v.element, v.keV)}</div>{/if}
 {#if stats && m && l}
   <div class="readout">
@@ -258,7 +279,7 @@
       统计 {stats.count.toLocaleString()} 颗{busy ? ' · 预览' : ''}
     </span>
   </div>
-  {#if v.layer > 0}<div class="readout">
+  {#if !volumeView && v.layer > 0}<div class="readout">
       {v.layer === 3 ? '最深处 / 末散射' : '产生 / 逃逸'} D90　{nm(depthAt(l.source, stats.span))} / {nm(
         depthAt(l.emitted, stats.span),
       )}　{v.layer === 3 ? '出射点' : '贡献'} R90　{nm(
@@ -266,6 +287,7 @@
       )}
     </div>{/if}
 {/if}
+{#if !volumeView}
 {#if v.layer === 4}<div>
     {v.element}
     {mat.line} · 激发阈值 {mat.edge / 1000} keV · {v.keV * 1000 <= mat.edge
@@ -282,6 +304,7 @@
     ? '深度分布'
     : '统计权重'}。深度曲线按各自峰值归一。落点符号放大，采用点入射。
 </div>
+{/if}
 <div class="row">
   <button disabled={busy} on:click={() => run(16384)}>精算 16,384 颗</button><button
     on:click={() => {
@@ -293,7 +316,7 @@
   </button><small>种子 {v.seed} · {modelVersion}</small>
 </div>
 
-{#if v.layer >= 1 && v.layer <= 3}<a
+{#if !volumeView && v.layer >= 1 && v.layer <= 3}<a
     class="l5-transfer"
     data-cross-chapter-link
     data-origin-anchor="ch05-transport-lab"
@@ -318,3 +341,14 @@
   >
     对比第四篇 {+v.keV.toFixed(6)} keV 束减速方案{v.tilt ? "（改用正入射）" : ""} ↗
   </a>{/if}
+
+<style>
+ .transport-tabs{font-size:15px}
+ .transport-inputs{font-size:14px}
+ .waiting{height:clamp(410px,58cqw,620px);display:grid;place-content:center;color:var(--dim)}
+ @container(max-width:650px){
+   .transport-tabs,.transport-inputs{font-size:13px;gap:3px 10px}
+   .transport-tabs button{padding:0}
+   .transport-inputs label{gap:4px}
+ }
+</style>
