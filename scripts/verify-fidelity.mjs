@@ -139,7 +139,7 @@ for (const meta of CHAPTER_CATALOG) {
       7: { paths: ['vacuum', 'charge', 'motion', 'surface', 'diagnosis'], expected: 19 },
       2: { paths: ["assembly","barrier","wehnelt","anodes","origin","compare"], expected: 28 },
       1: { paths: ['scale','room','birth','relief','zoom'], expected: 19 },
-      4: { paths: ['spot', 'offaxis', 'tradeoff', 'deceleration'], expected: 26 },
+      4: { paths: ['spot', 'offaxis', 'tradeoff', 'deceleration'], expected: 31 },
       5: { paths: ['transport', 'chamber', 'contrast', 'counting'], expected: 16 },
       6: { paths: ['resolution', 'sampling', 'scan', 'budget', 'metrology'], expected: 18 },
     }[meta.number];

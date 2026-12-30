@@ -9,7 +9,7 @@
     "index:search": "node scripts/index-search.mjs",
     "preview": "astro preview",
     "check": "astro check",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "astro sync && tsc --noEmit",
     "test": "vitest run",
     "convert:ch03": "node scripts/convert-chapter.mjs 03",
     "convert:chapters": "node scripts/convert-chapter.mjs --all",

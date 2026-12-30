@@ -19,6 +19,7 @@
   import { target } from '../../physics/imaging/response';
   import { listen, restore, save } from '../ch05/shared';
   import View from '../ch06/View.svelte';
+  import StigStudy from './StigStudy.svelte';
   import FocusStudy from './FocusStudy.svelte';
   import { focusActions, focusPreset, initialFocus } from '@/physics/aberration/focus-study';
   import { createSpotScene } from './spot-scene';
@@ -89,12 +90,15 @@
         ...init, yaw: 0, pitch: 78, useAstig: true, useSpherical: false, parasiticAstigNm: 700,
       } : init);
 
+  let stig = false;
   let guided = !carry && !octupoleView;
   let setting = initialFocus('spherical');
   let initialRing=.72;
   let initialEnergy=1;
   let revision=0;
   function route(name:string) {
+    stig=name==='stig-study';
+    if(stig){guided=true;return}
     if (focusActions.includes(name)) {
       guided=true;
       ({setting,initialRing,initialEnergy}=focusPreset(name));
@@ -467,12 +471,15 @@
 </script>
 
 <div class="focus-tabs">
-  <button aria-pressed={guided && setting.effect==='spherical'} on:click={()=>route('outer')}>球差 · 入射位置</button>
-  <button aria-pressed={guided && setting.effect==='chromatic'} on:click={()=>route('chromatic-1kv')}>色差 · 电子能量</button>
+  <button aria-pressed={guided && !stig && setting.effect==='spherical'} on:click={()=>route('outer')}>球差 · 入射位置</button>
+  <button aria-pressed={stig} on:click={()=>route('stig-study')}>像散 · 八极校正</button>
+  <button aria-pressed={guided && !stig && setting.effect==='chromatic'} on:click={()=>route('chromatic-1kv')}>色差 · 电子能量</button>
   <button aria-pressed={!guided && v.viewMode==='focal'} on:click={()=>route('advanced')}>综合调节</button>
-  <button aria-pressed={!guided && v.viewMode==='rk4'} on:click={()=>route(guided && setting.effect==='chromatic'?'chromatic-paradox':'rk4')}>磁场追迹</button>
+  <button aria-pressed={!guided && v.viewMode==='rk4'} on:click={()=>route(guided && !stig && setting.effect==='chromatic'?'chromatic-paradox':'rk4')}>磁场追迹</button>
 </div>
-{#if guided}
+{#if stig}
+  <StigStudy/>
+{:else if guided}
   {#key revision}<FocusStudy {setting} {initialRing} {initialEnergy}/>{/key}
 {:else}
 {#if v.fromNote}
