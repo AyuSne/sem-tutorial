@@ -12,7 +12,6 @@
     zoneCounts: Record<BeamZoneId, number>;
     baseUrl: string;
     onSelectZone: (zone: 'all' | BeamZoneId) => void;
-    onHoverZone?: (zone: BeamZoneId | null) => void;
   }
 
   let {
@@ -21,7 +20,6 @@
     zoneCounts,
     baseUrl,
     onSelectZone,
-    onHoverZone,
   }: Props = $props();
 
   const normBase = $derived(baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
@@ -46,23 +44,13 @@
 
   const isFullChain = $derived(focusedZone === 'full-chain');
 
-  const activeBox = $derived.by(() => {
-    if (!focusedSpec) return { top: 18, height: 76, visible: false };
-    return {
-      top: focusedSpec.yStart,
-      height: focusedSpec.yEnd - focusedSpec.yStart,
-      visible: true,
-    };
-  });
+  function zoneBoxFor(spec: BeamZoneSpec | null) {
+    if (!spec) return { top: 18, height: 76, visible: false };
+    return { top: spec.yStart, height: spec.yEnd - spec.yStart, visible: true };
+  }
 
-  const selectedBox = $derived.by(() => {
-    if (!selectedSpec) return { top: 18, height: 76, visible: false };
-    return {
-      top: selectedSpec.yStart,
-      height: selectedSpec.yEnd - selectedSpec.yStart,
-      visible: true,
-    };
-  });
+  const activeBox = $derived(zoneBoxFor(focusedSpec));
+  const selectedBox = $derived(zoneBoxFor(selectedSpec));
 
   function toggleZone(id: BeamZoneId) {
     if (selectedZone === id) onSelectZone('all');
@@ -71,12 +59,10 @@
 
   function handleZoneEnter(id: Exclude<BeamZoneId, 'full-chain'>) {
     hoveredDiagramZone = id;
-    onHoverZone?.(id);
   }
 
   function handleZoneLeave() {
     hoveredDiagramZone = null;
-    onHoverZone?.(null);
   }
 </script>
 

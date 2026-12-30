@@ -285,6 +285,9 @@ dialog.search-dialog {
 }
 
 .term-role {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 12px;
   color: var(--dim);
   white-space: nowrap;

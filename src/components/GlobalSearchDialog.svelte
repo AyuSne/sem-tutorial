@@ -457,7 +457,10 @@
                       <span class="term-code">{term.abbr.join(' / ')}</span>
                     {/if}
                   </a>
-                  <span class="term-role primary">{INDEX_KIND_LABELS[term.kind]} · 第{CHAPTER_CATALOG[term.primary.chapterNumber - 1]?.zhNum}篇</span>
+                  <span class="term-role primary">
+                    <span>{INDEX_KIND_LABELS[term.kind]}</span>
+                    <span>第{CHAPTER_CATALOG[term.primary.chapterNumber - 1]?.zhNum}篇</span>
+                  </span>
                 </div>
                 <p class="term-hit-summary">{term.summary}</p>
                 <div class="term-hit-links">
@@ -470,13 +473,13 @@
                   >
                     {term.primary.label}
                   </a>
-                  {#if term.homeQuery && term.homeLabel}
+                  {#if term.homeTarget}
                     <a
-                      href={`${normBase}${term.homeQuery}`}
+                      href={`${normBase}${term.homeTarget.query}`}
                       class="term-jump"
                       onclick={closeSearch}
                     >
-                      <em>整机</em>{term.homeLabel.replace(/^整机\s*·\s*/, '')}
+                      <em>整机</em>{term.homeTarget.label}
                     </a>
                   {/if}
                   {#each term.related as rel}

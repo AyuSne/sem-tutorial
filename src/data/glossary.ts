@@ -1,6 +1,5 @@
 // 全书类型化索引库（91 项，覆盖设备部件、物理概念、像差与伪影、成像方法与核心公式）。
 // 所有 (slug, anchor) 与 insideDetails 均由 scripts/verify-fidelity.mjs 校验真实 DOM。
-import type { ColumnRegionId } from '../instrument/reference-column.ts';
 import {
   BEAM_ZONES,
   BEAM_ZONE_LABELS,
@@ -22,27 +21,6 @@ export {
   INDEX_KIND_ORDER,
 };
 export type { BeamZoneId, BeamZoneSpec, IndexKind };
-
-export type TermTopic =
-  | 'imaging'
-  | 'source'
-  | 'optics'
-  | 'aberration'
-  | 'interaction'
-  | 'sampling'
-  | 'vacuum'
-  | 'math';
-
-export const TERM_TOPIC_LABELS: Record<TermTopic, string> = {
-  imaging: '成像原理',
-  source: '电子源与电子枪',
-  optics: '透镜、光阑与扫描',
-  aberration: '像差与束流减速',
-  interaction: '相互作用与探测',
-  sampling: '分辨率与采样',
-  vacuum: '真空与伪影',
-  math: '核心数学推导',
-};
 
 export type TargetRole =
   | 'primary'
@@ -74,6 +52,11 @@ export interface TermTargetRef {
   insideDetails?: boolean;
 }
 
+export interface HomeInstrumentTarget {
+  query: string;
+  label: string;
+}
+
 export interface GlossaryTerm {
   id: string;
   zhName: string;
@@ -83,7 +66,6 @@ export interface GlossaryTerm {
   aliases: readonly string[];
   pinyin: string;
   kind: IndexKind;
-  topic: TermTopic;
   beamZone: BeamZoneId;
   beamOrder?: number;
   formula?: string;
@@ -91,9 +73,7 @@ export interface GlossaryTerm {
   primary: TermTargetRef;
   related: readonly TermTargetRef[];
   relatedTermIds: readonly string[];
-  columnRegionId?: ColumnRegionId;
-  homeQuery?: string;
-  homeLabel?: string;
+  homeTarget?: HomeInstrumentTarget;
 }
 
 export const CORE_GLOSSARY: readonly GlossaryTerm[] = [

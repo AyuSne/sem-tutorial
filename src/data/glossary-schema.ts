@@ -1,26 +1,36 @@
 // 全书索引库严格 Zod Schema 校验，供 Vitest 与 scripts/verify-fidelity.mjs 共用。
 import { z } from 'zod';
 import { CHAPTER_CATALOG } from './catalog.ts';
-import { CORE_GLOSSARY } from './glossary.ts';
+import {
+  BEAM_ZONES,
+  CORE_GLOSSARY,
+  INDEX_KIND_ORDER,
+  TARGET_ROLE_LABELS,
+  type BeamZoneId,
+  type IndexKind,
+  type TargetRole,
+} from './glossary.ts';
 
 const validSlugs = new Set(CHAPTER_CATALOG.map((c) => c.slug));
+const targetRoles = Object.keys(TARGET_ROLE_LABELS) as [TargetRole, ...TargetRole[]];
+const indexKinds = [...INDEX_KIND_ORDER] as [IndexKind, ...IndexKind[]];
+const beamZoneIds: [BeamZoneId, ...BeamZoneId[]] = [
+  'full-chain',
+  ...BEAM_ZONES.map((z) => z.id),
+];
 
 export const TermTargetRefSchema = z.object({
   chapterNumber: z.number().int().min(1).max(8),
   slug: z.string().refine((s) => validSlugs.has(s), { message: '未知章节 slug' }),
   anchor: z.string().min(1),
   label: z.string().min(1),
-  role: z.enum([
-    'primary',
-    'intuition',
-    'principle',
-    'derivation',
-    'proof',
-    'experiment',
-    'impact',
-    'instrument',
-  ]),
+  role: z.enum(targetRoles),
   insideDetails: z.boolean().optional(),
+});
+
+export const HomeInstrumentTargetSchema = z.object({
+  query: z.string().startsWith('?'),
+  label: z.string().min(1),
 });
 
 export const GlossaryTermSchema = z.object({
@@ -31,28 +41,8 @@ export const GlossaryTermSchema = z.object({
   symbols: z.array(z.string()),
   aliases: z.array(z.string()),
   pinyin: z.string().min(1),
-  kind: z.enum(['component', 'concept', 'artifact', 'method', 'formula']),
-  topic: z.enum([
-    'imaging',
-    'source',
-    'optics',
-    'aberration',
-    'interaction',
-    'sampling',
-    'vacuum',
-    'math',
-  ]),
-  beamZone: z.enum([
-    'gun',
-    'condenser',
-    'aperture',
-    'scan',
-    'objective',
-    'detectors',
-    'stage',
-    'vacuum',
-    'full-chain',
-  ]),
+  kind: z.enum(indexKinds),
+  beamZone: z.enum(beamZoneIds),
   beamOrder: z.number().int().positive().optional(),
   formula: z.string().min(1).optional(),
   summary: z.string().min(10),
@@ -61,20 +51,7 @@ export const GlossaryTermSchema = z.object({
   }),
   related: z.array(TermTargetRefSchema),
   relatedTermIds: z.array(z.string()),
-  columnRegionId: z
-    .enum([
-      'beam-chain',
-      'gun',
-      'condenser-column',
-      'objective',
-      'detectors',
-      'stage',
-      'vacuum',
-      'objective-math',
-    ])
-    .optional(),
-  homeQuery: z.string().startsWith('?').optional(),
-  homeLabel: z.string().min(1).optional(),
+  homeTarget: HomeInstrumentTargetSchema.optional(),
 });
 
 export function validateGlossaryIntegrity(): { ok: boolean; errors: string[] } {
@@ -105,10 +82,6 @@ export function validateGlossaryIntegrity(): { ok: boolean; errors: string[] } {
       if (term.beamZone === 'full-chain') {
         errors.push(`设备部件 ${term.id} 不能使用 full-chain 光路区段`);
       }
-    }
-
-    if (Boolean(term.homeQuery) !== Boolean(term.homeLabel)) {
-      errors.push(`条目 ${term.id} 的 homeQuery 与 homeLabel 必须成对出现`);
     }
 
     const primaryMeta = CHAPTER_CATALOG.find((c) => c.slug === term.primary.slug);

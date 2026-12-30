@@ -1,10 +1,9 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { CHAPTER_CATALOG, getChapterPath } from '@/data/catalog';
+  import { getChapterPath } from '@/data/catalog';
   import {
     BEAM_ZONES,
     BEAM_ZONE_LABELS,
-    CORE_GLOSSARY,
     INDEX_KIND_LABELS,
     INDEX_KIND_ORDER,
     TARGET_ROLE_LABELS,
@@ -12,6 +11,7 @@
     getBeamZoneCounts,
     getTermById,
     type BeamZoneId,
+    type BeamZoneSpec,
     type GlossarySortMode,
     type GlossaryTerm,
     type IndexKind,
@@ -43,19 +43,21 @@
   let sortMode = $state<GlossarySortMode>('beam');
   let filterText = $state('');
 
+  let hydrated = $state(false);
   let expandedId = $state<string | null>(null);
   let hoveredId = $state<string | null>(null);
   let pulsedId = $state<string | null>(null);
+  let hoverTimer: ReturnType<typeof setTimeout> | null = null;
   let pulseTimer: ReturnType<typeof setTimeout> | null = null;
 
   let searchInputEl = $state<HTMLInputElement | null>(null);
   let tabListEl = $state<HTMLDivElement | null>(null);
   let indicatorLeft = $state(0);
+  let indicatorTop = $state(0);
   let indicatorWidth = $state(0);
   let indicatorReady = $state(false);
   let urlHydrated = false;
 
-  // 用于纵剖图的各区段计数：跟随当前检索词与类别筛选，方便判断每段命中多少条
   const zoneSourceEntries = $derived.by(() =>
     filterGlossaryEntries({
       kind: activeKind,
@@ -67,7 +69,6 @@
 
   const zoneCounts = $derived(getBeamZoneCounts(zoneSourceEntries));
 
-  // 用于类别标签计数：跟随当前检索词与光路区段
   const kindCounts = $derived.by(() => {
     const base = filterGlossaryEntries({
       kind: 'all',
@@ -96,7 +97,13 @@
     })
   );
 
-  // 当前预览的高亮光路区段：优先悬停项，其次已展开项
+  const activeZoneSpec = $derived<BeamZoneSpec | null>(
+    activeZone !== 'all' && activeZone !== 'full-chain'
+      ? BEAM_ZONES.find((z) => z.id === activeZone) ?? null
+      : null
+  );
+
+  // 当前预览的高亮光路区段：优先悬停项，其次已展开项（仅在当前列表可见时）
   const previewZone = $derived.by<BeamZoneId | null>(() => {
     if (hoveredId) {
       const hovered = getTermById(hoveredId);
@@ -127,23 +134,46 @@
     return '';
   }
 
-  // 将公式里的简单下标写法（如 B_z、d_total、R_光阑）拆成安全片段，以真实 <sub> 渲染
-  function parseFormulaTokens(formula: string): { text: string; isSub: boolean }[] {
-    const tokens: { text: string; isSub: boolean }[] = [];
-    const re = /_([A-Za-z0-9\u4e00-\u9fff]+)/g;
+  interface MathToken {
+    text: string;
+    kind: 'text' | 'sub' | 'sup';
+  }
+
+  // 安全拆分行内下标（_x）与上标（^(...) 或 ^x），用于公式与缩写显示
+  function parseMathText(raw: string): MathToken[] {
+    const tokens: MathToken[] = [];
+    const re = /_([A-Za-z0-9\u4e00-\u9fff]+)|\^\(([^)]+)\)|\^([A-Za-z0-9+\-−]+)/g;
     let last = 0;
     let m: RegExpExecArray | null;
-    while ((m = re.exec(formula)) !== null) {
+    while ((m = re.exec(raw)) !== null) {
       if (m.index > last) {
-        tokens.push({ text: formula.slice(last, m.index), isSub: false });
+        tokens.push({ text: raw.slice(last, m.index), kind: 'text' });
       }
-      tokens.push({ text: m[1], isSub: true });
+      if (m[1] !== undefined) {
+        tokens.push({ text: m[1], kind: 'sub' });
+      } else {
+        tokens.push({ text: m[2] ?? m[3], kind: 'sup' });
+      }
       last = m.index + m[0].length;
     }
-    if (last < formula.length) {
-      tokens.push({ text: formula.slice(last), isSub: false });
+    if (last < raw.length) {
+      tokens.push({ text: raw.slice(last), kind: 'text' });
     }
     return tokens;
+  }
+
+  function scheduleHover(id: string | null) {
+    if (hoverTimer) {
+      clearTimeout(hoverTimer);
+      hoverTimer = null;
+    }
+    if (id === null) {
+      hoveredId = null;
+      return;
+    }
+    hoverTimer = setTimeout(() => {
+      hoveredId = id;
+    }, 65);
   }
 
   function toggleRow(id: string) {
@@ -157,21 +187,28 @@
     }
   }
 
+  function handleTabKeyDown(e: KeyboardEvent, idx: number) {
+    let nextIdx = idx;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % kindTabs.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + kindTabs.length) % kindTabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = kindTabs.length - 1;
+    else return;
+
+    e.preventDefault();
+    handleSelectKind(kindTabs[nextIdx].id);
+    const buttons = tabListEl?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    buttons?.[nextIdx]?.focus();
+  }
+
   function handleSelectZone(zone: 'all' | BeamZoneId) {
     activeZone = zone;
-    if (zone !== 'all' && expandedId) {
-      const current = getTermById(expandedId);
-      if (current && current.beamZone !== zone) {
-        expandedId = null;
-      }
-    }
   }
 
   async function jumpToRelatedTerm(targetId: string) {
     const target = getTermById(targetId);
     if (!target) return;
 
-    // 若当前筛选条件把目标挡住了，自动放宽对应条件，保证总能顺利到达
     if (activeKind !== 'all' && target.kind !== activeKind) {
       activeKind = 'all';
     }
@@ -205,6 +242,7 @@
     const activeBtn = tabListEl.querySelector<HTMLButtonElement>('button[aria-selected="true"]');
     if (!activeBtn) return;
     indicatorLeft = activeBtn.offsetLeft;
+    indicatorTop = activeBtn.offsetTop + activeBtn.offsetHeight - 2;
     indicatorWidth = activeBtn.offsetWidth;
     indicatorReady = true;
   }
@@ -232,6 +270,14 @@
     }
   }
 
+  // 筛选变化导致已展开项不可见时同步收起，防止 URL 与剖面高亮悬空
+  $effect(() => {
+    if (!urlHydrated || !expandedId) return;
+    if (!visibleTerms.some((t) => t.id === expandedId)) {
+      expandedId = null;
+    }
+  });
+
   $effect(() => {
     void activeKind;
     void activeZone;
@@ -249,7 +295,8 @@
   });
 
   onMount(() => {
-    // 1. 恢复 URL 参数与 #term-id 锚点
+    hydrated = true;
+
     const params = new URLSearchParams(window.location.search);
     const kindParam = params.get('kind');
     if (kindParam && (kindParam === 'all' || (INDEX_KIND_ORDER as readonly string[]).includes(kindParam))) {
@@ -270,11 +317,19 @@
     const hashMatch = window.location.hash.match(/^#term-([a-z0-9-]+)$/);
     const openParam = params.get('open') || hashMatch?.[1] || null;
     if (openParam && getTermById(openParam)) {
-      expandedId = openParam;
-      tick().then(() => {
-        const el = document.getElementById(`term-${openParam}`);
-        el?.scrollIntoView({ behavior: 'instant', block: 'center' });
+      const initialList = filterGlossaryEntries({
+        kind: activeKind,
+        zone: activeZone,
+        query: filterText,
+        sort: sortMode,
       });
+      if (initialList.some((t) => t.id === openParam)) {
+        expandedId = openParam;
+        tick().then(() => {
+          const el = document.getElementById(`term-${openParam}`);
+          el?.scrollIntoView({ behavior: 'instant', block: 'center' });
+        });
+      }
     }
 
     urlHydrated = true;
@@ -283,7 +338,6 @@
     const onResize = () => updateTabIndicator();
     window.addEventListener('resize', onResize);
 
-    // 2. 明暗主题切换
     const nightBtn = document.getElementById('night');
     const onNight = () => {
       const isNight = document.body.classList.toggle('night');
@@ -295,7 +349,6 @@
     };
     nightBtn?.addEventListener('click', onNight);
 
-    // 3. 轻量键盘快捷键：/ 聚焦检索，Esc 收起展开项
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return;
       const target = e.target as HTMLElement | null;
@@ -322,6 +375,7 @@
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
+      if (hoverTimer) clearTimeout(hoverTimer);
       if (pulseTimer) clearTimeout(pulseTimer);
       window.removeEventListener('resize', onResize);
       nightBtn?.removeEventListener('click', onNight);
@@ -344,13 +398,6 @@
       <header class="glossary-head">
         <div class="glossary-title-row">
           <h1>全书索引</h1>
-          <span class="glossary-total">
-            {#if visibleTerms.length === CORE_GLOSSARY.length}
-              {CORE_GLOSSARY.length} 项
-            {:else}
-              {visibleTerms.length} / {CORE_GLOSSARY.length} 项
-            {/if}
-          </span>
         </div>
 
         <div class="glossary-search-wrap">
@@ -398,14 +445,16 @@
             aria-label="按索引类型筛选"
             bind:this={tabListEl}
           >
-            {#each kindTabs as tab (tab.id)}
+            {#each kindTabs as tab, idx (tab.id)}
               <button
                 type="button"
                 role="tab"
                 class="kind-tab"
                 aria-selected={activeKind === tab.id}
-                aria-pressed={activeKind === tab.id}
+                aria-controls="index-results-list"
+                tabindex={activeKind === tab.id ? 0 : -1}
                 onclick={() => handleSelectKind(tab.id)}
+                onkeydown={(e) => handleTabKeyDown(e, idx)}
               >
                 <span>{tab.label}</span>
                 <span class="tab-count">{kindCounts[tab.id]}</span>
@@ -414,7 +463,7 @@
             <span
               class="tab-indicator"
               class:is-ready={indicatorReady}
-              style={`transform: translateX(${indicatorLeft}px); width: ${indicatorWidth}px;`}
+              style={`transform: translate(${indicatorLeft}px, ${indicatorTop}px); width: ${indicatorWidth}px;`}
               aria-hidden="true"
             ></span>
           </div>
@@ -436,8 +485,16 @@
 
         {#if activeZone !== 'all'}
           <div class="active-filter-bar">
-            <span>
-              光路位置：<strong>{BEAM_ZONE_LABELS[activeZone]}</strong>（{visibleTerms.length} 项）
+            <span class="active-filter-info">
+              光路位置：<strong>{BEAM_ZONE_LABELS[activeZone]}</strong>
+              {#if activeZoneSpec?.homeQuery}
+                <a
+                  class="mobile-home-link"
+                  href={`${normBase}${activeZoneSpec.homeQuery}`}
+                >
+                  首页三维查看 →
+                </a>
+              {/if}
             </span>
             <button
               type="button"
@@ -450,7 +507,12 @@
         {/if}
       </header>
 
-      <section class="index-list" aria-label="索引条目列表">
+      <section
+        class="index-list"
+        id="index-results-list"
+        role="tabpanel"
+        aria-label="索引条目列表"
+      >
         {#if visibleTerms.length === 0}
           <div class="glossary-empty">
             <p>当前条件下没有匹配的条目。</p>
@@ -481,8 +543,12 @@
               id={`term-${term.id}`}
               data-kind={term.kind}
               data-zone={term.beamZone}
-              onmouseenter={() => (hoveredId = term.id)}
+              onmouseenter={() => scheduleHover(term.id)}
               onmouseleave={() => {
+                if (hoverTimer) {
+                  clearTimeout(hoverTimer);
+                  hoverTimer = null;
+                }
                 if (hoveredId === term.id) hoveredId = null;
               }}
             >
@@ -504,7 +570,11 @@
 
                 <span class="index-meta-group">
                   {#if cue}
-                    <span class="index-cue">{cue}</span>
+                    <span class="index-cue">
+                      {#each parseMathText(cue) as tok}
+                        {#if tok.kind === 'sub'}<sub>{tok.text}</sub>{:else if tok.kind === 'sup'}<sup>{tok.text}</sup>{:else}{tok.text}{/if}
+                      {/each}
+                    </span>
                   {/if}
                   <span class="index-zone-text">
                     {activeKind === 'all' ? INDEX_KIND_LABELS[term.kind] : BEAM_ZONE_LABELS[term.beamZone]}
@@ -529,15 +599,15 @@
               <div
                 class="index-panel"
                 id={`panel-${term.id}`}
-                aria-hidden={!isOpen}
+                aria-hidden={hydrated ? !isOpen : undefined}
               >
                 <div class="index-panel-inner">
                   <p class="index-summary">{term.summary}</p>
 
                   {#if term.formula}
                     <p class="index-formula">
-                      {#each parseFormulaTokens(term.formula) as tok}
-                        {#if tok.isSub}<sub>{tok.text}</sub>{:else}{tok.text}{/if}
+                      {#each parseMathText(term.formula) as tok}
+                        {#if tok.kind === 'sub'}<sub>{tok.text}</sub>{:else if tok.kind === 'sup'}<sup>{tok.text}</sup>{:else}{tok.text}{/if}
                       {/each}
                     </p>
                   {/if}
@@ -546,24 +616,22 @@
                     <a
                       class="glink is-primary"
                       href={primaryHref}
-                      tabindex={isOpen ? 0 : -1}
+                      tabindex={hydrated && !isOpen ? -1 : undefined}
                       onclick={() => handleTermJump(primaryHref, term.zhName)}
                     >
                       <em>主讲</em>
-                      <span>
-                        第{CHAPTER_CATALOG[term.primary.chapterNumber - 1]?.zhNum}篇　{term.primary.label.replace(/^第[一二三四五六七八]篇\s*·\s*/, '')}
-                      </span>
+                      <span>{term.primary.label}</span>
                     </a>
 
-                    {#if term.homeQuery && term.homeLabel}
+                    {#if term.homeTarget}
                       <a
                         class="glink is-instrument"
-                        href={`${normBase}${term.homeQuery}`}
-                        tabindex={isOpen ? 0 : -1}
-                        onclick={() => handleTermJump(`${normBase}${term.homeQuery}`, term.zhName)}
+                        href={`${normBase}${term.homeTarget.query}`}
+                        tabindex={hydrated && !isOpen ? -1 : undefined}
+                        onclick={() => handleTermJump(`${normBase}${term.homeTarget!.query}`, term.zhName)}
                       >
                         <em>整机</em>
-                        <span>{term.homeLabel.replace(/^整机\s*·\s*/, '')}</span>
+                        <span>{term.homeTarget.label}</span>
                       </a>
                     {/if}
 
@@ -573,7 +641,7 @@
                         class="glink"
                         class:is-proof={Boolean(rel.insideDetails)}
                         href={relHref}
-                        tabindex={isOpen ? 0 : -1}
+                        tabindex={hydrated && !isOpen ? -1 : undefined}
                         onclick={() => handleTermJump(relHref, term.zhName)}
                       >
                         <em>{TARGET_ROLE_LABELS[rel.role]}</em>
@@ -590,7 +658,7 @@
                           <button
                             type="button"
                             class="related-btn"
-                            tabindex={isOpen ? 0 : -1}
+                            tabindex={hydrated && !isOpen ? -1 : undefined}
                             onclick={() => jumpToRelatedTerm(relTerm.id)}
                           >
                             {relTerm.zhName}
