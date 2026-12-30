@@ -13,16 +13,23 @@ const quickLinks = CHAPTER_CATALOG.map((ch) => ({
 }));
 ---
 <AtlasLayout
-  title="核心术语索引 — SEM Atlas"
-  description="扫描电子显微镜核心术语索引：覆盖工作距离 WD、Wobble、球差、布施公式、拉莫尔旋转、束斑、景深、二次电子与背散射等，精准直达主讲段落、交互实验与第八篇数学推导。"
+  title="全书索引 — SEM Atlas"
+  description="扫描电子显微镜全书索引：覆盖电子枪、聚光镜、光阑、扫描线圈、物镜、ET/In-lens/BSE/EDS 探测器与真空系统等设备部件，以及核心物理概念、像差伪影、成像方法与公式推导。"
   pageKind="glossary"
 >
   <SiteHeader pageKind="glossary" />
   <GlossaryDirectory client:load baseUrl={baseUrl} />
+  <noscript>
+    <style>
+      .index-panel { grid-template-rows: 1fr !important; opacity: 1 !important; }
+      .index-panel-inner { padding-bottom: 18px !important; }
+      .index-chevron { display: none !important; }
+    </style>
+  </noscript>
   <GlobalSearchDialog
     client:idle
     baseUrl={baseUrl}
-    currentChapterLabel="术语索引"
+    currentChapterLabel="全书索引"
     quickLinks={quickLinks}
   />
 </AtlasLayout>

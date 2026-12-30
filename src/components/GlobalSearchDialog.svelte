@@ -3,6 +3,7 @@
   import { CHAPTER_CATALOG, getChapterPath, withBase } from '@/data/catalog';
   import {
     CORE_GLOSSARY,
+    INDEX_KIND_LABELS,
     type GlossaryMatch,
     TARGET_ROLE_LABELS,
     type TermTargetRef,
@@ -45,13 +46,13 @@
   const FEATURED_TERM_IDS = [
     'wd',
     'wobble',
+    'objective-aperture',
     'spherical-aberration',
+    'et-detector',
+    'segmented-bse-detector',
     'busch-formula',
-    'larmor-rotation',
-    'spot-size',
-    'depth-of-field',
-    'secondary-electrons',
-    'backscattered-electrons',
+    'charging-artifacts',
+    'dcfi-snr',
   ] as const;
 
   const featuredTerms = FEATURED_TERM_IDS.map((id) => CORE_GLOSSARY.find((t) => t.id === id)).filter(
@@ -377,12 +378,12 @@
   <div class="sheet search-sheet">
     <div class="search-head">
       <h2>全站检索</h2>
-      <a class="search-glossary-link" href={glossaryHref} onclick={closeSearch}>完整术语索引 →</a>
+      <a class="search-glossary-link" href={glossaryHref} onclick={closeSearch}>打开全书索引 →</a>
     </div>
 
     <input
       type="search"
-      placeholder="搜术语、缩写、符号或中文正文（如 WD、Wobble、球差、Cₛ、布施公式）"
+      placeholder="搜部件、概念、伪影、符号或正文（如 喷射光阑、WD、Wobble、Cₛ、ET）"
       aria-label="全站术语与中文全文检索"
       value={query}
       bind:this={inputEl}
@@ -438,7 +439,7 @@
     {:else}
       {#if termMatches.length}
         <div class="search-section" data-search-group="glossary">
-          <h3>核心术语（主讲与关联推导）</h3>
+          <h3>索引直达（部件、概念与公式）</h3>
           <div class="term-hit-list">
             {#each termMatches as { term }}
               <div class="term-hit">
@@ -456,7 +457,7 @@
                       <span class="term-code">{term.abbr.join(' / ')}</span>
                     {/if}
                   </a>
-                  <span class="term-role primary">主讲：第{CHAPTER_CATALOG[term.primary.chapterNumber - 1]?.zhNum}篇</span>
+                  <span class="term-role primary">{INDEX_KIND_LABELS[term.kind]} · 第{CHAPTER_CATALOG[term.primary.chapterNumber - 1]?.zhNum}篇</span>
                 </div>
                 <p class="term-hit-summary">{term.summary}</p>
                 <div class="term-hit-links">
@@ -469,6 +470,15 @@
                   >
                     {term.primary.label}
                   </a>
+                  {#if term.homeQuery && term.homeLabel}
+                    <a
+                      href={`${normBase}${term.homeQuery}`}
+                      class="term-jump"
+                      onclick={closeSearch}
+                    >
+                      <em>整机</em>{term.homeLabel.replace(/^整机\s*·\s*/, '')}
+                    </a>
+                  {/if}
                   {#each term.related as rel}
                     <a
                       href={formatTargetHref(rel)}
