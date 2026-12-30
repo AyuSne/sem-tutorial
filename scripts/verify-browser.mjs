@@ -52,6 +52,44 @@ async function slider(name, value, scope = page) {
   }, value);
 }
 
+async function barrierLab() {
+  await open({reducedMotion:'reduce'});
+  await page.goto(home+'chapters/02-electron-source-and-gun/#ch02-barrier-lab');
+  const lab=page.locator('#ch02-barrier-lab');
+  const reading=()=>lab.locator('.em-reading').innerText();
+  await click('高能电子',lab);
+  assert.match(await reading(),/可以越垒/);
+  await click('热发射',lab);
+  await click('3000 K',lab);
+  assert.match(await reading(),/× 3.98/);
+  await slider('热发射温度',3100,lab);
+  await slider('表面功函数',3.1,lab);
+  assert.match(await reading(),/× 4.25/);
+  await capture('emission-temperature',lab);
+  await click('肖特基降垒',lab);
+  assert.match(await reading(),/0.379 eV/);
+  await click('关场',lab);
+  assert.match(await reading(),/未越过门槛/);
+  await click('冷场隧穿',lab);
+  assert.match(await reading(),/1.50 nm/);
+  await click('1.5 V/nm',lab);
+  assert.match(await reading(),/3.00 nm/);
+  await click('放大尖端',lab);
+  await capture('emission-wave',lab);
+  const source=page.locator('[data-lab-action="barrier:radius"]');
+  await source.click();
+  const popup=page.locator('dialog[open]');
+  await slider('小球半径',100,popup);
+  assert.match(await popup.locator("svg").textContent(),/×5\.0/);
+  await page.keyboard.press('Escape');
+  await popup.waitFor({state:'hidden'});
+  assert.ok(await source.evaluate(el=>document.activeElement===el));
+  await page.setViewportSize({width:320,height:844});
+  assert.ok(await lab.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  checked('第二篇越垒、温度对照、降垒与关场、隧穿宽度、两球等势回位及窄屏');
+  await page.close();
+}
+
 async function focusLab() {
   await open({reducedMotion:'reduce'});
   await page.goto(home+'chapters/04-aberrations-and-low-voltage/#ch04-spot-lab');
@@ -740,6 +778,7 @@ try {
   browser = await chromium.launch({channel:process.env.ATLAS_BROWSER || 'chrome',
     args:['--enable-unsafe-swiftshader']});
   report.browser = browser.version();
+  await barrierLab();
   await focusLab();
   await scanLab();
   await columnLabs();

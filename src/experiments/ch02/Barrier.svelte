@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { listen, restore, save, jump } from '../ch05/shared';
+  import { listen, restore, save } from '../ch05/shared';
   export let lab: HTMLElement;
   function connect(change: (action: string) => void) {
     lab.classList.add('ready');
@@ -15,27 +15,21 @@
     coldCurrent,
     boltzmann,
   } from '../../physics/emission';
-  const init = { temperature: 2800, field: 0, phi: 4.5, mirror: false, tip: 50, spheres: false };
-  let state = restore('2-barrier', init);
-  function choose(action: string) {
-    state = {
-      ...init,
-      temperature:
-        action === 'hotter'
-          ? 3000
-          : ['work', 'triangle', 'cold', 'image', 'radius'].includes(action)
-            ? 300
-            : 2800,
-      field: ['triangle', 'cold', 'image', 'radius'].includes(action) ? 3 : 0,
-      mirror: action === 'image',
-      spheres: action === 'radius',
-    };
-    if (action === 'lab6') state = { ...init, temperature: 1800, phi: 2.7 };
-    if (action === 'schottky')
-      state = { ...init, temperature: 1800, phi: 2.7, field: 0.1, mirror: true };
+  import EmissionGuide from './EmissionGuide.svelte';
+  import {preset} from './barrier-model';
+  let guide=restore('2-guide',preset('work'));
+  let state={...guide};
+  let advanced=false;
+  let revision=0;
+  function choose(action:string){
+    guide=preset(action);
+    advanced=false;
+    spectrumOpen=false;
+    revision++;
   }
-  onMount(() => connect(choose));
-  $: save('2-barrier', state);
+  onMount(()=>connect(choose));
+  $: save('2-guide',guide);
+  $: if(!advanced)state={...guide};
   let spectrumOpen = false;
   $: spectrum = spectrumOpen
     ? fluxSpectrum(state.temperature, state.phi, state.field, state.mirror)
@@ -56,53 +50,11 @@
   }
 </script>
 
-<div class="row">
-  <button on:click={() => choose('hot')}>钨 2800 K</button><button
-    on:click={() => choose('hotter')}
-  >
-    升至 3000 K
-  </button>
-  <button on:click={() => choose('schottky')}>肖特基</button><button
-    on:click={() => choose('cold')}
-  >
-    冷场
-  </button>
-  <button aria-pressed={state.spheres} on:click={() => (state.spheres = !state.spheres)}>
-    两球等势
-  </button>
-</div>
-{#if state.spheres}
-  <div class="split">
-    <svg class="diagram" viewBox="0 0 410 168">
-      <path class="guide" d="M100 84H300" /><circle
-        cx="100"
-        cy="84"
-        r="62"
-        class="electric"
-      /><circle cx="300" cy="84" r={(62 * state.tip) / 500} class="beam" />
-      <text x="100" y="89" text-anchor="middle">500 nm</text><text
-        x="300"
-        y="27"
-        text-anchor="middle"
-      >
-        {state.tip} nm
-      </text>
-      <text x="300" y="145" text-anchor="middle">表面场强 ×{(500 / state.tip).toFixed(1)}</text>
-    </svg>
-    <div class="stack">
-      <label>
-        小球半径 <output>{state.tip} nm</output><input
-          type="range"
-          min="20"
-          max="300"
-          step="10"
-          bind:value={state.tip}
-        />
-      </label>
-      <small>远隔导体球等势，Q ∝ r，表面场强 ∝ 1/r。球间距缩绘，此比例不能换算真实枪尖电场。</small>
-    </div>
-  </div>
-{/if}
+ {#key revision}<EmissionGuide bind:v={guide}/>{/key}
+<details class="more" bind:open={advanced}>
+ <summary>展开物理原理 · 费米分布、势垒与发射谱</summary>
+ {#if advanced}
+ <small>以下参数从上方实验带入，可独立调节。收起后恢复上方条件。占据率描述单个能态，不等于发射概率。</small>
 <div class="twins">
   <svg class="diagram" viewBox="0 0 390 302">
     <text x="38" y="25">金属内 · 能级占据概率</text>
@@ -122,10 +74,10 @@
       ).join(' ')}
     />
     <path class="beam" stroke-dasharray="4 4" d={'M40 ' + energyY(state.phi) + 'h320'} />
-    <text x="130" y={energyY(state.phi) - 7}>Φ = {state.phi.toFixed(1)} eV</text>
-    <text x="160" y="209">费米能级</text>
+    <text x="351" text-anchor="end" y={energyY(state.phi) - 7}>Φ = {state.phi.toFixed(1)} eV</text>
+    <text x="190" y="209">费米能级</text>
     <text x="40" y="277">0</text><text x="200" y="277">½</text><text x="350" y="277">1</text>
-    <text x="72" y="126">f(Φ) = {occupancy(state.phi, state.temperature).toExponential(2)}</text>
+    <text x="62" y="56">f(Φ) = {occupancy(state.phi, state.temperature).toExponential(2)}</text>
   </svg>
   <svg class="diagram" viewBox="0 0 390 302">
     <defs>
@@ -264,3 +216,10 @@
     </div>
   </div>
 {/if}
+
+{/if}
+</details>
+<style>
+ :global(.lab2) details.more{margin-top:14px;border-top:1px solid var(--rule);padding:8px 0}
+ .more summary{color:var(--teal)}
+</style>
